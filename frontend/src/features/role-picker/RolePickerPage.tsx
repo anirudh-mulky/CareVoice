@@ -2,6 +2,7 @@ import { AlertTriangle, ArrowRight, Languages, Mic, ShieldCheck, Siren, Volume2 
 import { Link } from "react-router-dom";
 import { Waveform } from "@/shared/Waveform";
 
+
 type Role = { to: string; title: string; description: string; who: string };
 
 const ROLES: Role[] = [
@@ -89,6 +90,7 @@ function ProductPreview() {
 /** The main screen: what CareVoice is, and a door for each side. */
 export function RolePickerPage() {
   return (
+    <>
     <div className="grid flex-1 items-center gap-14 py-12 lg:grid-cols-[minmax(0,1.15fr)_minmax(0,0.85fr)] lg:py-16">
       <div className="flex flex-col gap-9">
         <div>
@@ -130,11 +132,22 @@ export function RolePickerPage() {
             </li>
           ))}
         </ul>
+
+        <Link
+          to="/how-it-works"
+          className="group inline-flex w-fit items-center gap-2 text-[15px] font-semibold text-primary underline-offset-4 hover:underline"
+        >
+          <span className="flex size-8 items-center justify-center rounded-full bg-primary/10 transition-transform group-hover:translate-y-0.5">
+            <ArrowRight className="size-4" aria-hidden />
+          </span>
+          See how it works
+        </Link>
       </div>
 
       <div className="hidden pb-16 sm:block">
         <ProductPreview />
       </div>
     </div>
+    </>
   );
 }

@@ -5,6 +5,7 @@ import { NavLink, Outlet, useNavigate } from "react-router-dom";
 import { getSession, signOut } from "@/features/auth/session";
 import { ResetDemoButton } from "@/features/demo/ResetDemoButton";
 import { SimulateDayButton } from "@/features/demo/SimulateDayButton";
+import { WalkthroughLink } from "@/features/how-it-works/WalkthroughLink";
 import { Ambient } from "@/shared/Ambient";
 import { Logo } from "@/shared/Layout";
 import { cn } from "@/shared/lib/utils";
@@ -90,6 +91,7 @@ export function DoctorLayout() {
           </p>
           <SimulateDayButton className="items-stretch" />
           <ResetDemoButton className="[&>button]:w-full" />
+          <WalkthroughLink className="h-9 w-full justify-center [&>span]:not-sr-only" />
           <div className="px-1 pt-1">
             <ModeBadge />
           </div>
