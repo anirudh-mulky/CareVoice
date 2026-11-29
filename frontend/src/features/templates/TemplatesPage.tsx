@@ -1,22 +1,31 @@
 import { useQuery } from "@tanstack/react-query";
-import { ChevronRight } from "lucide-react";
+import { ChevronRight, Plus } from "lucide-react";
 import { Link } from "react-router-dom";
 import { LANGUAGES, isLang } from "@/shared/languages";
 import { Badge } from "@/shared/ui/badge";
+import { Button } from "@/shared/ui/button";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/shared/ui/card";
 import { listTemplates } from "./api";
+import { PageSkeleton } from "@/shared/ui/skeleton";
 
 export function TemplatesPage() {
   const templates = useQuery({ queryKey: ["templates"], queryFn: listTemplates });
   return (
     <div className="flex flex-col gap-6">
-      <div>
-        <h1 className="text-2xl font-semibold tracking-tight">Templates</h1>
-        <p className="text-muted-foreground">
-          Your standard instructions. A discharge uses one, so you only add what is different for each patient.
-        </p>
+      <div className="flex flex-wrap items-end justify-between gap-4">
+        <div>
+          <h1 className="font-display text-4xl font-medium tracking-tight">Templates</h1>
+          <p className="mt-1 text-[15px] text-muted-foreground">
+            Your standard instructions. A discharge uses one, so you only add what is different for each patient.
+          </p>
+        </div>
+        <Button asChild size="lg" className="h-12 rounded-full px-6">
+          <Link to="/doctor/templates/new">
+            <Plus aria-hidden /> New template
+          </Link>
+        </Button>
       </div>
-      {templates.isPending && <p className="text-muted-foreground">Loading…</p>}
+      {templates.isPending && <PageSkeleton label="Loading templates" blocks={2} />}
       {templates.isError && <p className="text-destructive">Could not load templates.</p>}
       <div className="grid gap-4 sm:grid-cols-2">
         {templates.data?.map((t) => (

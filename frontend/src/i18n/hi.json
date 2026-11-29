@@ -83,5 +83,9 @@
   "language.switch": "भाषा",
   "language.say": "या अपनी भाषा बोलिए",
   "language.spoke_other": "आपने {language} में बात की। अब से {language} इस्तेमाल करें?",
-  "language.use": "{language} इस्तेमाल करें"
+  "language.use": "{language} इस्तेमाल करें",
+  "nav.speak": "बोलिए",
+  "patient.speak_now": "अभी बताइए",
+  "mic.insecure": "इस लिंक पर माइक काम नहीं करता। कृपया टाइप करें।",
+  "patient.partly_translated": "कुछ पंक्तियाँ हाल ही में बदली हैं। अनुवाद होने तक वे अंग्रेज़ी में दिखेंगी।"
 }

@@ -1,5 +1,5 @@
 import { useQuery } from "@tanstack/react-query";
-import { AlertTriangle, ArrowLeft } from "lucide-react";
+import { AlertTriangle, ArrowLeft, Pencil } from "lucide-react";
 import type { ReactNode } from "react";
 import { Link, useParams, useSearchParams } from "react-router-dom";
 import { LANGUAGES, isLang } from "@/shared/languages";
@@ -7,6 +7,7 @@ import { Badge } from "@/shared/ui/badge";
 import { Button } from "@/shared/ui/button";
 import { Card, CardContent, CardHeader, CardTitle } from "@/shared/ui/card";
 import { getTemplate } from "./api";
+import { PageSkeleton } from "@/shared/ui/skeleton";
 
 function Section({ title, children, tone }: { title: string; children: ReactNode; tone?: "danger" }) {
   return (
@@ -39,7 +40,7 @@ export function TemplateDetailPage() {
   const version = params.get("version") ? Number(params.get("version")) : undefined;
   const tpl = useQuery({ queryKey: ["template", templateId, version], queryFn: () => getTemplate(templateId, version) });
 
-  if (tpl.isPending) return <p className="text-muted-foreground">Loading…</p>;
+  if (tpl.isPending) return <PageSkeleton label="Loading template" />;
   if (tpl.isError) return <p className="text-destructive">Template not found.</p>;
   const t = tpl.data;
   const medicines = t.medicines ?? [];
@@ -55,7 +56,7 @@ export function TemplateDetailPage() {
       </Button>
       <div className="flex flex-wrap items-end justify-between gap-3">
         <div>
-          <h1 className="text-2xl font-semibold tracking-tight">{t.name}</h1>
+          <h1 className="font-display text-4xl font-medium tracking-tight">{t.name}</h1>
           <p className="text-muted-foreground">
             {t.condition} · follow-up on day {t.follow_up_day ?? "—"}
           </p>
@@ -79,6 +80,15 @@ export function TemplateDetailPage() {
                 </option>
               ))}
             </select>
+          )}
+          {t.version === Math.max(...t.versions) ? (
+            <Button asChild size="lg" className="rounded-full px-5">
+              <Link to={`/doctor/templates/${t.id}/edit`}>
+                <Pencil aria-hidden /> Edit template
+              </Link>
+            </Button>
+          ) : (
+            <span className="text-[13px] text-muted-foreground">Older version (read-only)</span>
           )}
         </div>
       </div>

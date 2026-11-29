@@ -11,6 +11,7 @@ import { Button } from "@/shared/ui/button";
 import { Card, CardContent, CardHeader, CardTitle } from "@/shared/ui/card";
 import { getReport, markSeen } from "./api";
 import { ReportTypeBadge } from "./ReportTypeBadge";
+import { PageSkeleton } from "@/shared/ui/skeleton";
 
 const REASONS: Record<string, string> = {
   red_flag: "Matches a red flag in your template",
@@ -63,7 +64,7 @@ export function DoctorReportPage() {
     });
   }, [isNew, reportId, queryClient]);
 
-  if (report.isPending) return <p className="text-muted-foreground">Loading report…</p>;
+  if (report.isPending) return <PageSkeleton label="Loading report" />;
   if (report.isError) return <p className="text-destructive">This report could not be found.</p>;
   const r = report.data;
   const alert = r.type === "alert";
@@ -78,7 +79,7 @@ export function DoctorReportPage() {
 
       <div className="flex flex-wrap items-start justify-between gap-3">
         <div>
-          <h1 className="text-2xl font-semibold tracking-tight">
+          <h1 className="font-display text-4xl font-medium tracking-tight">
             {r.patient_name}
             {r.patient_age != null && <span className="text-muted-foreground">, {r.patient_age}</span>}
           </h1>

@@ -28,8 +28,14 @@ export function LanguageSwitcher({ token, lang }: { token: string; lang: Lang })
 
   return (
     <>
-      <Button variant="outline" size="lg" aria-expanded={open} onClick={() => setOpen((o) => !o)} className="shrink-0">
-        <Languages aria-hidden /> <span className="sr-only sm:not-sr-only">{t("language.switch")}</span>
+      <Button
+        variant="outline"
+        size="lg"
+        aria-expanded={open}
+        onClick={() => setOpen((o) => !o)}
+        className="shrink-0 rounded-full px-3.5 sm:px-5"
+      >
+        <Languages className="size-5" aria-hidden /> <span className="sr-only sm:not-sr-only">{t("language.switch")}</span>
       </Button>
       {open && (
         <div className="absolute inset-x-0 top-full z-20 flex flex-col gap-4 border-b bg-background p-4 shadow-lg">

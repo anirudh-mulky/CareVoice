@@ -125,9 +125,17 @@ def build_card(
         phrase(lang, "follow_up", day=template.follow_up_day) if template.follow_up_day else None
     )
     title = content.get("name") or template.name
+    # A newer template version keeps only the lines whose English did not change.
+    partly = translation is not None and (
+        any(f["id"] not in flag_labels for f in template.red_flags)
+        or any(m["name"] not in meds_native for m in template.medicines)
+        or bool(template.dos and not content.get("dos"))
+        or bool(template.donts and not content.get("donts"))
+    )
     return CareCard(
         language=lang,
         translated=translation is not None or wanted == "en",
+        partly_translated=partly,
         title=title,
         greeting=phrase(lang, "greeting", name=name, template=title),
         red_flags_title=content.get("red_flags_title") or phrase(lang, "red_flags_title"),

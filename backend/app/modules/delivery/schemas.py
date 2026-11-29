@@ -33,6 +33,8 @@ class CareCard(Schema):
 
     language: str  # the language the card is shown in
     translated: bool  # false -> no verified translation yet, shown in English
+    # true -> translated, but some lines changed since and are shown in English for now
+    partly_translated: bool = False
     title: str
     greeting: str
     red_flags_title: str

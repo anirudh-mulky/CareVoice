@@ -10,6 +10,7 @@ import { useI18n } from "@/shared/i18n";
 import { Button } from "@/shared/ui/button";
 import { LOW_CONFIDENCE } from "@/shared/useVoiceCapture";
 import { VoiceInput } from "@/shared/VoiceInput";
+import { PageSkeleton } from "@/shared/ui/skeleton";
 
 function FlagList({ title, items, tone }: { title: string; items: { id: string; label: string }[]; tone: "ok" | "missed" }) {
   if (items.length === 0) return null;
@@ -49,7 +50,7 @@ export function TeachbackPage() {
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState(false);
 
-  if (state.isPending) return <p className="text-muted-foreground">{t("patient.loading")}</p>;
+  if (state.isPending) return <PageSkeleton label={t("patient.loading")} blocks={2} />;
   if (state.isError) return <p role="alert">{t("teachback.error")}</p>;
   const data = state.data;
 
@@ -77,7 +78,7 @@ export function TeachbackPage() {
 
   return (
     <>
-      <h1 className="text-2xl font-bold">{t("teachback.title")}</h1>
+      <h1 className="font-display text-[32px] leading-tight font-medium tracking-tight">{t("teachback.title")}</h1>
 
       {said && (
         <p className="rounded-2xl bg-secondary p-4">
@@ -89,7 +90,7 @@ export function TeachbackPage() {
         <>
           <FlagList title={t("teachback.named")} items={shown.mentioned} tone="ok" />
           <FlagList title={t("teachback.missed")} items={shown.missed} tone="missed" />
-          <div className="rounded-2xl border bg-card p-5">
+          <div className="glass-strong rounded-3xl p-5">
             <p className="mb-3">{shown.reply}</p>
             <AudioPlayer key={`${shown.try_number}-${shown.outcome}`} text={shown.reply} lang={lang} autoPlay={!!result} />
           </div>
@@ -97,7 +98,7 @@ export function TeachbackPage() {
       )}
 
       {!done && (
-        <section className="flex flex-col items-center gap-4 rounded-2xl border bg-card p-6 text-center">
+        <section className="flex flex-col items-center gap-4 glass-strong rounded-3xl p-6 text-center">
           <p className="text-sm font-medium text-muted-foreground">
             {t("teachback.try", { n: tryNumber, max: data.max_tries })}
           </p>
@@ -119,7 +120,7 @@ export function TeachbackPage() {
       )}
 
       {done && (
-        <section className="flex flex-col items-center gap-4 rounded-2xl border bg-card p-6 text-center">
+        <section className="flex flex-col items-center gap-4 glass-strong rounded-3xl p-6 text-center">
           {understood ? (
             <CheckCircle2 className="size-14 text-emerald-600" aria-hidden />
           ) : (

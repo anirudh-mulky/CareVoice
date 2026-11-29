@@ -43,13 +43,14 @@ header, or run `docker compose down -v`.
 Use two browser windows side by side: one for the doctor and one for the patient. Every voice step
 also has a **Type instead** box, so the flow works without a microphone.
 
-1. **Doctor dictates a discharge.** Click **I'm a doctor**, then **New discharge**. Tap the mic and
+1. **Doctor dictates a discharge.** Click **I'm a doctor**, then **Continue as demo doctor** (sign-in
+   is a mock: any details work, nothing is stored), then **New discharge**. Tap the mic and
    say (or type): _"Ramesh, 68, cataract right eye, standard template, diabetic so check sugar daily,
    add timolol drops, language Kannada."_ The care card fills itself in. The timolol line has no
    dose, so it is highlighted in yellow and **Approve** stays disabled. Doses are never guessed. Add
    the dose (or remove the line), then approve the card.
 2. **Patient hears it in Kannada.** Open the patient link shown after approval. You can also go to
-   the main screen, click **I'm a patient** and pick Ramesh. The card is in Kannada, with warning
+   the main screen, click **I'm a patient**, **Continue as demo patient** and pick Ramesh. The card is in Kannada, with warning
    signs first. Tap play to hear it read aloud. The carer's link shows the same card.
 3. **Spoken teach-back.** The app asks when to come back to hospital. If the answer names only some
    of the warning signs, the app explains the missed ones again. After two tries the patient is
@@ -86,17 +87,19 @@ How to trigger every error case on purpose is in [docs/error-handling.md](docs/e
 
 | | Demo mode (default) | Real mode |
 |---|---|---|
-| Keys needed | None | Your own Sarvam AI and/or Anthropic keys |
+| Keys needed | None | Your own Sarvam AI and/or Groq or Anthropic keys |
 | Speech to text | Browser Web Speech API (Chrome) | Sarvam AI, on the server |
 | Spoken voice | Browser speech synthesis | Sarvam AI, stored as audio |
 | Translation | Pre-translated templates and demo phrases | Sarvam AI, or the LLM |
-| Understanding dictation and reports | Rule engine with Kannada, Hindi, Tamil and English word lists | Claude, with the rule engine as fallback |
+| Understanding dictation and reports | Rule engine with Kannada, Hindi, Tamil and English word lists | Groq or Claude, with the rule engine as fallback |
 
 Demo mode starts with no setup. To use real mode:
 
 1. `cp .env.example .env`. Git ignores `.env`; never commit it.
 2. Set `PROVIDER_MODE=real`. Set `STT_PROVIDER`, `TTS_PROVIDER` and `TRANSLATE_PROVIDER` to
-   `sarvam` and fill in `SARVAM_API_KEY`. Set `LLM_PROVIDER=anthropic` and fill in `LLM_API_KEY`.
+   `sarvam` and fill in `SARVAM_API_KEY`. Set `LLM_PROVIDER=groq` with a key from
+   https://console.groq.com (free tier), or `LLM_PROVIDER=anthropic` with a Claude key, and fill
+   in `LLM_API_KEY`. `LLM_MODEL` is optional (Groq default: `openai/gpt-oss-120b`).
 3. Run `docker compose up -d --build`. Then check http://localhost:3000/api/v1/system/status: each
    provider should report `"mode": "real"`.
 
@@ -161,3 +164,9 @@ Team Sicarios: _names and roles to add_
 ## Licence
 
 [MIT](LICENSE)
+
+## Credits
+
+- Sign-in photo by [Enio Pereira da Silva](https://unsplash.com/photos/hallway-with-paneled-walls-and-art-mISkLiMzypI)
+  on Unsplash, used under the [Unsplash License](https://unsplash.com/license). The other background
+  images are painted for CareVoice.

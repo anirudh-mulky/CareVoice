@@ -6,6 +6,7 @@ always copied from the doctor's template by id. Acting on the type (alerts, reme
 replies) is the outcomes module's job: it listens to report.confirmed.
 """
 
+import re
 import uuid
 from datetime import UTC, datetime
 from functools import lru_cache
@@ -113,6 +114,21 @@ def _episode(session: Session, discharge_id: uuid.UUID) -> tuple[Discharge, Pati
 # --- Patient: speak, read back, confirm ---------------------------------------------------
 
 
+ENGLISH_CHECK = re.compile(r"[,.\s]*(is that (right|correct))\s*\??\s*$", re.IGNORECASE)
+
+
+def localise_read_back(text: str, lang: str, providers: ProviderRegistry) -> str:
+    """Patients hear the read-back in their own language. An LLM sometimes ends a Kannada or
+    Tamil read-back with an English "is that right?": swap in the phrasebook's version."""
+    base = lang.split("-")[0]
+    if base == "en" or not ENGLISH_CHECK.search(text):
+        return text
+    local = providers.demo_translator.lookup("Is that right?", "en", base)
+    if not local:
+        return text
+    return f"{ENGLISH_CHECK.sub('', text).rstrip(' ,.')}. {local}"
+
+
 async def create_report(
     session: Session,
     bus: EventBus,
@@ -194,7 +210,7 @@ async def create_report(
     return ReadBack(
         report_id=report.id,
         language=lang,
-        read_back=symptom.read_back_native,
+        read_back=localise_read_back(symptom.read_back_native, lang, providers),
         suggested_language=suggested,
     )
 

@@ -11,6 +11,7 @@ import { Badge } from "@/shared/ui/badge";
 import { Button } from "@/shared/ui/button";
 import { Card, CardContent, CardHeader, CardTitle } from "@/shared/ui/card";
 import { getDischarge, getEpisodeReports, getReminders, getTimeline } from "./api";
+import { PageSkeleton } from "@/shared/ui/skeleton";
 
 const REFRESH_MS = 10_000;
 const when = new Intl.DateTimeFormat("en-IN", { day: "numeric", month: "short", hour: "numeric", minute: "2-digit" });
@@ -62,7 +63,7 @@ export function PatientRecordPage() {
   const reminders = useQuery({ queryKey: ["reminders", dischargeId], queryFn: () => getReminders(dischargeId), refetchInterval: REFRESH_MS });
   const timeline = useQuery({ queryKey: ["timeline", dischargeId], queryFn: () => getTimeline(dischargeId), refetchInterval: REFRESH_MS });
 
-  if (discharge.isPending) return <p className="text-muted-foreground">Loading patient…</p>;
+  if (discharge.isPending) return <PageSkeleton label="Loading patient" />;
   if (discharge.isError) return <p className="text-destructive">This patient could not be found.</p>;
   const d = discharge.data;
   const lang = d.patient.preferred_language;
@@ -77,7 +78,7 @@ export function PatientRecordPage() {
 
       <div className="flex flex-wrap items-start justify-between gap-3">
         <div>
-          <h1 className="text-2xl font-semibold tracking-tight">
+          <h1 className="font-display text-4xl font-medium tracking-tight">
             {d.patient.name}
             {d.patient.age != null && <span className="text-muted-foreground">, {d.patient.age}</span>}
           </h1>
@@ -123,7 +124,7 @@ export function PatientRecordPage() {
                           Day {r.recovery_day ?? "?"} · {when.format(new Date(r.created_at))}
                           {r.reported_by === "carer" && " · by carer"}
                         </span>
-                        <span className="block truncate">{r.summary_en}</span>
+                        <span className="line-clamp-2 block text-[14.5px] leading-snug">{r.summary_en}</span>
                       </span>
                       <span className="flex shrink-0 items-center gap-2">
                         {r.status === "new" && <Badge variant="secondary">New</Badge>}

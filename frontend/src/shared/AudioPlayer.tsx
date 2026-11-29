@@ -16,13 +16,26 @@ type AudioPlayerProps = {
   autoPlay?: boolean;
   onPlayed?: () => void;
   className?: string;
+  /** "solid" on light backgrounds; "outline" inside coloured panels (e.g. the red warning signs). */
+  look?: "solid" | "outline";
+  /** Language of the button labels when it differs from what is spoken (defaults to `lang`). */
+  labelLang?: Lang;
 };
 
 type State = "idle" | "loading" | "playing";
 
 /** Replayable voice note: plays provider audio if present, otherwise speaks the text. */
-export function AudioPlayer({ text, lang, src, autoPlay = false, onPlayed, className }: AudioPlayerProps) {
-  const { t } = useI18n(lang);
+export function AudioPlayer({
+  text,
+  lang,
+  src,
+  autoPlay = false,
+  onPlayed,
+  className,
+  look = "solid",
+  labelLang,
+}: AudioPlayerProps) {
+  const { t } = useI18n(labelLang ?? lang);
   const [state, setState] = useState<State>("idle");
   const [plays, setPlays] = useState(0);
   const [noVoice, setNoVoice] = useState(false);
@@ -99,10 +112,10 @@ export function AudioPlayer({ text, lang, src, autoPlay = false, onPlayed, class
       <Button
         type="button"
         size="lg"
-        variant={state === "playing" ? "secondary" : "default"}
+        variant={state === "playing" ? "secondary" : look === "outline" ? "outline" : "default"}
         onClick={() => (state === "playing" ? stop() : void play())}
         aria-label={label}
-        className="w-fit"
+        className={cn("h-12 w-fit rounded-full px-5 text-base", look === "outline" && "bg-white/80")}
       >
         <Icon className={cn(state === "loading" && "animate-spin")} aria-hidden />
         {state === "playing" ? t("player.speaking") : label}

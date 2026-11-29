@@ -1,10 +1,12 @@
 import { useQuery } from "@tanstack/react-query";
+import { MessageCircle } from "lucide-react";
 import { getMessages, markPlayed } from "@/features/patient-home/api";
 import { usePatient } from "@/features/patient-home/usePatient";
 import { AudioPlayer } from "@/shared/AudioPlayer";
 import { useI18n } from "@/shared/i18n";
 import { isLang } from "@/shared/languages";
 import { cn } from "@/shared/lib/utils";
+import { PageSkeleton } from "@/shared/ui/skeleton";
 
 /** WhatsApp-style chat: care-team voice notes on the left, the patient's own words on the right. */
 export function ChatPage() {
@@ -17,8 +19,14 @@ export function ChatPage() {
   });
   const time = new Intl.DateTimeFormat(`${lang}-IN`, { day: "numeric", month: "short", hour: "numeric", minute: "2-digit" });
 
-  if (messages.isPending) return <p className="text-muted-foreground">{t("patient.loading")}</p>;
-  if (!messages.data?.length) return <p className="text-muted-foreground">{t("chat.empty")}</p>;
+  if (messages.isPending) return <PageSkeleton label={t("patient.loading")} blocks={2} />;
+  if (!messages.data?.length)
+    return (
+      <div className="flex flex-col items-center gap-3 rounded-2xl border border-dashed px-6 py-12 text-center text-muted-foreground">
+        <MessageCircle className="size-10 text-primary/60" aria-hidden />
+        <p>{t("chat.empty")}</p>
+      </div>
+    );
 
   return (
     <ol className="flex flex-col gap-4 rounded-2xl bg-[#efeae2] p-3" aria-label={t("patient.messages")}>

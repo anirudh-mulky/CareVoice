@@ -1,5 +1,5 @@
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
-import { render, screen, waitFor } from "@testing-library/react";
+import { render, screen, waitFor, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { MemoryRouter } from "react-router-dom";
 import { afterEach } from "vitest";
@@ -138,4 +138,18 @@ test("a double click on Approve sends one request", async () => {
   await userEvent.dblClick(approve);
   await screen.findByText("Discharge approved");
   expect(calls.filter((c) => c.path.endsWith("/approve"))).toHaveLength(1);
+});
+
+test("the steps show where the doctor is, and the example sentence can be used", async () => {
+  const calls = serverWith([]);
+  renderPage();
+  const steps = screen.getByRole("list", { name: "Discharge steps" });
+  expect(within(steps).getByText("Dictate").closest("li")).toHaveAttribute("aria-current", "step");
+
+  await userEvent.click(screen.getByRole("button", { name: /Use the example sentence/ }));
+  await screen.findByText("Discharge card");
+  const extract = calls.find((c) => c.path.endsWith("/extract"));
+  expect((extract?.body as { transcript: string }).transcript).toMatch(/^Ramesh, 68, cataract right eye/);
+  await screen.findByText(/Ready\. Nothing reaches the patient/);
+  expect(within(steps).getByText("Approve").closest("li")).toHaveAttribute("aria-current", "step");
 });

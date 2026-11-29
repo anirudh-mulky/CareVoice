@@ -197,6 +197,11 @@
             "title": "Medicines",
             "type": "array"
           },
+          "partly_translated": {
+            "default": false,
+            "title": "Partly Translated",
+            "type": "boolean"
+          },
           "red_flags": {
             "items": {
               "type": "string"
@@ -220,6 +225,7 @@
         "required": [
           "language",
           "translated",
+          "partly_translated",
           "title",
           "greeting",
           "red_flags_title",

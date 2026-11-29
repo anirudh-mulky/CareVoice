@@ -119,3 +119,30 @@ test("an untranslated card says it is shown in English", async () => {
   open("/p/good");
   expect(await screen.findByRole("note")).toHaveTextContent("Not yet translated into your language");
 });
+
+test("the bottom bar has the care card, a big Speak button and messages", async () => {
+  server();
+  open("/p/good");
+  const nav = await screen.findByRole("navigation", { name: "ಆರೈಕೆ ಮಾಹಿತಿ" });
+  const links = within(nav).getAllByRole("link");
+  expect(links.map((a) => a.getAttribute("href"))).toEqual(["/p/good", "/p/good/report", "/p/good/chat"]);
+  expect(within(nav).getByRole("link", { name: "ಮಾತನಾಡಿ" })).toBeInTheDocument();
+});
+
+test("play buttons are labelled in the screen's language even when the audio is in another", async () => {
+  // An English screen whose care-card voice note was sent in Kannada.
+  fakeApi({
+    "GET /api/v1/patient/good": () => ({ body: { ...home({ type: "patient", name: "Ramesh" }), ui_language: "en", language: "en" } }),
+    "GET /api/v1/patient/good/messages": () => ({ body: [NOTE] }),
+  });
+  open("/p/good");
+  await screen.findByText("Listen to your care card");
+  const player = screen.getByText("Listen to your care card").parentElement!;
+  expect(within(player).getByRole("button", { name: "Play" })).toBeInTheDocument();
+});
+
+test("a card with lines added since translation says some lines are in English", async () => {
+  server({ type: "patient", name: "Ramesh" }, { ...CARD, translated: true, partly_translated: true } as typeof CARD);
+  open("/p/good");
+  expect(await screen.findByRole("note")).toHaveTextContent("ಕೆಲವು ಸಾಲುಗಳು ಇತ್ತೀಚೆಗೆ ಬದಲಾಗಿವೆ");
+});
