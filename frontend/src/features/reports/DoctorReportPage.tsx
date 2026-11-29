@@ -12,6 +12,7 @@ import { Card, CardContent, CardHeader, CardTitle } from "@/shared/ui/card";
 import { getReport, markSeen } from "./api";
 import { ReportTypeBadge } from "./ReportTypeBadge";
 import { PageSkeleton } from "@/shared/ui/skeleton";
+import { CallButtons } from "@/shared/CallButtons";
 
 const REASONS: Record<string, string> = {
   red_flag: "Matches a red flag in your template",
@@ -174,6 +175,7 @@ export function DoctorReportPage() {
       </div>
 
       <h2 className="text-xl font-semibold">What to do</h2>
+      <CallButtons contacts={r.contacts} urgent={alert} />
       <ReportActionsPanel reportId={r.id} />
 
       <Card>

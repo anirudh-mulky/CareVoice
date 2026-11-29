@@ -1,6 +1,6 @@
 import { keepPreviousData, useQuery } from "@tanstack/react-query";
 import { FieldMic } from "@/shared/FieldMic";
-import { CheckCircle2, ChevronRight, Link2, Mic, Search, UserRound } from "lucide-react";
+import { CheckCircle2, ChevronRight, HeadphoneOff, Link2, Mic, Search, UserRound } from "lucide-react";
 import { useState } from "react";
 import { Link } from "react-router-dom";
 import { PatientLinks } from "@/features/discharge/PatientLinks";
@@ -92,7 +92,7 @@ function NewReports() {
   const reports = useQuery({ queryKey: ["reports", "new"], queryFn: () => listReports("new"), refetchInterval: REFRESH_MS });
   const count = reports.data?.length ?? 0;
   return (
-    <section aria-labelledby="inbox-title" className="panel overflow-hidden rounded-2xl lg:sticky lg:top-10">
+    <section aria-labelledby="inbox-title" className="panel overflow-hidden rounded-2xl 2xl:sticky 2xl:top-10">
       <div className="flex items-center justify-between gap-3 px-5 pt-4 pb-3">
         <h2 id="inbox-title" className="text-[17px] font-semibold tracking-tight">
           Needs attention
@@ -239,12 +239,12 @@ export function DoctorHomePage() {
 
       <StatTiles tiles={tiles} active={filter} onPick={setFilter} />
 
-      <div className="grid items-start gap-6 lg:grid-cols-[minmax(0,1fr)_21rem]">
-        <div className="lg:order-last">
+      <div className="grid items-start gap-6 2xl:grid-cols-[minmax(0,1fr)_22rem]">
+        <div className="2xl:order-last">
           <NewReports />
         </div>
 
-        <section aria-labelledby="patients-title" className="panel overflow-hidden rounded-2xl">
+        <section aria-labelledby="patients-title" className="panel @container overflow-hidden rounded-2xl">
           <div className="flex flex-col gap-3 px-5 pt-4 pb-3 sm:flex-row sm:items-center">
             <h2 id="patients-title" className="text-[17px] font-semibold tracking-tight">
               All patients
@@ -290,7 +290,7 @@ export function DoctorHomePage() {
             </div>
           </div>
 
-          <div className="eyebrow hidden grid-cols-[minmax(0,1.3fr)_minmax(0,1.4fr)_9rem_13rem] gap-4 border-y border-black/[0.07] bg-black/[0.02] px-5 py-2.5 md:grid">
+          <div className="eyebrow hidden grid-cols-[minmax(0,1.3fr)_minmax(0,1.3fr)_10rem_12rem] gap-4 border-y border-black/[0.07] bg-black/[0.02] px-5 py-2.5 @2xl:grid">
             <span>Patient</span>
             <span>Procedure</span>
             <span>Status</span>
@@ -313,7 +313,7 @@ export function DoctorHomePage() {
               const lang = isLang(d.language) ? LANGUAGES[d.language].label : d.language;
               return (
                 <li key={d.id} className="px-5 py-3.5 transition-colors hover:bg-black/[0.02]">
-                  <div className="grid items-center gap-x-4 gap-y-2.5 md:grid-cols-[minmax(0,1.3fr)_minmax(0,1.4fr)_9rem_13rem]">
+                  <div className="grid items-center gap-x-4 gap-y-2.5 @sm:grid-cols-2 @2xl:grid-cols-[minmax(0,1.3fr)_minmax(0,1.3fr)_10rem_12rem]">
                     <div className="flex min-w-0 items-center gap-3">
                       <span
                         className={cn(
@@ -346,8 +346,16 @@ export function DoctorHomePage() {
                     <div className="flex flex-wrap items-center gap-1.5">
                       <StatusBadge status={d.status} />
                       {d.status === "draft" && <Badge variant="outline">Not sent</Badge>}
+                      {d.card_unheard && (
+                        <span
+                          title="Nobody has played the care card's voice note yet. Consider a call."
+                          className="inline-flex items-center gap-1 rounded-full bg-amber-50 px-2 py-0.5 text-[12px] font-medium whitespace-nowrap text-amber-900 ring-1 ring-amber-200 ring-inset"
+                        >
+                          <HeadphoneOff className="size-3" aria-hidden /> Card not heard
+                        </span>
+                      )}
                     </div>
-                    <div className="flex items-center gap-1.5 md:justify-end">
+                    <div className="flex items-center gap-1.5 @sm:justify-end">
                       {d.latest_report_id && (
                         <Link
                           to={`/doctor/reports/${d.latest_report_id}`}

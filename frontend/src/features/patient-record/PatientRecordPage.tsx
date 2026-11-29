@@ -12,6 +12,7 @@ import { Button } from "@/shared/ui/button";
 import { Card, CardContent, CardHeader, CardTitle } from "@/shared/ui/card";
 import { getDischarge, getEpisodeReports, getReminders, getTimeline } from "./api";
 import { PageSkeleton } from "@/shared/ui/skeleton";
+import { CallButtons } from "@/shared/CallButtons";
 
 const REFRESH_MS = 10_000;
 const when = new Intl.DateTimeFormat("en-IN", { day: "numeric", month: "short", hour: "numeric", minute: "2-digit" });
@@ -89,6 +90,7 @@ export function PatientRecordPage() {
         </div>
         <StatusBadge status={d.status} />
       </div>
+      {d.status !== "draft" && <CallButtons contacts={d.contacts} urgent={d.status === "alert"} />}
 
       {d.card.extra_instructions.length > 0 && (
         <p className="text-sm">

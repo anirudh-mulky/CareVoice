@@ -136,8 +136,9 @@ def extract_discharge(data: ExtractDischargeInput, lexicon: Lexicon | None = Non
             out.patient_name = " ".join(w.capitalize() for w in words)
             work = work[: m.start(1)] + SEP + work[m.start(1) + len(" ".join(words)) :]
 
-    # Whatever is left are the doctor's extra instructions.
-    for piece in re.split(r"[|,.;]+", work):
+    # Whatever is left are the doctor's extra instructions. A full stop between digits is a
+    # decimal ("0.5%"), not the end of an instruction.
+    for piece in re.split(r"[|;]+|,(?!\d)|(?<!\d)\.|\.(?!\d)", work):
         piece = piece.strip(" -")
         tokens = piece.split()
         while tokens and tokens[0] in _LEADING_CONNECTORS:

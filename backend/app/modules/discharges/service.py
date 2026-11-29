@@ -13,9 +13,10 @@ from typing import Any, cast
 from sqlalchemy import CursorResult, func, select, update
 from sqlalchemy.orm import Session
 
-from app.ai.registry import run_task
+from app.ai.registry import Source, run_task
 from app.ai.tasks.common import TemplateRef
 from app.ai.tasks.extract_discharge.schema import ExtractDischargeInput
+from app.core.contacts import contacts_for
 from app.core.context import Staff
 from app.core.errors import AppError, not_found
 from app.core.events import DISCHARGE_APPROVED, DomainEvent, EventBus
@@ -24,6 +25,8 @@ from app.core.models import (
     Carer,
     Discharge,
     DischargeStatus,
+    Message,
+    MessageKind,
     Patient,
     Report,
     ReportStatus,
@@ -39,6 +42,7 @@ from app.modules.discharges.schemas import (
     TemplateOption,
 )
 from app.providers.registry import ProviderRegistry
+from app.rules.extractors import extract_discharge as rule_extract
 from app.rules.extractors import medicine_issue
 from app.rules.lexicon import get_lexicon
 from app.rules.text import normalise
@@ -118,6 +122,27 @@ def unclear_fields(card: DischargeCard, options: list[TemplateOption]) -> list[s
     for i, extra in enumerate(card.extra_instructions):
         if not extra.strip() or medicine_issue(normalise(extra), lex):
             out.append(f"extra_instructions[{i}]")
+    return out
+
+
+_WORD = re.compile(r"[a-z0-9.%]+")
+_STOP = {"a", "an", "the", "and", "so", "to", "for", "of", "add", "also", "please", "with"}
+
+
+def _words(text: str) -> set[str]:
+    return {w for w in _WORD.findall(text.lower()) if w not in _STOP}
+
+
+def missing_extras(found: list[str], from_rules: list[str]) -> list[str]:
+    """Rule-engine instructions that none of `found` covers (most of their words absent)."""
+    out: list[str] = []
+    for extra in from_rules:
+        words = _words(extra)
+        if not words:
+            continue
+        covered = any(len(words & _words(f)) / len(words) >= 0.5 for f in [*found, *out])
+        if not covered:
+            out.append(extra)
     return out
 
 
@@ -253,6 +278,7 @@ def to_out(session: Session, d: Discharge) -> DischargeOut:
         recovery_day=recovery_day(d.discharged_on),
         approved_at=d.approved_at,
         created_at=d.created_at,
+        contacts=contacts_for(session, patient),
     )
 
 
@@ -263,15 +289,17 @@ async def extract(
     session: Session, staff: Staff, providers: ProviderRegistry, transcript: str
 ) -> ExtractResponse:
     options = template_options(session, staff.hospital_id)
-    result = await run_task(
-        providers,
-        "extract_discharge",
-        ExtractDischargeInput(
-            transcript=transcript,
-            templates=[TemplateRef(name=o.name, condition=o.condition) for o in options],
-        ),
+    data = ExtractDischargeInput(
+        transcript=transcript,
+        templates=[TemplateRef(name=o.name, condition=o.condition) for o in options],
     )
+    result = await run_task(providers, "extract_discharge", data)
     extracted = result.output
+    extras = list(extracted.extra_instructions)
+    if result.source == Source.llm:
+        # Safety net: an instruction the doctor said must never vanish. The rule engine reads
+        # the same sentence; anything it found that the LLM left out is added back.
+        extras += missing_extras(extras, rule_extract(data).extra_instructions)
     card = _clean(
         DischargeCard(
             patient_name=extracted.patient_name,
@@ -280,7 +308,7 @@ async def extract(
             side=extracted.side,
             language=extracted.language,
             carer_phone=extracted.carer_phone,
-            extra_instructions=extracted.extra_instructions,
+            extra_instructions=extras,
         )
     )
     unclear = unclear_fields(card, options)
@@ -424,6 +452,21 @@ def _report_summary(
     return out
 
 
+def _card_heard(session: Session, discharge_ids: list[uuid.UUID]) -> set[uuid.UUID]:
+    """Discharges whose care-card voice note has been played at least once."""
+    if not discharge_ids:
+        return set()
+    return set(
+        session.scalars(
+            select(Message.discharge_id).where(
+                Message.discharge_id.in_(discharge_ids),
+                Message.kind == MessageKind.instructions,
+                Message.played_at.is_not(None),
+            )
+        )
+    )
+
+
 def list_discharges(
     session: Session, staff: Staff, status: DischargeStatus | None, q: str | None = None
 ) -> list[DischargeListItem]:
@@ -443,6 +486,7 @@ def list_discharges(
         query = query.where(func.lower(Patient.name).contains(q.strip().lower()))
     rows = session.execute(query).all()
     reports = _report_summary(session, staff.hospital_id)
+    heard = _card_heard(session, [d.id for d, _, _ in rows])
     items = [
         DischargeListItem(
             id=d.id,
@@ -457,6 +501,8 @@ def list_discharges(
             new_reports=reports[d.id][0] if d.id in reports else 0,
             latest_report_id=reports[d.id][1].id if d.id in reports else None,
             latest_report_type=reports[d.id][1].type if d.id in reports else None,
+            # Still at "sent" (no teach-back, no report) and the voice note never played.
+            card_unheard=d.status is DischargeStatus.sent and d.id not in heard,
         )
         for d, p, t in rows
     ]
