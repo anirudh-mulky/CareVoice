@@ -1,4 +1,5 @@
 import { keepPreviousData, useQuery } from "@tanstack/react-query";
+import { FieldMic } from "@/shared/FieldMic";
 import { CheckCircle2, ChevronRight, Link2, Mic, Search, UserRound } from "lucide-react";
 import { useState } from "react";
 import { Link } from "react-router-dom";
@@ -249,7 +250,8 @@ export function DoctorHomePage() {
               All patients
               {all && <span className="ml-2 font-normal text-muted-foreground tabular-nums">{all.length}</span>}
             </h2>
-            <div className="relative sm:ml-auto sm:w-64">
+            <div className="flex items-center gap-1.5 sm:ml-auto">
+            <div className="relative min-w-0 flex-1 sm:w-64 sm:flex-none">
               <Search className="absolute top-1/2 left-3 size-4 -translate-y-1/2 text-muted-foreground" aria-hidden />
               <input
                 type="search"
@@ -259,6 +261,8 @@ export function DoctorHomePage() {
                 aria-label="Search patients by name"
                 className="h-9 w-full rounded-full border border-black/10 bg-white pr-3 pl-9 text-[14px] outline-none placeholder:text-muted-foreground focus-visible:border-primary/50 focus-visible:ring-[3px] focus-visible:ring-ring/20"
               />
+            </div>
+            <FieldMic size="sm" label="Say a patient's name to search" onValue={(v) => setSearch(v.replace(/[.!?]+$/, ""))} />
             </div>
           </div>
           <div className="px-5 pb-3">

@@ -18,5 +18,7 @@ export default defineConfig({
     environment: "jsdom",
     globals: true,
     setupFiles: ["./src/test/setup.ts"],
+    // Above the 5 s that screens may take to load in a test (src/test/setup.ts).
+    testTimeout: 15_000,
   },
 });

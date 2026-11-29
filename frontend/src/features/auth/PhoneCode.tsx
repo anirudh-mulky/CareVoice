@@ -1,5 +1,7 @@
 import { ArrowRight, Loader2 } from "lucide-react";
 import { type FormEvent, useState } from "react";
+import { toDigits } from "@/shared/dictation";
+import { WithMic } from "@/shared/FieldMic";
 import { Button } from "@/shared/ui/button";
 import { FieldLabel } from "./AuthLayout";
 import { authInput } from "./styles";
@@ -47,16 +49,24 @@ export function PhoneCode({ onVerified, submitLabel }: { onVerified: (phone: str
             <span className="flex h-11 items-center rounded-xl border border-black/10 bg-white/70 px-3 text-[15px] text-muted-foreground">
               +91
             </span>
-            <input
-              id="phone"
-              inputMode="numeric"
-              autoComplete="tel-national"
-              placeholder="98450 12345"
-              className={authInput}
-              value={phone}
-              aria-invalid={error ? true : undefined}
-              onChange={(e) => setPhone(e.target.value.replace(/\D/g, "").slice(0, 10))}
-            />
+            <WithMic
+              className="flex-1"
+              label="Speak your mobile number"
+              parse={(spoken) => toDigits(spoken)?.replace(/^(91|0)(?=\d{10}$)/, "").slice(0, 10) ?? null}
+              hint="Say the 10 digits of your mobile number."
+              onValue={setPhone}
+            >
+              <input
+                id="phone"
+                inputMode="numeric"
+                autoComplete="tel-national"
+                placeholder="98450 12345"
+                className={authInput}
+                value={phone}
+                aria-invalid={error ? true : undefined}
+                onChange={(e) => setPhone(e.target.value.replace(/\D/g, "").slice(0, 10))}
+              />
+            </WithMic>
           </div>
         </div>
         {error && (
@@ -84,16 +94,23 @@ export function PhoneCode({ onVerified, submitLabel }: { onVerified: (phone: str
         >
           Code sent to +91 {phone.slice(0, 5)} {phone.slice(5)}
         </FieldLabel>
-        <input
-          id="code"
-          inputMode="numeric"
-          autoComplete="one-time-code"
-          placeholder="••••••"
-          className={`${authInput} text-center font-mono text-2xl tracking-[0.5em]`}
-          value={code}
-          aria-invalid={error ? true : undefined}
-          onChange={(e) => setCode(e.target.value.replace(/\D/g, "").slice(0, 6))}
-        />
+        <WithMic
+          label="Speak the 6-digit code"
+          parse={(spoken) => toDigits(spoken)?.slice(0, 6) ?? null}
+          hint="Say the 6 digits of the code."
+          onValue={setCode}
+        >
+          <input
+            id="code"
+            inputMode="numeric"
+            autoComplete="one-time-code"
+            placeholder="••••••"
+            className={`${authInput} text-center font-mono text-2xl tracking-[0.5em]`}
+            value={code}
+            aria-invalid={error ? true : undefined}
+            onChange={(e) => setCode(e.target.value.replace(/\D/g, "").slice(0, 6))}
+          />
+        </WithMic>
         <p className="text-[13px] text-muted-foreground">Demo: no SMS is sent. Any 6 digits work.</p>
       </div>
       {error && (

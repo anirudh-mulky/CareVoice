@@ -4,7 +4,7 @@ import { useState } from "react";
 import { useI18n } from "@/shared/i18n";
 import { LANG_CODES, LANGUAGES, type Lang } from "@/shared/languages";
 import { Button } from "@/shared/ui/button";
-import { VoiceInput } from "@/shared/VoiceInput";
+import { FieldMic } from "@/shared/FieldMic";
 import { changeLanguage } from "./api";
 
 /** Wrong language? Tap yours, or say it ("Kannada", "ಕನ್ನಡ", "Hindi"…). */
@@ -52,12 +52,15 @@ export function LanguageSwitcher({ token, lang }: { token: string; lang: Lang })
               </Button>
             ))}
           </div>
-          <details>
-            <summary className="cursor-pointer text-center text-muted-foreground">{t("language.say")}</summary>
-            <div className="pt-3">
-              <VoiceInput lang={lang} record={false} onText={(spoken) => void change({ spoken })} />
-            </div>
-          </details>
+          <div className="flex justify-center">
+            <FieldMic
+              size="lg"
+              lang={lang}
+              label={t("language.say")}
+              text={t("language.say")}
+              onValue={(spoken) => void change({ spoken })}
+            />
+          </div>
           {error && (
             <p role="alert" className="text-amber-900">
               {t("common.error")}

@@ -1,4 +1,6 @@
 import { useQuery } from "@tanstack/react-query";
+import { FieldMic } from "@/shared/FieldMic";
+import { toNumber } from "@/shared/dictation";
 import { AlertTriangle, ArrowLeft, Pencil } from "lucide-react";
 import type { ReactNode } from "react";
 import { Link, useParams, useSearchParams } from "react-router-dom";
@@ -67,6 +69,18 @@ export function TemplateDetailPage() {
               {isLang(l) ? LANGUAGES[l].label : l}
             </Badge>
           ))}
+          {t.versions.length > 1 && (
+            <FieldMic
+              size="sm"
+              label="Say a version number"
+              parse={(spoken) => {
+                const v = toNumber(spoken);
+                return v !== null && t.versions.includes(Number(v)) ? v : null;
+              }}
+              hint={`Say a version: ${t.versions.join(", ")}.`}
+              onValue={(v) => setParams({ version: v })}
+            />
+          )}
           {t.versions.length > 1 && (
             <select
               aria-label="Version"
