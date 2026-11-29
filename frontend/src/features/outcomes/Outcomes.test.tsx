@@ -5,7 +5,7 @@ import { createMemoryRouter, RouterProvider } from "react-router-dom";
 import { afterEach } from "vitest";
 import { routes } from "@/app/routes";
 import { fakeApi } from "@/test/fakeApi";
-import { removeSynthesis } from "@/test/fakeSpeech";
+import { installRecognition, removeRecognition, removeSynthesis } from "@/test/fakeSpeech";
 
 const ITCH_KN = "ಕಣ್ಣು ಗುಣವಾಗುವಾಗ ಸ್ವಲ್ಪ ತುರಿಕೆ ಸಾಮಾನ್ಯ.";
 const SAFETY_KN = "ನೀವು ಹೇಳಿದ್ದು ಮುಖ್ಯವಾದ ಎಚ್ಚರಿಕೆಯ ಲಕ್ಷಣ ಆಗಿರಬಹುದು. ದಯವಿಟ್ಟು ಇಂದೇ ಆಸ್ಪತ್ರೆಗೆ ಬನ್ನಿ.";
@@ -126,6 +126,7 @@ function open(path: string) {
 afterEach(() => {
   vi.unstubAllGlobals();
   removeSynthesis();
+  removeRecognition();
 });
 
 test("the doctor approves the template's remedy and sees the Kannada text sent", async () => {
@@ -153,6 +154,22 @@ test("a quick reply shows the Kannada preview and is sent once with a key", asyn
   const send = calls.find((c) => c.path.endsWith("/reply"));
   expect(send?.body).toEqual({ text: "Please come to the hospital today." });
   expect(send?.headers.get("idempotency-key")).toBeTruthy();
+});
+
+test("the doctor speaks a reply with the mic beside the box and sends it", async () => {
+  const calls = doctor("general");
+  installRecognition([{ kind: "result", text: "Please come to the hospital today." }]);
+  open("/doctor/reports/r-1");
+
+  const mic = await screen.findByRole("button", { name: "Speak your reply" });
+  expect(screen.queryByText("Dictate instead")).not.toBeInTheDocument();
+  await userEvent.click(mic);
+  await userEvent.click(mic);
+
+  expect(screen.getByRole("textbox", { name: "Your reply" })).toHaveValue("Please come to the hospital today.");
+  await userEvent.click(screen.getByRole("button", { name: /Send reply/ }));
+  await screen.findByRole("list", { name: "Sent to the patient" });
+  expect(calls.find((c) => c.path.endsWith("/reply"))?.body).toEqual({ text: "Please come to the hospital today." });
 });
 
 test("free text the demo cannot translate warns that it goes in English", async () => {

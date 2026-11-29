@@ -7,7 +7,7 @@ import { LANGUAGES, isLang } from "@/shared/languages";
 import { Badge } from "@/shared/ui/badge";
 import { Button } from "@/shared/ui/button";
 import { Card, CardContent, CardHeader, CardTitle } from "@/shared/ui/card";
-import { VoiceInput } from "@/shared/VoiceInput";
+import { WithMic } from "@/shared/FieldMic";
 import { alertHandled, approveRemedy, closeEpisode, getActions, previewReply, sendReply } from "./api";
 
 const KIND_LABEL: Record<string, string> = {
@@ -128,7 +128,7 @@ function ReplyBox({ data, onDone }: { data: ReportActions; onDone: () => void })
         <CardTitle className="flex items-center gap-2">
           <MessageSquareReply className="size-5" aria-hidden /> Reply to the patient
         </CardTitle>
-        <p className="text-sm text-muted-foreground">Type or dictate in English. The patient gets it in {language}.</p>
+        <p className="text-sm text-muted-foreground">Type, or tap the mic and speak, in English. The patient gets it in {language}.</p>
       </CardHeader>
       <CardContent className="flex flex-col gap-3">
         <div className="flex flex-wrap gap-2" role="group" aria-label="Quick replies">
@@ -138,21 +138,27 @@ function ReplyBox({ data, onDone }: { data: ReportActions; onDone: () => void })
             </Button>
           ))}
         </div>
-        <label className="flex flex-col gap-1">
-          <span className="text-sm font-medium">Your reply</span>
-          <textarea
-            value={text}
-            onChange={(e) => change(e.target.value)}
-            rows={3}
-            className="rounded-md border bg-background px-3 py-2 outline-none focus-visible:ring-[3px] focus-visible:ring-ring/50"
-          />
-        </label>
-        <details>
-          <summary className="cursor-pointer text-sm text-muted-foreground">Dictate instead</summary>
-          <div className="pt-3">
-            <VoiceInput lang="en" record={false} onText={(spoken) => change(spoken)} />
-          </div>
-        </details>
+        <div className="flex flex-col gap-1">
+          <label htmlFor="doctor-reply" className="text-sm font-medium">
+            Your reply
+          </label>
+          <WithMic
+            className="items-start gap-3"
+            size="lg"
+            label="Speak your reply"
+            // A reply is a sentence: keep its full stop.
+            parse={(spoken) => spoken.trim() || null}
+            onValue={change}
+          >
+            <textarea
+              id="doctor-reply"
+              value={text}
+              onChange={(e) => change(e.target.value)}
+              rows={3}
+              className="rounded-md border bg-background px-3 py-2 outline-none focus-visible:ring-[3px] focus-visible:ring-ring/50"
+            />
+          </WithMic>
+        </div>
         {preview && (
           <div
             aria-live="polite"
