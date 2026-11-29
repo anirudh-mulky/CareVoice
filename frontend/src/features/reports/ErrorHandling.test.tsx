@@ -173,8 +173,9 @@ test("the language button switches by tap or by voice", async () => {
   await waitFor(() => expect(calls.find((c) => c.method === "PUT")?.body).toEqual({ language: "hi" }));
 
   await userEvent.click(screen.getByRole("button", { name: "ಭಾಷೆ" }));
-  await userEvent.click(screen.getByText("ಅಥವಾ ನಿಮ್ಮ ಭಾಷೆಯನ್ನು ಹೇಳಿ"));
-  await speakOnce();
+  const mic = screen.getByRole("button", { name: "ಅಥವಾ ನಿಮ್ಮ ಭಾಷೆಯನ್ನು ಹೇಳಿ" });
+  await userEvent.click(mic);
+  await userEvent.click(mic);
   await waitFor(() => expect(calls.filter((c) => c.method === "PUT").at(-1)?.body).toEqual({ spoken: "Tamil" }));
 });
 
