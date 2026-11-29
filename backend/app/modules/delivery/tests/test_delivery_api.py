@@ -198,3 +198,18 @@ def test_seeded_patients_get_their_own_language(client: TestClient) -> None:
     body = home(client, token)
     assert body["language"] == "hi"
     assert body["card"]["red_flags_title"] == "इनमें से कुछ भी हो तो आज ही अस्पताल आएँ"
+
+
+def test_after_an_edit_new_lines_show_in_english_and_the_card_says_so(client: TestClient) -> None:
+    cataract = str(seed_id("template:cataract"))
+    tpl = client.get(f"/api/v1/templates/{cataract}").json()
+    keys = ("name", "condition", "medicines", "dos", "donts", "red_flags", "minor_symptoms")
+    body = {k: tpl[k] for k in (*keys, "reminders", "follow_up_day")}
+    body["red_flags"] = [*body["red_flags"], {"id": "rf_fever", "label_en": "Fever above 38 C"}]
+    assert client.post("/api/v1/templates", json=body | {"id": cataract}).status_code == 201
+
+    card = home(client, links(client, approve(client))["patient"])["card"]
+    assert card["language"] == "kn" and card["translated"] is True
+    assert card["partly_translated"] is True
+    assert card["red_flags"][-1] == "Fever above 38 C"  # not yet translated: English
+    assert card["red_flags"][0] != tpl["red_flags"][0]["label_en"]  # unchanged: still Kannada

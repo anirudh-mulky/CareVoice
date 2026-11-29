@@ -2,12 +2,14 @@ import uuid
 from typing import Any
 
 from fastapi.testclient import TestClient
+from pydantic import BaseModel
 from sqlalchemy import func, select
 
 from app.core import models as m
 from app.core.db import Base, Database
 from app.core.events import DISCHARGE_APPROVED, DomainEvent
 from app.modules.demo.service import seed_id
+from app.providers.base import ProviderKind
 
 RAMESH = (
     "Ramesh, 68, cataract right eye, standard template, "
@@ -214,3 +216,28 @@ def test_list_puts_alerts_first_and_filters_by_status(client: TestClient) -> Non
     assert items[0]["recovery_day"] == 3
     understood = client.get("/api/v1/discharges", params={"status": "understood"}).json()
     assert [i["patient_name"] for i in understood] == ["Sunita"]
+
+
+def test_llm_unclear_flags_become_field_names(client: TestClient) -> None:
+    """A real LLM sometimes quotes an instruction instead of naming its field."""
+
+    class QuotingLLM:
+        name = "fake"
+
+        async def json(self, task: str, prompt: str, schema: type[BaseModel]) -> BaseModel:
+            return schema.model_validate(
+                {
+                    "patient_name": "Ramesh",
+                    "age": 68,
+                    "template_name": "Cataract surgery",
+                    "side": "right",
+                    "language": "kn",
+                    "extra_instructions": ["check sugar daily", "add timolol drops"],
+                    "unclear_fields": ["Add timolol drops", "extra_instructions[1]", "nonsense"],
+                }
+            )
+
+    client.app.state.providers._active[ProviderKind.llm] = QuotingLLM()  # type: ignore[attr-defined]
+    body = client.post("/api/v1/discharges/extract", json={"transcript": "anything"}).json()
+    assert body["source"] == "llm"
+    assert body["unclear_fields"] == ["extra_instructions[1]"]

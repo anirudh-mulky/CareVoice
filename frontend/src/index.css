@@ -5,26 +5,28 @@
 
 /* shadcn/ui tokens, CareVoice teal as primary */
 :root {
-  --radius: 0.75rem;
-  --background: oklch(0.985 0.004 180);
-  --foreground: oklch(0.21 0.02 200);
+  /* Warm stone neutrals, ink text and one evergreen accent: calm, clinical, not a template. */
+  --radius: 0.625rem;
+  --background: oklch(0.975 0.005 85);
+  --foreground: oklch(0.22 0.01 75);
   --card: oklch(1 0 0);
-  --card-foreground: oklch(0.21 0.02 200);
+  --card-foreground: oklch(0.22 0.01 75);
   --popover: oklch(1 0 0);
-  --popover-foreground: oklch(0.21 0.02 200);
-  --primary: oklch(0.51 0.09 186);
-  --primary-foreground: oklch(0.985 0 0);
-  --secondary: oklch(0.95 0.015 186);
-  --secondary-foreground: oklch(0.3 0.05 190);
-  --muted: oklch(0.96 0.006 186);
-  --muted-foreground: oklch(0.5 0.02 200);
-  --accent: oklch(0.95 0.02 186);
-  --accent-foreground: oklch(0.3 0.05 190);
+  --popover-foreground: oklch(0.22 0.01 75);
+  --primary: oklch(0.39 0.065 163);
+  --primary-foreground: oklch(0.985 0.004 85);
+  --secondary: oklch(0.94 0.008 85);
+  --secondary-foreground: oklch(0.28 0.012 75);
+  --muted: oklch(0.955 0.006 85);
+  --muted-foreground: oklch(0.44 0.012 75);
+  --accent: oklch(0.95 0.018 160);
+  --accent-foreground: oklch(0.32 0.06 163);
   /* 0.53 lightness keeps white text on the red "Call hospital" button above 5.5:1 contrast. */
-  --destructive: oklch(0.53 0.22 27);
-  --border: oklch(0.91 0.01 190);
-  --input: oklch(0.91 0.01 190);
-  --ring: oklch(0.51 0.09 186);
+  --destructive: oklch(0.53 0.2 27);
+  --border: oklch(0.89 0.01 85);
+  --input: oklch(0.88 0.01 85);
+  --ring: oklch(0.39 0.065 163);
+  --sidebar: oklch(0.955 0.007 85);
 }
 
 @theme inline {
@@ -50,6 +52,11 @@
   --color-border: var(--border);
   --color-input: var(--input);
   --color-ring: var(--ring);
+  --color-sidebar: var(--sidebar);
+  --font-sans: "Instrument Sans Variable", ui-sans-serif, system-ui, -apple-system, "Segoe UI", "Noto Sans",
+    "Noto Sans Kannada", "Noto Sans Devanagari", "Noto Sans Tamil", sans-serif;
+  --font-display: "Newsreader Variable", ui-serif, Georgia, "Noto Serif", "Noto Sans Kannada",
+    "Noto Sans Devanagari", "Noto Sans Tamil", serif;
 }
 
 @layer base {
@@ -57,8 +64,137 @@
     @apply border-border outline-ring/50;
   }
   body {
-    @apply bg-background text-foreground antialiased;
-    font-family: "Inter", ui-sans-serif, system-ui, -apple-system, "Segoe UI", "Noto Sans",
-      "Noto Sans Kannada", "Noto Sans Devanagari", "Noto Sans Tamil", sans-serif;
+    @apply bg-background font-sans text-foreground antialiased;
   }
+  h1,
+  h2,
+  h3 {
+    text-wrap: balance;
+  }
+  p,
+  li {
+    text-wrap: pretty;
+  }
+}
+
+/* ---- Depth: frosted glass surfaces over a soft ambient wash ------------------------------- */
+
+@utility glass {
+  background: color-mix(in oklch, white 64%, transparent);
+  -webkit-backdrop-filter: blur(22px) saturate(1.5);
+  backdrop-filter: blur(22px) saturate(1.5);
+  border: 1px solid rgb(255 255 255 / 0.7);
+  box-shadow:
+    inset 0 1px 0 rgb(255 255 255 / 0.85),
+    0 1px 2px rgb(41 37 30 / 0.04),
+    0 18px 40px -18px rgb(41 37 30 / 0.18);
+}
+
+/* For text people read at length (care cards, forms): more opaque, same depth. */
+@utility glass-strong {
+  background: color-mix(in oklch, white 86%, transparent);
+  -webkit-backdrop-filter: blur(24px) saturate(1.4);
+  backdrop-filter: blur(24px) saturate(1.4);
+  border: 1px solid rgb(255 255 255 / 0.8);
+  box-shadow:
+    inset 0 1px 0 rgb(255 255 255 / 0.9),
+    0 1px 2px rgb(41 37 30 / 0.05),
+    0 22px 48px -20px rgb(41 37 30 / 0.2);
+}
+
+@utility glow-primary {
+  box-shadow:
+    inset 0 1px 0 rgb(255 255 255 / 0.18),
+    0 10px 30px -10px color-mix(in oklch, var(--primary) 75%, transparent);
+}
+
+@utility text-gradient {
+  background: linear-gradient(100deg, var(--primary), oklch(0.55 0.09 150) 55%, oklch(0.6 0.1 85));
+  -webkit-background-clip: text;
+  background-clip: text;
+  color: transparent;
+}
+
+@keyframes drift {
+  0%,
+  100% {
+    transform: translate3d(0, 0, 0) scale(1);
+  }
+  50% {
+    transform: translate3d(4%, -3%, 0) scale(1.08);
+  }
+}
+
+@keyframes wave {
+  0%,
+  100% {
+    transform: scaleY(0.35);
+  }
+  50% {
+    transform: scaleY(1);
+  }
+}
+
+@keyframes rise {
+  from {
+    opacity: 0;
+    transform: translateY(10px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
+.animate-drift {
+  animation: drift 22s ease-in-out infinite;
+}
+.animate-wave {
+  animation: wave 1.2s ease-in-out infinite;
+  transform-origin: center;
+}
+.animate-rise {
+  animation: rise 0.5s cubic-bezier(0.2, 0.7, 0.2, 1) both;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .animate-drift,
+  .animate-wave,
+  .animate-rise {
+    animation: none;
+  }
+}
+
+/* A fine grain over the wash, so large soft gradients don't band and the page feels printed. */
+.grain::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  opacity: 0.22;
+  mix-blend-mode: multiply;
+  background-image: url("data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' width='160' height='160'><filter id='n'><feTurbulence type='fractalNoise' baseFrequency='0.85' numOctaves='2' stitchTiles='stitch'/><feColorMatrix values='0 0 0 0 0.3 0 0 0 0 0.28 0 0 0 0 0.24 0 0 0 0.35 0'/></filter><rect width='100%' height='100%' filter='url(%23n)'/></svg>");
+}
+
+/* ---- Type scale -------------------------------------------------------------------------- */
+
+/* Small uppercase labels: table headers, sidebar sections. */
+@utility eyebrow {
+  font-size: 0.75rem;
+  line-height: 1rem;
+  font-weight: 600;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+  color: var(--muted-foreground);
+}
+
+/* Data panels (tables, inboxes) sit on near-solid glass so small text keeps its contrast. */
+@utility panel {
+  background: color-mix(in oklch, white 93%, transparent);
+  -webkit-backdrop-filter: blur(24px) saturate(1.3);
+  backdrop-filter: blur(24px) saturate(1.3);
+  border: 1px solid rgb(255 255 255 / 0.9);
+  box-shadow:
+    0 0 0 1px rgb(41 37 30 / 0.06),
+    0 1px 2px rgb(41 37 30 / 0.05),
+    0 22px 48px -22px rgb(41 37 30 / 0.22);
 }

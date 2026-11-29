@@ -59,6 +59,8 @@ class Settings(BaseSettings):
     sarvam_tts_speaker: str = "shubh"  # must be a bulbul:v3 speaker
     sarvam_translate_model: str = "mayura:v1"
     provider_timeout_seconds: float = 20.0
+    # Translate the patient's words into English with the real LLM (keeps symptoms exact).
+    translate_to_english_with_llm: bool = True
 
     frontend_origin: str = "http://localhost:5173"
     demo_endpoints: bool = True

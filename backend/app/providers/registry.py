@@ -29,10 +29,12 @@ from app.providers.failover import (
     FailingLLM,
     FailingTranslator,
     FailoverTranslator,
+    ToEnglishTranslator,
     simulated,
 )
 from app.providers.llm.anthropic import AnthropicLLM
 from app.providers.llm.demo import DemoLLM
+from app.providers.llm.groq import GroqLLM
 from app.providers.sarvam.client import (
     SarvamClient,
     SarvamSTT,
@@ -58,13 +60,21 @@ class RealSpec:
     factory: Factory | None = None  # None until the adapter is built (Part 12)
 
 
+# The built LLM adapters, by LLM_PROVIDER name; both take LLM_API_KEY.
+LLM_ADAPTERS: dict[str, Factory] = {
+    "anthropic": lambda key, s: AnthropicLLM(key, s),
+    "groq": lambda key, s: GroqLLM(key, s),
+}
+
+
 def _llm(api_key: str, settings: Settings) -> Any:
-    """The configured LLM adapter (only Claude is built so far)."""
-    if settings.llm_provider != "anthropic":
+    """The configured LLM adapter, for LLM translation."""
+    name = settings.llm_provider.strip().lower()
+    if name not in LLM_ADAPTERS:
         raise ProviderError(
-            f"LLM translation needs LLM_PROVIDER=anthropic, not {settings.llm_provider!r}"
+            f"LLM translation needs LLM_PROVIDER=anthropic or groq, not {settings.llm_provider!r}"
         )
-    return AnthropicLLM(api_key, settings)
+    return LLM_ADAPTERS[name](api_key, settings)
 
 
 REAL_PROVIDERS: dict[ProviderKind, dict[str, RealSpec]] = {
@@ -79,11 +89,12 @@ REAL_PROVIDERS: dict[ProviderKind, dict[str, RealSpec]] = {
     ProviderKind.translator: {
         "sarvam": RealSpec("sarvam_api_key", lambda key, s: SarvamTranslator(SarvamClient(key, s))),
         "bhashini": RealSpec("bhashini_api_key"),
-        # Translate live texts with the configured LLM (one Anthropic key is enough).
+        # Translate live texts with the configured LLM (one LLM key is enough).
         "llm": RealSpec("llm_api_key", lambda key, s: LLMTranslator(_llm(key, s))),
     },
     ProviderKind.llm: {
-        "anthropic": RealSpec("llm_api_key", lambda key, s: AnthropicLLM(key, s)),
+        "anthropic": RealSpec("llm_api_key", LLM_ADAPTERS["anthropic"]),
+        "groq": RealSpec("llm_api_key", LLM_ADAPTERS["groq"]),
         "openai": RealSpec("llm_api_key"),
         "gemini": RealSpec("llm_api_key"),
     },
@@ -123,6 +134,14 @@ class ProviderRegistry:
         self._active[ProviderKind.translator] = FailoverTranslator(
             self._active[ProviderKind.translator], self._demo[ProviderKind.translator]
         )
+        # With a real LLM, what the patient said reaches the doctor through the LLM.
+        llm_is_real = self._status[ProviderKind.llm].mode == "real"
+        translator_is_llm = isinstance(self._active[ProviderKind.translator].primary, LLMTranslator)
+        if llm_is_real and settings.translate_to_english_with_llm and not translator_is_llm:
+            self._active[ProviderKind.translator] = ToEnglishTranslator(
+                LLMTranslator(self._active[ProviderKind.llm]),
+                self._active[ProviderKind.translator],
+            )
 
     def _simulate_failures(self, names: frozenset[str]) -> None:
         fakes: dict[str, tuple[ProviderKind, FailingLLM | FailingTranslator]] = {

@@ -1,24 +1,21 @@
 import { useQuery } from "@tanstack/react-query";
-import {
-  MessageCircle,
-  Phone,
-  RotateCcw,
-  ScrollText,
-  WifiOff,
-} from "lucide-react";
-import { NavLink, Outlet, useParams } from "react-router-dom";
-import { useI18n } from "@/shared/i18n";
-import { cn } from "@/shared/lib/utils";
-import { Button } from "@/shared/ui/button";
+import { Phone, RotateCcw, WifiOff } from "lucide-react";
+import { Outlet, useParams } from "react-router-dom";
+import { Ambient } from "@/shared/Ambient";
 import { ApiError, getSystemStatus } from "@/shared/api/client";
 import { ErrorBoundary } from "@/shared/ErrorBoundary";
+import { useI18n } from "@/shared/i18n";
+import { Button } from "@/shared/ui/button";
+import { PageSkeleton } from "@/shared/ui/skeleton";
 import { VoiceServicesProvider } from "@/shared/VoiceServicesProvider";
 import { LanguageSwitcher } from "./LanguageSwitcher";
+import { PatientNav } from "./PatientNav";
 import { type PatientContext, uiLang, usePatientHome } from "./usePatient";
 
 /**
- * Patient and carer shell: big text, the hospital's Call button on every screen, and the
- * emergency disclaimer in the patient's language. Opened from the link the hospital sends.
+ * Patient and carer shell, laid out like a phone app: a slim header with the hospital's Call
+ * button (always visible, never cut off), the screen, and a bottom tab bar with a big Speak
+ * button. Big text, and the emergency disclaimer in the patient's language.
  */
 export function PatientLayout() {
   const { token = "" } = useParams();
@@ -34,107 +31,48 @@ export function PatientLayout() {
   // Real speech was asked for but is not available (no key, or down): browser speech instead.
   const basicVoice =
     status.data?.mode === "real" &&
-    status.data.providers.some(
-      (p) => (p.kind === "stt" || p.kind === "tts") && p.mode === "demo",
-    );
-  const linkInvalid =
-    home.error instanceof ApiError && home.error.code === "link_invalid";
+    status.data.providers.some((p) => (p.kind === "stt" || p.kind === "tts") && p.mode === "demo");
+  const linkInvalid = home.error instanceof ApiError && home.error.code === "link_invalid";
 
   return (
     <VoiceServicesProvider token={token}>
-      <div
-        lang={lang}
-        className="mx-auto flex min-h-svh w-full max-w-xl flex-col bg-background text-lg"
-      >
-        <header className="sticky top-0 z-10 flex items-center justify-between gap-3 border-b bg-background/95 px-4 py-3 backdrop-blur">
-          <div className="flex min-w-0 items-center gap-2">
-            <img src="/favicon.svg" alt="" className="size-8 shrink-0" />
-            <span className="hidden truncate font-semibold sm:inline">
-              {home.data?.hospital.name ?? "CareVoice"}
-            </span>
-          </div>
-          <div className="flex shrink-0 items-center gap-2">
-            {home.data && <LanguageSwitcher token={token} lang={lang} />}
-            {phone && (
-              <Button
-                asChild
-                size="lg"
-                variant="destructive"
-                className="shrink-0"
-              >
-                <a href={`tel:${phone.replace(/\s/g, "")}`}>
-                  <Phone aria-hidden /> {t("common.call_hospital")}
-                </a>
-              </Button>
-            )}
-          </div>
+      <div lang={lang} className="relative mx-auto flex min-h-svh w-full max-w-xl flex-col text-lg">
+        <Ambient variant="patient" />
+        <header className="glass sticky top-0 z-20 flex items-center gap-2 rounded-none border-x-0 border-t-0 px-4 py-2.5">
+          <img src="/favicon.svg" alt="" className="size-8 shrink-0" />
+          <span className="min-w-0 flex-1 truncate text-[15px] font-medium leading-tight">
+            {home.data?.hospital.name ?? "CareVoice"}
+          </span>
+          {home.data && <LanguageSwitcher token={token} lang={lang} />}
+          {phone && (
+            <Button asChild size="lg" variant="destructive" className="shrink-0 rounded-full px-3.5 sm:px-5">
+              <a href={`tel:${phone.replace(/\s/g, "")}`}>
+                <Phone className="size-5" aria-hidden />
+                {/* Long in some languages: on a phone the red phone icon carries it. */}
+                <span className="sr-only sm:not-sr-only">{t("common.call_hospital")}</span>
+              </a>
+            </Button>
+          )}
         </header>
 
         {basicVoice && (
-          <p
-            role="status"
-            className="bg-amber-100 px-4 py-2 text-center text-sm text-amber-900"
-          >
+          <p role="status" className="bg-amber-100 px-4 py-2 text-center text-sm text-amber-900">
             {t("common.basic_voice")}
           </p>
         )}
 
-        {home.data && (
-          <nav
-            aria-label={t("patient.home")}
-            className="grid grid-cols-2 border-b"
-          >
-            {[
-              {
-                to: `/p/${token}`,
-                label: t("patient.home"),
-                icon: ScrollText,
-                end: true,
-              },
-              {
-                to: `/p/${token}/chat`,
-                label: t("patient.messages"),
-                icon: MessageCircle,
-                end: false,
-              },
-            ].map(({ to, label, icon: Icon, end }) => (
-              <NavLink
-                key={to}
-                to={to}
-                end={end}
-                className={({ isActive }) =>
-                  cn(
-                    "flex items-center justify-center gap-2 py-3 font-medium",
-                    isActive
-                      ? "border-b-4 border-primary text-primary"
-                      : "text-muted-foreground",
-                  )
-                }
-              >
-                <Icon className="size-5" aria-hidden /> {label}
-              </NavLink>
-            ))}
-          </nav>
-        )}
-
-        <main className="flex flex-1 flex-col gap-5 px-4 py-5">
-          {home.isPending && (
-            <p className="text-muted-foreground">{t("patient.loading")}</p>
-          )}
+        <main className="flex flex-1 flex-col gap-5 px-4 pt-5 pb-8">
+          {home.isPending && <PageSkeleton label={t("patient.loading")} />}
           {home.isError && !home.data && (
-            <div
-              role="alert"
-              className="flex flex-col items-start gap-3 rounded-lg bg-amber-50 p-4 text-amber-900"
-            >
+            <div role="alert" className="flex flex-col items-start gap-3 rounded-2xl bg-amber-50 p-5 text-amber-900">
               {linkInvalid ? (
                 <p>{t("patient.link_invalid")}</p>
               ) : (
                 <>
                   <p className="flex items-start gap-2">
-                    <WifiOff className="mt-1 size-5 shrink-0" aria-hidden />{" "}
-                    {t("patient.network_error")}
+                    <WifiOff className="mt-1 size-5 shrink-0" aria-hidden /> {t("patient.network_error")}
                   </p>
-                  <Button variant="outline" onClick={() => void home.refetch()}>
+                  <Button variant="outline" size="lg" onClick={() => void home.refetch()}>
                     <RotateCcw aria-hidden /> {t("common.retry")}
                   </Button>
                 </>
@@ -142,22 +80,16 @@ export function PatientLayout() {
             </div>
           )}
           {home.data && (
-            <ErrorBoundary
-              message={t("common.error")}
-              retryLabel={t("common.retry")}
-            >
-              <Outlet
-                context={
-                  { token, home: home.data, lang } satisfies PatientContext
-                }
-              />
+            <ErrorBoundary message={t("common.error")} retryLabel={t("common.retry")}>
+              <Outlet context={{ token, home: home.data, lang } satisfies PatientContext} />
             </ErrorBoundary>
           )}
         </main>
 
-        <footer className="px-4 pb-6 text-center text-sm text-muted-foreground">
+        <footer className={home.data ? "px-4 pb-32 text-center text-sm text-muted-foreground" : "px-4 pb-6 text-center text-sm text-muted-foreground"}>
           {t("common.disclaimer")}
         </footer>
+        {home.data && <PatientNav token={token} lang={lang} />}
       </div>
     </VoiceServicesProvider>
   );

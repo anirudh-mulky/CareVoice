@@ -121,6 +121,23 @@ def unclear_fields(card: DischargeCard, options: list[TemplateOption]) -> list[s
     return out
 
 
+CARD_FIELDS = {"patient_name", "age", "template_name", "side", "language", "carer_phone"}
+
+
+def _field_name(flag: str, card: DischargeCard) -> str | None:
+    """An extractor's unclear flag as a card field name; an LLM sometimes quotes the text."""
+    flag = flag.strip()
+    if flag in CARD_FIELDS:
+        return flag
+    match = re.fullmatch(r"extra_instructions\[(\d+)\]", flag)
+    if match and int(match.group(1)) < len(card.extra_instructions):
+        return flag
+    for i, extra in enumerate(card.extra_instructions):
+        if flag and flag.lower() == extra.lower():
+            return f"extra_instructions[{i}]"
+    return None
+
+
 def _clean(card: DischargeCard) -> DischargeCard:
     card.patient_name = (card.patient_name or "").strip() or None
     card.extra_instructions = [e.strip() for e in card.extra_instructions]
@@ -268,7 +285,8 @@ async def extract(
     )
     unclear = unclear_fields(card, options)
     # Keep anything the extractor itself was unsure about (a real LLM may flag more).
-    unclear += [f for f in extracted.unclear_fields if f not in unclear]
+    flagged = (_field_name(f, card) for f in extracted.unclear_fields)
+    unclear += [f for f in flagged if f and f not in unclear]
     matched = (
         _find_patient(session, staff.hospital_id, card.patient_name) if card.patient_name else None
     )

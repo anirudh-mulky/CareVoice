@@ -151,7 +151,7 @@ export function PatientReportPage() {
   return (
     <>
       <div>
-        <h1 className="text-2xl font-bold">{t("report.title")}</h1>
+        <h1 className="font-display text-[32px] leading-tight font-medium tracking-tight">{t("report.title")}</h1>
         {home.viewer.type === "carer" && (
           <p className="mt-2 rounded-lg bg-secondary px-3 py-2 text-base">
             {t("report.carer_note", { patient: home.patient_name })}
@@ -180,7 +180,7 @@ export function PatientReportPage() {
       )}
 
       {!busy && step === "speak" && (
-        <section className="flex flex-col items-center gap-4 rounded-2xl border bg-card p-6 text-center">
+        <section className="flex flex-col items-center gap-4 glass-strong rounded-3xl p-6 text-center">
           <p className="text-muted-foreground">{t("report.hint")}</p>
           <VoiceInput
             key={round}
@@ -202,7 +202,7 @@ export function PatientReportPage() {
       )}
 
       {!busy && step === "confirm" && readBack && (
-        <section className="flex flex-col gap-5 rounded-2xl border-2 border-primary/40 bg-card p-6">
+        <section className="flex flex-col gap-5 glass-strong rounded-3xl ring-2 ring-primary/25 p-6">
           <h2 className="text-xl font-semibold">{t("report.is_this_right")}</h2>
           <p className="text-xl" lang={readBack.language}>
             {readBack.read_back}
@@ -254,7 +254,7 @@ export function PatientReportPage() {
       )}
 
       {!busy && step === "sent" && notice && (
-        <section className="flex flex-col items-center gap-4 rounded-2xl border bg-card p-6 text-center">
+        <section className="flex flex-col items-center gap-4 glass-strong rounded-3xl p-6 text-center">
           <CheckCircle2 className="size-14 text-emerald-600" aria-hidden />
           <h2 className="text-xl font-semibold">{t("report.sent_title")}</h2>
           <p role="status">{notice.message}</p>

@@ -64,9 +64,9 @@ export function VoiceInput({ lang, onText, onNotHeard, record, minConfidence, fa
           “{capture.interim}”
         </p>
       )}
-      {capture.message && (
+      {(capture.message || capture.insecure) && (
         <p role="alert" lang={lang} className="max-w-md rounded-md bg-amber-50 px-4 py-3 text-amber-900">
-          {t(capture.message)}
+          {t(capture.message ?? "mic.insecure")}
         </p>
       )}
       <TypeInstead
