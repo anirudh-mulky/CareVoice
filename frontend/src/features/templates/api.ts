@@ -1,6 +1,15 @@
-import { api, unwrap } from "@/shared/api/client";
+import { api, type Schemas, unwrap } from "@/shared/api/client";
 
 export const listTemplates = () => unwrap(api.GET("/api/v1/templates"));
 
 export const getTemplate = (id: string, version?: number) =>
   unwrap(api.GET("/api/v1/templates/{template_id}", { params: { path: { template_id: id }, query: { version } } }));
+
+export type TemplateSave = Schemas["TemplateSave"];
+export type ExtractedTemplate = Schemas["Template"];
+
+/** Dictated template -> draft (nothing is saved). */
+export const extractTemplate = (transcript: string) =>
+  unwrap(api.POST("/api/v1/templates/extract", { body: { transcript } }));
+
+export const saveTemplate = (body: TemplateSave) => unwrap(api.POST("/api/v1/templates", { body }));

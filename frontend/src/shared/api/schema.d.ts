@@ -798,6 +798,11 @@ export interface components {
             language: string;
             /** Medicines */
             medicines: components["schemas"]["CareMedicine"][];
+            /**
+             * Partly Translated
+             * @default false
+             */
+            partly_translated: boolean;
             /** Red Flags */
             red_flags: string[];
             /** Red Flags Title */

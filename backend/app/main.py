@@ -3,6 +3,7 @@
 import asyncio
 import contextlib
 import logging
+import mimetypes
 from collections.abc import AsyncIterator
 from contextlib import asynccontextmanager
 from pathlib import Path
@@ -11,6 +12,8 @@ from fastapi import APIRouter, FastAPI, HTTPException
 from fastapi.middleware.cors import CORSMiddleware
 from fastapi.responses import FileResponse, HTMLResponse
 from fastapi.staticfiles import StaticFiles
+from starlette.responses import Response
+from starlette.types import Scope
 
 from app.ai.registry import install_demo_rules
 from app.channels.registry import ChannelRegistry
@@ -44,12 +47,29 @@ def build_api_router(settings: Settings) -> APIRouter:
     return router
 
 
+# Slim images may not know .webp; the React build ships its photographs as WebP.
+mimetypes.add_type("image/webp", ".webp")
+
+# index.html must always be checked again, or a phone keeps an old app after an update.
+# Built assets have a content hash in their name, so they never change and can be kept.
+NO_CACHE = {"Cache-Control": "no-cache"}
+IMMUTABLE = "public, max-age=31536000, immutable"
+
+
+class HashedAssets(StaticFiles):
+    async def get_response(self, path: str, scope: Scope) -> Response:
+        response = await super().get_response(path, scope)
+        if response.status_code == 200:
+            response.headers["Cache-Control"] = IMMUTABLE
+        return response
+
+
 def mount_frontend(app: FastAPI, static_dir: Path) -> None:
     """Serve the React build; any non-API path returns index.html (client-side routing)."""
     index = static_dir / "index.html"
     assets = static_dir / "assets"
     if assets.is_dir():
-        app.mount("/assets", StaticFiles(directory=assets), name="assets")
+        app.mount("/assets", HashedAssets(directory=assets), name="assets")
 
     @app.api_route(
         "/api/{rest:path}",
@@ -63,10 +83,10 @@ def mount_frontend(app: FastAPI, static_dir: Path) -> None:
     def spa(full_path: str) -> FileResponse | HTMLResponse:
         candidate = (static_dir / full_path).resolve()
         if full_path and candidate.is_file() and candidate.is_relative_to(static_dir.resolve()):
-            return FileResponse(candidate)
+            return FileResponse(candidate, headers=NO_CACHE)  # e.g. favicon.svg: not hashed
         if index.is_file():
-            return FileResponse(index)
-        return HTMLResponse(FALLBACK_PAGE)
+            return FileResponse(index, headers=NO_CACHE)
+        return HTMLResponse(FALLBACK_PAGE, headers=NO_CACHE)
 
 
 def create_app(settings: Settings | None = None) -> FastAPI:

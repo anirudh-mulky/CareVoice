@@ -9,10 +9,11 @@ from pydantic import BaseModel
 from app.providers.base import LLM
 
 LANGUAGE_NAMES = {"en": "English", "kn": "Kannada", "hi": "Hindi", "ta": "Tamil"}
-PROMPT = """You translate short messages from a hospital care team to a patient.
-Translate the TEXT from {src} to {dst}. Keep the meaning exactly: do not add, remove or
-soften anything, and do not give advice. Keep medicine names, doses and numbers as they are.
-Use simple, everyday words a patient would say. If a word has no safe translation, keep it
+PROMPT = """You translate short messages between a patient and their hospital care team.
+Translate the TEXT from {src} to {dst}. Keep the meaning exactly: do not add, remove,
+soften or exaggerate anything, and do not give advice. Keep each symptom word precise
+(itching is not pain, swelling is not redness). Keep medicine names, doses and numbers as
+they are. Use simple, everyday words. If a word has no safe translation, keep it
 in English. Return only the translation.
 
 TEXT:

@@ -50,7 +50,10 @@ def test_saving_creates_a_new_version_and_keeps_the_old_one(client: TestClient) 
     assert res.status_code == 201
     saved = res.json()
     assert saved["version"] == 2 and saved["versions"] == [1, 2]
-    assert saved["languages"] == ["en"]  # the new version still needs translating
+    # Verified translations carry over; the changed list (do's) waits for a translator.
+    assert saved["languages"] == ["en", "kn", "ta"]
+    assert "dos" not in saved["translations"]["kn"]
+    assert saved["translations"]["kn"]["donts"] == current["translations"]["kn"]["donts"]
     old = client.get(f"/api/v1/templates/{CATARACT}", params={"version": 1}).json()
     assert "Sleep on your back for 3 days" not in old["dos"]
     listed = {t["name"]: t for t in client.get("/api/v1/templates").json()}
@@ -93,3 +96,42 @@ def test_extract_a_dictated_template_without_saving(client: TestClient) -> None:
     assert [f["label_en"] for f in draft["template"]["red_flags"]] == ["Fever", "Wound pus"]
     assert draft["source"] == "rules"
     assert len(client.get("/api/v1/templates").json()) == before
+
+
+def _body(tpl: dict[str, Any]) -> dict[str, Any]:
+    keys = ("name", "condition", "medicines", "dos", "donts", "red_flags", "minor_symptoms")
+    return {k: tpl[k] for k in (*keys, "reminders", "follow_up_day")}
+
+
+def test_an_edit_keeps_only_the_translations_whose_english_did_not_change(
+    client: TestClient,
+) -> None:
+    current: dict[str, Any] = client.get(f"/api/v1/templates/{CATARACT}").json()
+    kn = current["translations"]["kn"]
+    body = _body(current)
+    body["red_flags"][0] = {**body["red_flags"][0], "label_en": "Any loss of vision at all"}
+    body["red_flags"].append({"id": "rf_new", "label_en": "Fever above 38 C"})
+    body["medicines"][0] = {**body["medicines"][0], "dose": "2 drops"}
+    body["minor_symptoms"][0] = {**body["minor_symptoms"][0], "remedy_en": "Use cold water"}
+    body["reminders"][0] = {**body["reminders"][0], "message_en": "Check your drops."}
+    saved = client.post("/api/v1/templates", json=body | {"id": CATARACT}).json()
+    new = saved["translations"]["kn"]
+
+    changed_flag, kept_flag = body["red_flags"][0]["id"], body["red_flags"][1]["id"]
+    assert [f["id"] for f in new["red_flags"]] == [f["id"] for f in kn["red_flags"][1:]]
+    assert changed_flag not in {f["id"] for f in new["red_flags"]}
+    assert kept_flag in {f["id"] for f in new["red_flags"]}
+    assert body["medicines"][0]["name"] not in {m["name"] for m in new["medicines"]}
+    assert len(new["medicines"]) == len(kn["medicines"]) - 1
+    assert body["minor_symptoms"][0]["id"] not in {m["id"] for m in new["minor_symptoms"]}
+    # One reminder entry per reminder, the changed one empty (so it falls back to English).
+    assert len(new["reminders"]) == len(body["reminders"])
+    assert new["reminders"][0]["message"] is None
+    assert new["reminders"][1]["message"] == kn["reminders"][1]["message"]
+    assert new["dos"] == kn["dos"] and new["name"] == kn["name"]
+
+
+def test_an_unchanged_save_keeps_every_translation(client: TestClient) -> None:
+    current: dict[str, Any] = client.get(f"/api/v1/templates/{CATARACT}").json()
+    saved = client.post("/api/v1/templates", json=_body(current) | {"id": CATARACT}).json()
+    assert saved["translations"] == current["translations"]

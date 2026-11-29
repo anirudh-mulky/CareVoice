@@ -83,5 +83,9 @@
   "language.switch": "ಭಾಷೆ",
   "language.say": "ಅಥವಾ ನಿಮ್ಮ ಭಾಷೆಯನ್ನು ಹೇಳಿ",
   "language.spoke_other": "ನೀವು {language} ಮಾತನಾಡಿದಿರಿ. ಇನ್ನು ಮುಂದೆ {language} ಬಳಸಬೇಕೇ?",
-  "language.use": "{language} ಬಳಸಿ"
+  "language.use": "{language} ಬಳಸಿ",
+  "nav.speak": "ಮಾತನಾಡಿ",
+  "patient.speak_now": "ಈಗ ತಿಳಿಸಿ",
+  "mic.insecure": "ಈ ಲಿಂಕ್‌ನಲ್ಲಿ ಮೈಕ್ ಕೆಲಸ ಮಾಡುವುದಿಲ್ಲ. ದಯವಿಟ್ಟು ಟೈಪ್ ಮಾಡಿ.",
+  "patient.partly_translated": "ಕೆಲವು ಸಾಲುಗಳು ಇತ್ತೀಚೆಗೆ ಬದಲಾಗಿವೆ. ಅನುವಾದವಾಗುವವರೆಗೆ ಅವು ಇಂಗ್ಲಿಷ್‌ನಲ್ಲಿ ಕಾಣಿಸುತ್ತವೆ."
 }

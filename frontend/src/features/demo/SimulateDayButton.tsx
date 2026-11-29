@@ -2,6 +2,8 @@ import { useQueryClient } from "@tanstack/react-query";
 import { FastForward, Loader2 } from "lucide-react";
 import { useState } from "react";
 import type { AdvanceResult } from "@/shared/api/client";
+import { cn } from "@/shared/lib/utils";
+import { toast } from "@/shared/toast";
 import { Button } from "@/shared/ui/button";
 import { advanceDay } from "./api";
 
@@ -13,33 +15,27 @@ function summary(result: AdvanceResult): string {
 }
 
 /** Demo only: move every running care episode one day on and send that day's reminders. */
-export function SimulateDayButton() {
+export function SimulateDayButton({ className }: { className?: string }) {
   const queryClient = useQueryClient();
   const [busy, setBusy] = useState(false);
-  const [result, setResult] = useState<string | null>(null);
 
   const run = async () => {
     setBusy(true);
     try {
-      setResult(summary(await advanceDay()));
+      toast(summary(await advanceDay()));
       await queryClient.invalidateQueries();
     } catch {
-      setResult("Could not simulate the next day (demo endpoints are off?).");
+      toast("Could not simulate the next day (demo endpoints are off?).", "error");
     } finally {
       setBusy(false);
     }
   };
 
   return (
-    <div className="flex flex-col items-start gap-1">
-      <Button variant="outline" onClick={() => void run()} disabled={busy}>
+    <div className={cn("flex flex-col items-start gap-1", className)}>
+      <Button variant="outline" onClick={() => void run()} disabled={busy} className="w-full">
         {busy ? <Loader2 className="animate-spin" aria-hidden /> : <FastForward aria-hidden />} Simulate next day
       </Button>
-      {result && (
-        <p role="status" className="text-sm text-muted-foreground">
-          {result}
-        </p>
-      )}
     </div>
   );
 }

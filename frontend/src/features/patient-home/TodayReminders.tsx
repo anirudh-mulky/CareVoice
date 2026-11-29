@@ -40,7 +40,7 @@ export function TodayReminders({ token, lang }: { token: string; lang: Lang }) {
   if (shown.length === 0) return null;
 
   return (
-    <section aria-labelledby="today-reminder" className="flex flex-col gap-4 rounded-2xl border-2 border-primary/40 bg-card p-5">
+    <section aria-labelledby="today-reminder" className="flex flex-col gap-4 glass-strong rounded-3xl p-5">
       <h2 id="today-reminder" className="flex items-center gap-2 text-xl font-semibold">
         <BellRing className="size-6 shrink-0 text-primary" aria-hidden /> {t("patient.today")}
       </h2>

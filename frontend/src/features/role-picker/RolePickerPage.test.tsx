@@ -22,8 +22,8 @@ test("main screen offers the doctor and patient roles", async () => {
     vi.fn(async () => Response.json({ status: "ok", mode: "demo", version: "0.1.0" })),
   );
   renderAt("/");
-  expect(screen.getByRole("link", { name: /I'm a doctor/ })).toHaveAttribute("href", "/doctor");
-  expect(screen.getByRole("link", { name: /I'm a patient/ })).toHaveAttribute("href", "/patient");
+  expect(screen.getByRole("link", { name: /I'm a doctor/ })).toHaveAttribute("href", "/login?role=doctor");
+  expect(screen.getByRole("link", { name: /I'm a patient/ })).toHaveAttribute("href", "/login?role=patient");
   expect(await screen.findByText(/Demo mode/)).toBeInTheDocument();
 });
 

@@ -1,4 +1,5 @@
 import uuid
+from pathlib import Path
 from typing import Any
 
 import pytest
@@ -9,6 +10,9 @@ from app.core import models as m
 from app.core.db import Database
 from app.core.events import REPORT_CONFIRMED, REPORT_REJECTED, DomainEvent
 from app.modules.demo.service import seed_id
+from app.modules.reports.service import localise_read_back
+from app.providers.registry import ProviderRegistry
+from tests.support import make_settings
 
 RAMESH = (
     "Ramesh, 68, cataract right eye, standard template, "
@@ -275,3 +279,15 @@ def test_a_closed_episode_takes_no_reports(client: TestClient, ramesh: tuple[str
         d.status = m.DischargeStatus.closed
     res = client.post(f"/api/v1/patient/{token}/reports", json={"transcript": RED_EYE})
     assert res.status_code == 409
+
+
+def test_an_english_tail_on_a_tamil_read_back_is_translated(tmp_path: Path) -> None:
+    providers = ProviderRegistry(make_settings(tmp_path))
+    said = "கண் ரொம்ப சிவப்பா இருக்கு, வலிக்குது, is that right?"
+    assert localise_read_back(said, "ta", providers) == "கண் ரொம்ப சிவப்பா இருக்கு, வலிக்குது. இது சரியா?"
+    assert localise_read_back("ಕಣ್ಣು ಕೆಂಪಾಗಿದೆ. Is that correct", "kn", providers).endswith("ಇದು ಸರಿಯೇ?")
+    # Already in the patient's language, or an English patient: unchanged.
+    assert localise_read_back("இது சரியா?", "ta", providers) == "இது சரியா?"
+    assert (
+        localise_read_back("Red eye, is that right?", "en", providers) == "Red eye, is that right?"
+    )
