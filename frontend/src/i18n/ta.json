@@ -83,5 +83,9 @@
   "language.switch": "மொழி",
   "language.say": "அல்லது உங்கள் மொழியைச் சொல்லுங்கள்",
   "language.spoke_other": "நீங்கள் {language} பேசினீர்கள். இனி {language} பயன்படுத்தவா?",
-  "language.use": "{language} பயன்படுத்து"
+  "language.use": "{language} பயன்படுத்து",
+  "nav.speak": "பேசுங்கள்",
+  "patient.speak_now": "இப்போது சொல்லுங்கள்",
+  "mic.insecure": "இந்த இணைப்பில் மைக் வேலை செய்யாது. தயவுசெய்து டைப் செய்யுங்கள்.",
+  "patient.partly_translated": "சில வரிகள் சமீபத்தில் மாறியுள்ளன. மொழிபெயர்க்கப்படும் வரை அவை ஆங்கிலத்தில் காட்டப்படும்."
 }

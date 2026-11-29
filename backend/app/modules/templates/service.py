@@ -6,6 +6,7 @@ older version keeps exactly the instructions the patient was given.
 
 import uuid
 from collections import defaultdict
+from typing import Any
 
 from sqlalchemy import func, select
 from sqlalchemy.orm import Session
@@ -106,6 +107,70 @@ def get_template(
     )
 
 
+def _medicine_key(m: dict[str, Any]) -> tuple[Any, ...]:
+    return (m.get("dose"), m.get("frequency"), m.get("duration_days"))
+
+
+def carry_translations(old: Template, new: Template, content: dict[str, Any]) -> dict[str, Any]:
+    """The verified translation of `old`, kept only where the English did not change in `new`.
+
+    Changed or new lines are left out, so the patient sees them in English (and the card says
+    some lines are not translated yet) until a person translates them. Nothing is machine
+    translated here: template text reaching patients is always verified.
+    """
+    out: dict[str, Any] = {}
+    if new.name == old.name and "name" in content:
+        out["name"] = content["name"]
+    if "red_flags_title" in content:
+        out["red_flags_title"] = content["red_flags_title"]
+
+    old_flags = {f["id"]: f["label_en"] for f in old.red_flags}
+    new_flags = {f["id"]: f["label_en"] for f in new.red_flags}
+    out["red_flags"] = [
+        f
+        for f in content.get("red_flags", [])
+        if f.get("id") in new_flags and new_flags[f["id"]] == old_flags.get(f["id"])
+    ]
+
+    old_meds = {m["name"]: _medicine_key(m) for m in old.medicines}
+    new_meds = {m["name"]: _medicine_key(m) for m in new.medicines}
+    out["medicines"] = [
+        m
+        for m in content.get("medicines", [])
+        if m.get("name") in new_meds and new_meds[m["name"]] == old_meds.get(m["name"])
+    ]
+
+    # Do's and don'ts are translated as whole lists.
+    for key in ("dos", "donts"):
+        if key in content and list(getattr(new, key)) == list(getattr(old, key)):
+            out[key] = content[key]
+
+    old_minor = {m["id"]: (m["symptom_en"], m["remedy_en"]) for m in old.minor_symptoms}
+    new_minor = {m["id"]: (m["symptom_en"], m["remedy_en"]) for m in new.minor_symptoms}
+    out["minor_symptoms"] = [
+        m
+        for m in content.get("minor_symptoms", [])
+        if m.get("id") in new_minor and new_minor[m["id"]] == old_minor.get(m["id"])
+    ]
+
+    # Reminders are read by position: keep one entry per new reminder, empty when it changed,
+    # so a changed reminder falls back to English instead of borrowing another's translation.
+    native = content.get("reminders", [])
+    if native and len(native) == len(old.reminders):
+        by_text = {
+            (r["day"], r["message_en"]): native[i].get("message")
+            for i, r in enumerate(old.reminders)
+        }
+        out["reminders"] = [
+            {"day": r["day"], "message": by_text.get((r["day"], r["message_en"]))}
+            for r in new.reminders
+        ]
+
+    if new.follow_up_day == old.follow_up_day and "follow_up" in content:
+        out["follow_up"] = content["follow_up"]
+    return out
+
+
 def save_template(session: Session, staff: Staff, body: TemplateSave) -> TemplateOut:
     template_id = body.id or uuid.uuid4()
     version = 1
@@ -119,14 +184,34 @@ def save_template(session: Session, staff: Staff, body: TemplateSave) -> Templat
             raise not_found("Template")
         version = current + 1
     data = TemplateBody.model_validate(body.model_dump()).model_dump()
-    session.add(
-        Template(
-            id=template_id,
-            version=version,
-            hospital_id=staff.hospital_id,
-            doctor_id=staff.id,
-            **data,
-        )
+    new = Template(
+        id=template_id,
+        version=version,
+        hospital_id=staff.hospital_id,
+        doctor_id=staff.id,
+        **data,
     )
+    session.add(new)
     session.flush()
+    if version > 1:
+        old = session.get(Template, (template_id, version - 1))
+        assert old is not None
+        for tr in session.scalars(
+            select(TemplateTranslation).where(
+                TemplateTranslation.template_id == old.id,
+                TemplateTranslation.version == old.version,
+            )
+        ):
+            session.add(
+                TemplateTranslation(
+                    template_id=new.id,
+                    version=new.version,
+                    language=tr.language,
+                    hospital_id=tr.hospital_id,
+                    content=carry_translations(old, new, tr.content or {}),
+                    verified_by=tr.verified_by,
+                    verified_at=tr.verified_at,
+                )
+            )
+        session.flush()
     return get_template(session, staff, template_id, version)

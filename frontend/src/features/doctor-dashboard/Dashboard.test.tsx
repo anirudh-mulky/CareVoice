@@ -1,0 +1,80 @@
+import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
+import { render, screen, within } from "@testing-library/react";
+import userEvent from "@testing-library/user-event";
+import { createMemoryRouter, RouterProvider } from "react-router-dom";
+import { afterEach, vi } from "vitest";
+import { routes } from "@/app/routes";
+import { fakeApi } from "@/test/fakeApi";
+
+const row = (id: string, name: string, status: string) => ({
+  id,
+  status,
+  patient_name: name,
+  age: 60,
+  language: "kn",
+  template_name: "Cataract surgery",
+  discharged_on: "2026-11-26",
+  recovery_day: 3,
+  approved_at: null,
+  new_reports: 0,
+  latest_report_id: null,
+  latest_report_type: null,
+});
+const PATIENTS = [row("d-1", "Murugan", "alert"), row("d-2", "Ramesh", "sent"), row("d-3", "Draft Person", "draft")];
+
+function server(reports: unknown[] = []) {
+  const statuses: (string | null)[] = [];
+  fakeApi({
+    "GET /api/v1/health": () => ({ body: { status: "ok", mode: "demo", version: "0.1.0" } }),
+    "GET /api/v1/system/status": () => ({ body: { mode: "demo", key_not_set: false, providers: [] } }),
+    "GET /api/v1/reports": () => ({ body: reports }),
+    "GET /api/v1/discharges": (_b, url) => {
+      const status = url.searchParams.get("status");
+      statuses.push(status);
+      return { body: PATIENTS.filter((p) => !status || p.status === status) };
+    },
+  });
+  return statuses;
+}
+
+function open(path: string) {
+  const client = new QueryClient({ defaultOptions: { queries: { retry: false } } });
+  render(
+    <QueryClientProvider client={client}>
+      <RouterProvider router={createMemoryRouter(routes, { initialEntries: [path] })} />
+    </QueryClientProvider>,
+  );
+}
+
+afterEach(() => vi.unstubAllGlobals());
+
+test("the tiles count patients at a glance and filter the list", async () => {
+  const statuses = server();
+  open("/doctor");
+  const alerts = await screen.findByRole("button", { name: "Show alerts (1)" });
+  // Active patients leaves drafts out.
+  expect(screen.getByText("Active patients").previousSibling).toHaveTextContent("2");
+
+  await userEvent.click(alerts);
+  expect(alerts).toHaveClass("ring-2");
+  expect(statuses).toContain("alert");
+  const list = screen.getByRole("list", { name: "Patients" });
+  expect(await within(list).findAllByRole("listitem")).toHaveLength(1);
+  expect(within(list).getByText("Murugan")).toBeInTheDocument();
+});
+
+test("the sidebar shows the open alerts and keeps demo controls apart", async () => {
+  server();
+  open("/doctor");
+  const nav = await screen.findByRole("navigation", { name: "Doctor" });
+  expect(await within(nav).findByTitle("1 open alert")).toHaveTextContent("1");
+  const demo = screen.getByRole("region", { name: "Demo controls" });
+  expect(within(demo).getByRole("button", { name: /Simulate next day/ })).toBeInTheDocument();
+  expect(within(demo).getByRole("button", { name: /Reset demo/ })).toBeInTheDocument();
+});
+
+test("with no new reports the inbox says all caught up", async () => {
+  server([]);
+  open("/doctor");
+  expect(await screen.findByText(/All caught up/)).toBeInTheDocument();
+});

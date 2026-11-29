@@ -3,6 +3,8 @@ import { Loader2, RotateCcw } from "lucide-react";
 import { useState } from "react";
 import { useLocation, useNavigate } from "react-router-dom";
 import { ApiError } from "@/shared/api/client";
+import { cn } from "@/shared/lib/utils";
+import { toast } from "@/shared/toast";
 import { Button } from "@/shared/ui/button";
 import { resetDemo } from "./api";
 
@@ -10,28 +12,27 @@ const CONFIRM =
   "Reset the demo? Every discharge, message and report made since the start is removed and the seeded patients (Ramesh, Sunita, Murugan) come back.";
 
 /** Demo only: restore the seeded data so the flow can be shown again from the start. */
-export function ResetDemoButton() {
+export function ResetDemoButton({ className }: { className?: string }) {
   const queryClient = useQueryClient();
   const navigate = useNavigate();
   const { pathname } = useLocation();
   const [busy, setBusy] = useState(false);
-  const [note, setNote] = useState<string | null>(null);
 
   const run = async () => {
     if (!window.confirm(CONFIRM)) return;
     setBusy(true);
-    setNote(null);
     try {
       await resetDemo();
       // Pages for one discharge or report point at ids that no longer exist after a reset.
       if (pathname.startsWith("/doctor/")) navigate("/doctor");
       await queryClient.invalidateQueries();
-      setNote("Demo data restored.");
+      toast("Demo data restored.");
     } catch (err) {
-      setNote(
+      toast(
         err instanceof ApiError && err.status === 404
           ? "Reset is turned off on this server."
           : "Could not reset the demo. Try again.",
+        "error",
       );
     } finally {
       setBusy(false);
@@ -39,14 +40,10 @@ export function ResetDemoButton() {
   };
 
   return (
-    <div className="flex items-center gap-2">
-      {note && (
-        <p role="status" className="text-sm text-muted-foreground">
-          {note}
-        </p>
-      )}
+    <div className={cn("flex items-center gap-2", className)}>
       <Button variant="outline" size="sm" onClick={() => void run()} disabled={busy}>
-        {busy ? <Loader2 className="animate-spin" aria-hidden /> : <RotateCcw aria-hidden />} Reset demo
+        {busy ? <Loader2 className="animate-spin" aria-hidden /> : <RotateCcw aria-hidden />}
+        <span className="sr-only sm:not-sr-only">Reset demo</span>
       </Button>
     </div>
   );

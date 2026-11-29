@@ -83,5 +83,9 @@
   "language.switch": "Language",
   "language.say": "Or say your language",
   "language.spoke_other": "You spoke {language}. Use {language} from now on?",
-  "language.use": "Use {language}"
+  "language.use": "Use {language}",
+  "nav.speak": "Speak",
+  "patient.speak_now": "Tell us now",
+  "mic.insecure": "The microphone does not work on this link. Please type instead.",
+  "patient.partly_translated": "Some lines changed recently and are shown in English until they are translated."
 }

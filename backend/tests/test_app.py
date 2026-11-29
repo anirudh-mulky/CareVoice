@@ -55,3 +55,24 @@ def test_missing_build_shows_fallback_page_not_json(tmp_path: Path) -> None:
     assert res.status_code == 200
     assert "CareVoice" in res.text
     assert res.headers["content-type"].startswith("text/html")
+
+
+def test_the_page_is_revalidated_and_hashed_assets_are_cached(tmp_path: Path) -> None:
+    (tmp_path / "index.html").write_text("index")
+    (tmp_path / "assets").mkdir()
+    (tmp_path / "assets" / "index-abc123.js").write_text("js")
+    client = make_client(tmp_path)
+    # After an update, a phone must load the new app, not a cached old one.
+    assert client.get("/p/some-token/chat").headers["cache-control"] == "no-cache"
+    assert client.get("/").headers["cache-control"] == "no-cache"
+    asset = client.get("/assets/index-abc123.js")
+    assert asset.text == "js" and "immutable" in asset.headers["cache-control"]
+    assert client.get("/assets/missing.js").status_code == 404
+
+
+def test_webp_images_have_their_type(tmp_path: Path) -> None:
+    (tmp_path / "index.html").write_text("index")
+    (tmp_path / "images").mkdir()
+    (tmp_path / "images" / "hero.webp").write_bytes(b"RIFF....WEBP")
+    res = make_client(tmp_path).get("/images/hero.webp")
+    assert res.headers["content-type"] == "image/webp"

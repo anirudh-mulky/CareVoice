@@ -53,6 +53,27 @@ class FailoverTranslator:
         return text
 
 
+class ToEnglishTranslator:
+    """Translations into English (what the doctor reads) try `to_english` first.
+
+    The LLM keeps symptom words exact ("itching" stays itching) better than a general
+    translation model; if it fails, the usual translator chain answers.
+    """
+
+    def __init__(self, to_english: Translator, default: Translator) -> None:
+        self.to_english = to_english
+        self.default = default
+        self.name = getattr(default, "name", "translator")
+
+    async def translate(self, text: str, src: str, dst: str) -> str:
+        if dst.split("-")[0] == "en" and src.split("-")[0] != "en":
+            try:
+                return await self.to_english.translate(text, src, dst)
+            except Exception as exc:  # noqa: BLE001 - fall back to the usual chain
+                logger.warning("to-English translator failed: %s", exc)
+        return await self.default.translate(text, src, dst)
+
+
 def simulated(raw: str) -> frozenset[str]:
     names = {n.strip().lower() for n in raw.split(",") if n.strip()}
     unknown = names - SIMULATABLE

@@ -60,7 +60,10 @@ export function useVoiceCapture({
   // Real mode: record, then the server transcribes (no browser recognition needed).
   const serverStt = Boolean(services.transcribe) && isRecordingSupported();
   const usingServer = useRef(false);
-  const supported = serverStt || isRecognitionSupported();
+  // On a plain-http address (a phone opening http://192.168.x.x) browsers block the mic
+  // entirely; there is nothing to "allow", so say so and offer typing.
+  const insecure = typeof window !== "undefined" && window.isSecureContext === false;
+  const supported = !insecure && (serverStt || isRecognitionSupported());
 
   const notHeard = useCallback(() => {
     setMessage("mic.not_heard");
@@ -207,6 +210,7 @@ export function useVoiceCapture({
     message,
     failures,
     supported,
+    insecure,
     start,
     stop,
     toggle,
