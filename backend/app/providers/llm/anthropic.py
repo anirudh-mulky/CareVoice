@@ -33,14 +33,26 @@ class AnthropicLLM:
         client: anthropic.AsyncAnthropic | None = None,
     ) -> None:
         self.model = settings.llm_model or DEFAULT_MODEL
-        # One retry inside the SDK; run_task adds its own retry and the rules fallback.
-        self.client = client or anthropic.AsyncAnthropic(
-            api_key=api_key, max_retries=1, timeout=settings.provider_timeout_seconds
-        )
+        self._client = client  # tests inject one; otherwise a fresh client per call
+        self._api_key = api_key
+        self._timeout = settings.provider_timeout_seconds
 
     async def json(self, task: str, prompt: str, schema: type[SchemaT]) -> SchemaT:
+        if self._client is not None:
+            return await self._json(self._client, task, prompt, schema)
+        # A fresh client per call: background jobs each run in their own event loop, and a
+        # client kept between calls would belong to a closed one. One retry inside the SDK;
+        # run_task adds its own retry and the rules fallback.
+        async with anthropic.AsyncAnthropic(
+            api_key=self._api_key, max_retries=1, timeout=self._timeout
+        ) as client:
+            return await self._json(client, task, prompt, schema)
+
+    async def _json(
+        self, client: anthropic.AsyncAnthropic, task: str, prompt: str, schema: type[SchemaT]
+    ) -> SchemaT:
         try:
-            response = await self.client.beta.messages.parse(
+            response = await client.beta.messages.parse(
                 model=self.model,
                 max_tokens=MAX_TOKENS,
                 messages=[{"role": "user", "content": prompt}],

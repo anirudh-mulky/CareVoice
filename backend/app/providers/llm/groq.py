@@ -119,11 +119,17 @@ class GroqLLM:
         transport: httpx2.AsyncBaseTransport | None = None,
     ) -> None:
         self.model = settings.llm_model or DEFAULT_MODEL
-        self.http = httpx2.AsyncClient(
+        self._api_key = api_key
+        self._timeout = settings.provider_timeout_seconds
+        self._transport = transport
+
+    def _client(self) -> httpx2.AsyncClient:
+        # A fresh connection per call: background jobs each run in their own event loop.
+        return httpx2.AsyncClient(
             base_url=BASE_URL,
-            headers={"Authorization": f"Bearer {api_key}"},
-            timeout=settings.provider_timeout_seconds,
-            transport=transport,
+            headers={"Authorization": f"Bearer {self._api_key}"},
+            timeout=self._timeout,
+            transport=self._transport,
         )
 
     def _body(self, prompt: str, response_format: dict[str, Any]) -> dict[str, Any]:
@@ -140,7 +146,8 @@ class GroqLLM:
 
     async def _post(self, task: str, body: dict[str, Any]) -> httpx2.Response:
         try:
-            return await self.http.post("/chat/completions", json=body)
+            async with self._client() as http:
+                return await http.post("/chat/completions", json=body)
         except httpx2.HTTPError as exc:
             raise ProviderError(f"Groq {task}: {type(exc).__name__}") from exc
 

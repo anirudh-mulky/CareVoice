@@ -21,6 +21,7 @@ from app.ai.registry import run_task
 from app.ai.tasks.analyse_symptom.schema import AnalyseSymptomInput, Symptom
 from app.ai.tasks.common import FlagSpec, MinorSpec
 from app.core.config import Settings
+from app.core.contacts import contacts_for
 from app.core.errors import AppError, not_found
 from app.core.events import (
     REPORT_CONFIRMED,
@@ -418,6 +419,7 @@ def get_report(session: Session, hospital_id: uuid.UUID, report_id: uuid.UUID) -
             for m in template.medicines
         ],
         extra_instructions=list(discharge.extra_instructions),
+        contacts=contacts_for(session, patient),
     )
 
 

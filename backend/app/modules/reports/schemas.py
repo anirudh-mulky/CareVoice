@@ -5,6 +5,7 @@ from typing import Literal
 
 from pydantic import BaseModel, ConfigDict, Field, field_validator, model_validator
 
+from app.core.contacts import Contact
 from app.core.models import ActorType, DischargeStatus, ReportStatus, ReportType
 
 
@@ -139,6 +140,7 @@ class ReportDetail(ReportListItem):
     suggested_remedies: list[RemedyOut] = Field(default_factory=list)
     medicines: list[MedicineOut] = Field(default_factory=list)
     extra_instructions: list[str] = Field(default_factory=list)
+    contacts: list[Contact] = Field(default_factory=list)  # who to call, the patient first
 
 
 class ReportUpdate(BaseModel):

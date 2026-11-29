@@ -8,6 +8,7 @@ from app.core.db import get_session
 from app.core.patient_access import resolve_token
 from app.modules.delivery import service
 from app.modules.delivery.schemas import (
+    CardPreview,
     ChatMessage,
     DemoPatientLink,
     LanguageChange,
@@ -65,6 +66,15 @@ def share_links(
 ) -> list[PatientLink]:
     """Fresh patient and carer links for an approved discharge (old links keep working)."""
     return service.issue_links(session, current_doctor(session).hospital_id, discharge_id)
+
+
+@staff_router.get("/discharges/{discharge_id}/preview", response_model=CardPreview)
+async def preview_card(
+    discharge_id: uuid.UUID, request: Request, session: Session = Depends(get_session)
+) -> CardPreview:
+    """What the patient will see and hear, in their language, before approval (nothing sent)."""
+    hospital = current_doctor(session).hospital_id
+    return await service.preview(session, request.app.state.providers, hospital, discharge_id)
 
 
 @demo_router.get("/demo-links", response_model=list[DemoPatientLink])

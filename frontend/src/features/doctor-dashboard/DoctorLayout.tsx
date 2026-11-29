@@ -12,7 +12,9 @@ import { cn } from "@/shared/lib/utils";
 import { ModeBadge } from "@/shared/ModeBadge";
 import { Toaster } from "@/shared/Toaster";
 import { VoiceServicesProvider } from "@/shared/VoiceServicesProvider";
+import { AlertToggle } from "./AlertToggle";
 import { listDischarges } from "./api";
+import { useAlertNotifier } from "./useAlertNotifier";
 
 const LINKS = [
   { to: "/doctor", label: "Patients", icon: LayoutDashboard, end: true },
@@ -42,6 +44,7 @@ export function DoctorLayout() {
     refetchInterval: 10_000,
   });
   const alertCount = alerts.data?.length ?? 0;
+  useAlertNotifier(alerts.data?.length);
 
   return (
     <div className="relative flex min-h-svh flex-col lg:flex-row">
@@ -84,6 +87,9 @@ export function DoctorLayout() {
             </NavLink>
           ))}
         </nav>
+        <div className="hidden lg:block">
+          <AlertToggle />
+        </div>
 
         <section aria-label="Demo controls" className="hidden flex-col gap-1 lg:mt-auto lg:flex">
           <p className="eyebrow flex items-center gap-1.5 px-2 pb-1">

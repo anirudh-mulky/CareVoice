@@ -4,6 +4,7 @@ from typing import Literal
 
 from pydantic import BaseModel, ConfigDict, Field
 
+from app.core.contacts import Contact
 from app.core.models import DischargeStatus, ReportType
 
 
@@ -56,6 +57,7 @@ class DischargeOut(Schema):
     recovery_day: int
     approved_at: datetime | None
     created_at: datetime
+    contacts: list[Contact] = Field(default_factory=list)  # who to call, the patient first
 
 
 class DischargeListItem(Schema):
@@ -71,6 +73,8 @@ class DischargeListItem(Schema):
     new_reports: int = 0  # confirmed reports the doctor has not opened
     latest_report_id: uuid.UUID | None = None
     latest_report_type: ReportType | None = None
+    # Sent, no teach-back or report yet, and nobody has played the care card's voice note.
+    card_unheard: bool = False
 
 
 class TemplateOption(Schema):

@@ -44,6 +44,7 @@ from app.core.patient_access import PatientAccess, issue_token, link_path
 from app.core.sync import run_sync
 from app.modules.delivery.schemas import (
     CardLabels,
+    CardPreview,
     CareCard,
     CareExtra,
     CareMedicine,
@@ -188,6 +189,19 @@ async def translate_extras(
         if translated and translated != text:
             out[text] = translated
     return out
+
+
+async def preview(
+    session: Session, providers: ProviderRegistry, hospital_id: uuid.UUID, discharge_id: uuid.UUID
+) -> CardPreview:
+    """The care card exactly as delivery would build it, without sending anything."""
+    discharge, patient, _ = _load_episode(session, discharge_id)
+    if discharge.hospital_id != hospital_id:
+        raise not_found("Discharge")
+    lang = patient.preferred_language
+    lookup = await translate_extras(providers, list(discharge.extra_instructions), lang)
+    card = build_card(session, discharge, patient.name, lang, lookup)
+    return CardPreview(card=card, spoken=spoken_text(card))
 
 
 def _load_episode(
@@ -386,6 +400,7 @@ def issue_links(
             name=patient.name,
             language=patient.preferred_language,
             url=link_path(issue_token(session, discharge, ActorType.patient, patient.id)),
+            phone=patient.phone,
         )
     ]
     links += [
@@ -395,6 +410,7 @@ def issue_links(
             relation=c.relation,
             language=c.preferred_language,
             url=link_path(issue_token(session, discharge, ActorType.carer, c.id)),
+            phone=c.phone,
         )
         for c in carers
     ]

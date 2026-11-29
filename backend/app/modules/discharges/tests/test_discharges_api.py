@@ -241,3 +241,50 @@ def test_llm_unclear_flags_become_field_names(client: TestClient) -> None:
     body = client.post("/api/v1/discharges/extract", json={"transcript": "anything"}).json()
     assert body["source"] == "llm"
     assert body["unclear_fields"] == ["extra_instructions[1]"]
+
+
+class _ForgetfulLLM:
+    """A real LLM that reads the sentence well but leaves out a dosed medicine (seen live)."""
+
+    name = "fake"
+
+    def __init__(self, extras: list[str]) -> None:
+        self.extras = extras
+
+    async def json(self, task: str, prompt: str, schema: type[BaseModel]) -> BaseModel:
+        return schema.model_validate(
+            {
+                "patient_name": "Meena",
+                "age": 70,
+                "template_name": "Cataract surgery",
+                "side": "right",
+                "language": "ta",
+                "extra_instructions": self.extras,
+                "unclear_fields": [],
+            }
+        )
+
+
+DOSED = (
+    "Meena, 70, cataract right eye, standard template, diabetic so check sugar daily, "
+    "Timolol 0.5% eye drops 1 drop twice a day for 30 days, language Tamil."
+)
+
+
+def test_an_instruction_the_llm_drops_is_added_back(client: TestClient) -> None:
+    client.app.state.providers._active[ProviderKind.llm] = _ForgetfulLLM(["Check sugar daily"])  # type: ignore[attr-defined]
+    body = client.post("/api/v1/discharges/extract", json={"transcript": DOSED}).json()
+    extras = body["card"]["extra_instructions"]
+    # The dropped medicine is back, whole (the decimal kept), and the reworded sugar line
+    # is not duplicated.
+    assert extras == ["Check sugar daily", "Timolol 0.5% eye drops 1 drop twice a day for 30 days"]
+    assert body["unclear_fields"] == []
+
+
+def test_the_rule_engine_keeps_decimals_in_one_instruction(client: TestClient) -> None:
+    body = client.post("/api/v1/discharges/extract", json={"transcript": DOSED}).json()
+    assert body["source"] == "rules"
+    assert (
+        "Timolol 0.5% eye drops 1 drop twice a day for 30 days"
+        in body["card"]["extra_instructions"]
+    )
