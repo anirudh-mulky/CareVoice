@@ -5,7 +5,7 @@ import { createMemoryRouter, RouterProvider } from "react-router-dom";
 import { afterEach } from "vitest";
 import { routes } from "@/app/routes";
 import { fakeApi } from "@/test/fakeApi";
-import { removeSynthesis } from "@/test/fakeSpeech";
+import { installRecognition, removeRecognition, removeSynthesis } from "@/test/fakeSpeech";
 
 const RED_EYE = "Kannu tumba kempagide, novu ide.";
 const READ_BACK = "ನೀವು ಹೇಳಿದ್ದು: ತುಂಬಾ ಕೆಂಪು ಮತ್ತು ನೋವು. ಇದು ಸರಿಯೇ?";
@@ -103,6 +103,7 @@ async function say(text: string) {
 afterEach(() => {
   vi.unstubAllGlobals();
   removeSynthesis();
+  removeRecognition();
 });
 
 test("the patient hears the read-back and yes sends the report", async () => {
@@ -133,15 +134,23 @@ test("saying no to the read-back asks the patient again", async () => {
 });
 
 test("an unclear spoken answer keeps the read-back and asks for a tap", async () => {
-  patientServer([{ outcome: "unclear", message: "ದಯವಿಟ್ಟು ಹೌದು ಅಥವಾ ಇಲ್ಲ ಒತ್ತಿ." }]);
+  const calls = patientServer([{ outcome: "unclear", message: "ದಯವಿಟ್ಟು ಹೌದು ಅಥವಾ ಇಲ್ಲ ಒತ್ತಿ." }]);
+  // Everything by voice: the symptom with the big mic, then the answer with the yes/no mic,
+  // which is on screen straight away (no "say it instead" to open first).
+  installRecognition([{ kind: "result", text: RED_EYE }]);
   open("/p/good/report");
-  await say(RED_EYE);
+  const big = await screen.findByRole("button", { name: "ಒತ್ತಿ ಮಾತನಾಡಿ" });
+  await userEvent.click(big);
+  await userEvent.click(big);
   await screen.findByText(READ_BACK);
-  await userEvent.click(screen.getByText("ಅಥವಾ ಹೌದು / ಇಲ್ಲ ಎಂದು ಹೇಳಿ"));
-  const boxes = await screen.findAllByRole("textbox");
-  await userEvent.type(boxes.at(-1)!, "hmm");
-  await userEvent.click(within(boxes.at(-1)!.closest("form")!).getByRole("button", { name: /ಕಳುಹಿಸಿ/ }));
-  expect(await screen.findByRole("status")).toHaveTextContent("ದಯವಿಟ್ಟು ಹೌದು ಅಥವಾ ಇಲ್ಲ ಒತ್ತಿ");
+
+  installRecognition([{ kind: "result", text: "hmm" }]);
+  const yesNoMic = screen.getByRole("button", { name: /ಅಥವಾ ಹೌದು \/ ಇಲ್ಲ ಎಂದು ಹೇಳಿ/ });
+  await userEvent.click(yesNoMic);
+  await userEvent.click(yesNoMic);
+
+  expect(await screen.findByText(/ದಯವಿಟ್ಟು ಹೌದು ಅಥವಾ ಇಲ್ಲ ಒತ್ತಿ/)).toBeInTheDocument();
+  expect(calls.find((c) => c.path.endsWith("/confirm"))?.body).toEqual({ transcript: "hmm" });
   expect(screen.getByText(READ_BACK)).toBeInTheDocument();
 });
 

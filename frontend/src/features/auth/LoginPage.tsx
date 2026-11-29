@@ -1,6 +1,8 @@
 import { ArrowRight, Eye, EyeOff, Loader2, Sparkles } from "lucide-react";
 import { type FormEvent, useState } from "react";
 import { Link, useNavigate, useSearchParams } from "react-router-dom";
+import { toEmail } from "@/shared/dictation";
+import { WithMic } from "@/shared/FieldMic";
 import { toast } from "@/shared/toast";
 import { Button } from "@/shared/ui/button";
 import { AuthLayout, FieldLabel, RoleSwitch } from "./AuthLayout";
@@ -58,15 +60,22 @@ export function LoginPage() {
             <form onSubmit={doctorSignIn} className="flex flex-col gap-4" noValidate>
               <div className="flex flex-col gap-1.5">
                 <FieldLabel htmlFor="email">Work email</FieldLabel>
-                <input
-                  id="email"
-                  type="email"
-                  autoComplete="email"
-                  placeholder="priya@hospital.in"
-                  className={authInput}
-                  value={email}
-                  onChange={(e) => setEmail(e.target.value)}
-                />
+                <WithMic
+                  label="Speak your work email"
+                  parse={toEmail}
+                  hint='Say it like "priya at hospital dot in".'
+                  onValue={setEmail}
+                >
+                  <input
+                    id="email"
+                    type="email"
+                    autoComplete="email"
+                    placeholder="priya@hospital.in"
+                    className={authInput}
+                    value={email}
+                    onChange={(e) => setEmail(e.target.value)}
+                  />
+                </WithMic>
               </div>
               <div className="flex flex-col gap-1.5">
                 <FieldLabel

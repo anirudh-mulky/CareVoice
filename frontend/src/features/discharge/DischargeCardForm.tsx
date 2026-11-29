@@ -1,6 +1,8 @@
 import { Plus, X } from "lucide-react";
 import type { ReactNode } from "react";
 import type { DischargeCard, TemplateOption } from "@/shared/api/client";
+import { LANGUAGE_NAMES, matchOption, toDigits, toNumber } from "@/shared/dictation";
+import { WithMic } from "@/shared/FieldMic";
 import { LANG_CODES, LANGUAGES } from "@/shared/languages";
 import { cn } from "@/shared/lib/utils";
 import { Button } from "@/shared/ui/button";
@@ -12,6 +14,20 @@ type Props = {
   templates: TemplateOption[];
   onChange: (card: DischargeCard) => void;
 };
+
+const SIDES = [
+  { value: "right", labels: ["right", "right eye", "right side", "daayan", "daahina"] },
+  { value: "left", labels: ["left", "left eye", "left side", "baayan"] },
+  { value: "both", labels: ["both", "both eyes", "both sides"] },
+  { value: "", labels: ["not applicable", "none", "no side", "neither"] },
+];
+const LANGUAGE_OPTIONS = LANG_CODES.map((code) => ({ value: code, labels: [LANGUAGES[code].label, ...LANGUAGE_NAMES[code]] }));
+
+/** "98450 12345" or "plus nine one ..." -> "+91 98450 12345"; null unless 10 digits are heard. */
+function spokenPhone(spoken: string): string | null {
+  const digits = toDigits(spoken)?.replace(/^(91|0)(?=\d{10}$)/, "");
+  return digits && digits.length === 10 ? `+91 ${digits.slice(0, 5)} ${digits.slice(5)}` : null;
+}
 
 const input =
   "h-11 w-full rounded-md border bg-background px-3 text-base outline-none focus-visible:ring-[3px] focus-visible:ring-ring/50";
@@ -53,86 +69,133 @@ export function DischargeCardForm({ card, unclear, templates, onChange }: Props)
   return (
     <div className="grid gap-2 sm:grid-cols-6">
       <Field id="patient_name" label="Patient name" field="patient_name" unclear={unclear} className="sm:col-span-4">
-        <input
-          id="patient_name"
-          className={input}
-          value={card.patient_name ?? ""}
-          onChange={(e) => set("patient_name", e.target.value || null)}
-          aria-invalid={unclear.includes("patient_name")}
-        />
+        <WithMic label="Speak the patient's name" onValue={(v) => set("patient_name", v)}>
+          <input
+            id="patient_name"
+            className={input}
+            value={card.patient_name ?? ""}
+            onChange={(e) => set("patient_name", e.target.value || null)}
+            aria-invalid={unclear.includes("patient_name")}
+          />
+        </WithMic>
       </Field>
       <Field id="age" label="Age" field="age" unclear={unclear} className="sm:col-span-2">
-        <input
-          id="age"
-          type="number"
-          min={0}
-          max={120}
-          inputMode="numeric"
-          className={input}
-          value={card.age ?? ""}
-          onChange={(e) => set("age", e.target.value === "" ? null : Number(e.target.value))}
-          aria-invalid={unclear.includes("age")}
-        />
+        <WithMic
+          label="Speak the age"
+          parse={(spoken) => {
+            const n = toNumber(spoken);
+            return n !== null && Number(n) <= 120 ? n : null;
+          }}
+          hint='Say the age, like "68".'
+          onValue={(v) => set("age", Number(v))}
+        >
+          <input
+            id="age"
+            type="number"
+            min={0}
+            max={120}
+            inputMode="numeric"
+            className={input}
+            value={card.age ?? ""}
+            onChange={(e) => set("age", e.target.value === "" ? null : Number(e.target.value))}
+            aria-invalid={unclear.includes("age")}
+          />
+        </WithMic>
       </Field>
       <Field id="template" label="Template" field="template_name" unclear={unclear} className="sm:col-span-3">
-        <select
-          id="template"
-          className={input}
-          value={card.template_id ?? ""}
-          onChange={(e) => {
-            const t = templates.find((o) => o.id === e.target.value);
+        <WithMic
+          label="Say the template"
+          parse={(spoken) => matchOption(spoken, templates.map((t) => ({ value: t.id, labels: [t.name] })))}
+          hint={`Say one of: ${templates.map((t) => t.name).join(", ")}.`}
+          onValue={(id) => {
+            const t = templates.find((o) => o.id === id);
             onChange({ ...card, template_id: t?.id ?? null, template_name: t?.name ?? null });
           }}
-          aria-invalid={unclear.includes("template_name")}
         >
-          <option value="">Choose…</option>
-          {templates.map((t) => (
-            <option key={t.id} value={t.id}>
-              {t.name}
-            </option>
-          ))}
-        </select>
+          <select
+            id="template"
+            className={input}
+            value={card.template_id ?? ""}
+            onChange={(e) => {
+              const t = templates.find((o) => o.id === e.target.value);
+              onChange({ ...card, template_id: t?.id ?? null, template_name: t?.name ?? null });
+            }}
+            aria-invalid={unclear.includes("template_name")}
+          >
+            <option value="">Choose…</option>
+            {templates.map((t) => (
+              <option key={t.id} value={t.id}>
+                {t.name}
+              </option>
+            ))}
+          </select>
+        </WithMic>
       </Field>
       <Field id="side" label="Side" field="side" unclear={unclear} className="sm:col-span-3">
-        <select
-          id="side"
-          className={input}
-          value={card.side ?? ""}
-          onChange={(e) => set("side", (e.target.value || null) as DischargeCard["side"])}
+        <WithMic
+          label="Say the side"
+          // "" (not applicable) is a real answer here, so it is passed through as "none".
+          parse={(spoken) => {
+            const side = matchOption(spoken, SIDES);
+            return side === null ? null : side || "none";
+          }}
+          hint="Say right, left, both, or not applicable."
+          onValue={(v) => set("side", (v === "none" ? null : v) as DischargeCard["side"])}
         >
-          <option value="">Not applicable</option>
-          <option value="right">Right</option>
-          <option value="left">Left</option>
-          <option value="both">Both</option>
-        </select>
+          <select
+            id="side"
+            className={input}
+            value={card.side ?? ""}
+            onChange={(e) => set("side", (e.target.value || null) as DischargeCard["side"])}
+          >
+            <option value="">Not applicable</option>
+            <option value="right">Right</option>
+            <option value="left">Left</option>
+            <option value="both">Both</option>
+          </select>
+        </WithMic>
       </Field>
       <Field id="language" label="Patient's language" field="language" unclear={unclear} className="sm:col-span-3">
-        <select
-          id="language"
-          className={input}
-          value={card.language ?? ""}
-          onChange={(e) => set("language", e.target.value || null)}
-          aria-invalid={unclear.includes("language")}
+        <WithMic
+          label="Say the patient's language"
+          parse={(spoken) => matchOption(spoken, LANGUAGE_OPTIONS)}
+          hint="Say Kannada, Hindi, Tamil or English."
+          onValue={(v) => set("language", v)}
         >
-          <option value="">Choose…</option>
-          {LANG_CODES.map((code) => (
-            <option key={code} value={code}>
-              {LANGUAGES[code].label}
-            </option>
-          ))}
-        </select>
+          <select
+            id="language"
+            className={input}
+            value={card.language ?? ""}
+            onChange={(e) => set("language", e.target.value || null)}
+            aria-invalid={unclear.includes("language")}
+          >
+            <option value="">Choose…</option>
+            {LANG_CODES.map((code) => (
+              <option key={code} value={code}>
+                {LANGUAGES[code].label}
+              </option>
+            ))}
+          </select>
+        </WithMic>
       </Field>
       <Field id="carer_phone" label="Carer's phone (optional)" field="carer_phone" unclear={unclear} className="sm:col-span-3">
-        <input
-          id="carer_phone"
-          type="tel"
-          inputMode="tel"
-          className={input}
-          value={card.carer_phone ?? ""}
-          placeholder="+91 98450 12345"
-          onChange={(e) => set("carer_phone", e.target.value || null)}
-          aria-invalid={unclear.includes("carer_phone")}
-        />
+        <WithMic
+          label="Speak the carer's phone number"
+          parse={spokenPhone}
+          hint="Say the 10 digits of the mobile number."
+          onValue={(v) => set("carer_phone", v)}
+        >
+          <input
+            id="carer_phone"
+            type="tel"
+            inputMode="tel"
+            className={input}
+            value={card.carer_phone ?? ""}
+            placeholder="+91 98450 12345"
+            onChange={(e) => set("carer_phone", e.target.value || null)}
+            aria-invalid={unclear.includes("carer_phone")}
+          />
+        </WithMic>
       </Field>
 
       <div className="flex flex-col gap-2 sm:col-span-6">
@@ -147,13 +210,15 @@ export function DischargeCardForm({ card, unclear, templates, onChange }: Props)
             unclear={unclear}
           >
             <div className="flex gap-2">
-              <input
-                id={`extra-${i}`}
-                className={input}
-                value={extra}
-                onChange={(e) => setExtra(i, e.target.value)}
-                aria-invalid={unclear.includes(`extra_instructions[${i}]`)}
-              />
+              <WithMic className="flex-1" label={`Speak instruction ${i + 1}`} onValue={(v) => setExtra(i, v)}>
+                <input
+                  id={`extra-${i}`}
+                  className={input}
+                  value={extra}
+                  onChange={(e) => setExtra(i, e.target.value)}
+                  aria-invalid={unclear.includes(`extra_instructions[${i}]`)}
+                />
+              </WithMic>
               <Button
                 type="button"
                 variant="ghost"

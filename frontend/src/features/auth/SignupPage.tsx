@@ -3,6 +3,8 @@ import { type FormEvent, useState } from "react";
 import { Link, useNavigate, useSearchParams } from "react-router-dom";
 import { LANG_CODES, LANGUAGES, type Lang } from "@/shared/languages";
 import { cn } from "@/shared/lib/utils";
+import { LANGUAGE_NAMES, matchOption, toEmail } from "@/shared/dictation";
+import { FieldMic, WithMic } from "@/shared/FieldMic";
 import { toast } from "@/shared/toast";
 import { Button } from "@/shared/ui/button";
 import { AuthLayout, FieldLabel, RoleSwitch } from "./AuthLayout";
@@ -12,6 +14,14 @@ import { authInput } from "./styles";
 
 const EMAIL = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
 const SPECIALTIES = ["Ophthalmology", "General surgery", "Obstetrics and gynaecology", "Orthopaedics", "Other"];
+/** Other ways a doctor may say each specialty. */
+const SPECIALTY_WORDS: Record<string, string[]> = {
+  Ophthalmology: ["eye", "eyes", "eye surgeon"],
+  "Obstetrics and gynaecology": ["obstetrics", "gynaecology", "gynecology", "obs and gynae", "ob gyn"],
+  Orthopaedics: ["orthopedics", "ortho", "bones"],
+};
+const SPECIALTY_OPTIONS = SPECIALTIES.map((s) => ({ value: s, labels: [s, ...(SPECIALTY_WORDS[s] ?? [])] }));
+const LANGUAGE_OPTIONS = LANG_CODES.map((code) => ({ value: code, labels: [LANGUAGES[code].label, ...LANGUAGE_NAMES[code]] }));
 
 /** 0-3: length, a number, a mixed case or symbol. Shown as a bar; only length is required. */
 function strength(password: string): number {
@@ -55,25 +65,43 @@ function DoctorSignup() {
     <form onSubmit={submit} className="flex flex-col gap-4" noValidate>
       <div className="flex flex-col gap-1.5">
         <FieldLabel htmlFor="name">Full name</FieldLabel>
-        <input id="name" autoComplete="name" placeholder="Dr. Priya Sharma" className={authInput} value={form.name} onChange={(e) => set("name", e.target.value)} />
+        <WithMic label="Speak your full name" onValue={(v) => set("name", v)}>
+          <input id="name" autoComplete="name" placeholder="Dr. Priya Sharma" className={authInput} value={form.name} onChange={(e) => set("name", e.target.value)} />
+        </WithMic>
       </div>
       <div className="grid gap-4 sm:grid-cols-2">
         <div className="flex flex-col gap-1.5">
           <FieldLabel htmlFor="hospital">Hospital</FieldLabel>
-          <input id="hospital" autoComplete="organization" placeholder="City Eye Hospital" className={authInput} value={form.hospital} onChange={(e) => set("hospital", e.target.value)} />
+          <WithMic label="Speak your hospital's name" onValue={(v) => set("hospital", v)}>
+            <input id="hospital" autoComplete="organization" placeholder="City Eye Hospital" className={authInput} value={form.hospital} onChange={(e) => set("hospital", e.target.value)} />
+          </WithMic>
         </div>
         <div className="flex flex-col gap-1.5">
           <FieldLabel htmlFor="specialty">Specialty</FieldLabel>
-          <select id="specialty" className={authInput} value={form.specialty} onChange={(e) => set("specialty", e.target.value)}>
-            {SPECIALTIES.map((s) => (
-              <option key={s}>{s}</option>
-            ))}
-          </select>
+          <WithMic
+            label="Speak your specialty"
+            parse={(spoken) => matchOption(spoken, SPECIALTY_OPTIONS)}
+            hint={`Say one of: ${SPECIALTIES.join(", ")}.`}
+            onValue={(v) => set("specialty", v)}
+          >
+            <select id="specialty" className={authInput} value={form.specialty} onChange={(e) => set("specialty", e.target.value)}>
+              {SPECIALTIES.map((s) => (
+                <option key={s}>{s}</option>
+              ))}
+            </select>
+          </WithMic>
         </div>
       </div>
       <div className="flex flex-col gap-1.5">
         <FieldLabel htmlFor="email">Work email</FieldLabel>
-        <input id="email" type="email" autoComplete="email" placeholder="priya@hospital.in" className={authInput} value={form.email} onChange={(e) => set("email", e.target.value)} />
+        <WithMic
+          label="Speak your work email"
+          parse={toEmail}
+          hint='Say it like "priya at hospital dot in".'
+          onValue={(v) => set("email", v)}
+        >
+          <input id="email" type="email" autoComplete="email" placeholder="priya@hospital.in" className={authInput} value={form.email} onChange={(e) => set("email", e.target.value)} />
+        </WithMic>
       </div>
       <div className="flex flex-col gap-1.5">
         <FieldLabel htmlFor="password" hint="At least 8 characters">
@@ -158,12 +186,24 @@ function PatientSignup() {
     >
       <div className="flex flex-col gap-1.5">
         <FieldLabel htmlFor="pname">Your name</FieldLabel>
-        <input id="pname" autoComplete="name" placeholder="Ramesh" className={authInput} value={name} onChange={(e) => setName(e.target.value)} />
+        <WithMic label="Speak your name" onValue={setName}>
+          <input id="pname" autoComplete="name" placeholder="Ramesh" className={authInput} value={name} onChange={(e) => setName(e.target.value)} />
+        </WithMic>
       </div>
       <div className="flex flex-col gap-1.5">
-        <p id="lang-label" className="text-[14px] font-medium">
-          Language for your care card
-        </p>
+        <div className="flex items-center justify-between gap-2">
+          <p id="lang-label" className="text-[14px] font-medium">
+            Language for your care card
+          </p>
+          <FieldMic
+            size="sm"
+            lang={lang}
+            label="Say your language"
+            parse={(spoken) => matchOption(spoken, LANGUAGE_OPTIONS)}
+            hint="Say Kannada, Hindi, Tamil or English."
+            onValue={(v) => setLang(v as Lang)}
+          />
+        </div>
         <div role="group" aria-labelledby="lang-label" className="grid grid-cols-2 gap-2">
           {LANG_CODES.map((code) => (
             <button

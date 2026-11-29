@@ -9,6 +9,7 @@ import { AudioPlayer } from "@/shared/AudioPlayer";
 import { useI18n } from "@/shared/i18n";
 import { LANGUAGES, isLang } from "@/shared/languages";
 import { enqueue, isOffline, pending, remove } from "@/shared/offlineQueue";
+import { FieldMic } from "@/shared/FieldMic";
 import { Button } from "@/shared/ui/button";
 import { type CaptureResult, LOW_CONFIDENCE } from "@/shared/useVoiceCapture";
 import { FAILURES_BEFORE_FALLBACK, VoiceInput } from "@/shared/VoiceInput";
@@ -234,12 +235,16 @@ export function PatientReportPage() {
               <X aria-hidden /> {t("report.no")}
             </Button>
           </div>
-          <details className="text-center">
-            <summary className="cursor-pointer text-muted-foreground">{t("report.say_yes_no")}</summary>
-            <div className="pt-4">
-              <VoiceInput key={`yn-${readBack.report_id}`} lang={lang} record={false} onText={(text) => answer({ transcript: text })} />
-            </div>
-          </details>
+          <div className="flex justify-center">
+            <FieldMic
+              key={`yn-${readBack.report_id}`}
+              size="lg"
+              lang={lang}
+              label={t("report.say_yes_no")}
+              text={t("report.say_yes_no")}
+              onValue={(text) => answer({ transcript: text })}
+            />
+          </div>
         </section>
       )}
 
