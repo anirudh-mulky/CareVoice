@@ -146,7 +146,7 @@ function DoctorSignup() {
           {error}
         </p>
       )}
-      <Button type="submit" size="lg" className="h-12 rounded-full text-[15px]" disabled={busy}>
+      <Button type="submit" size="lg" className="min-h-12 rounded-full text-[15px]" disabled={busy}>
         {busy && <Loader2 className="animate-spin" aria-hidden />} Create account <ArrowRight aria-hidden />
       </Button>
     </form>
@@ -227,7 +227,7 @@ function PatientSignup() {
           {error}
         </p>
       )}
-      <Button type="submit" size="lg" className="h-12 rounded-full text-[15px]">
+      <Button type="submit" size="lg" className="min-h-12 rounded-full text-[15px]">
         Continue <ArrowRight aria-hidden />
       </Button>
     </form>

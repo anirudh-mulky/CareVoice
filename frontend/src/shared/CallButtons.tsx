@@ -28,7 +28,7 @@ export function CallButtons({
           <a
             href={`tel:${c.phone.replace(/\s/g, "")}`}
             className={cn(
-              "inline-flex h-10 items-center gap-2 rounded-full px-4 text-[14px] font-semibold transition-colors",
+              "inline-flex min-h-10 max-w-full flex-wrap items-center gap-x-2 rounded-full px-4 py-1.5 text-[14px] font-semibold transition-colors",
               urgent && i === 0
                 ? "bg-red-600 text-white shadow-[0_8px_20px_-8px_rgb(220_38_38/0.6)] hover:bg-red-700"
                 : "border border-black/10 bg-white/80 text-foreground hover:bg-white",
