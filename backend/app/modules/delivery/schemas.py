@@ -86,6 +86,7 @@ class PatientLink(Schema):
     relation: str | None = None
     language: str
     url: str
+    phone: str | None = None  # where the hospital would send it (WhatsApp/SMS)
 
 
 class DemoPatientLink(Schema):
@@ -105,3 +106,10 @@ class LanguageChange(BaseModel):
 
 class LanguageOut(Schema):
     language: str
+
+
+class CardPreview(Schema):
+    """What the patient will see and hear, before the doctor approves."""
+
+    card: CareCard
+    spoken: str  # the voice note's text, in the card's language

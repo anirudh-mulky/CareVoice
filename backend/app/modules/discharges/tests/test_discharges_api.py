@@ -241,3 +241,103 @@ def test_llm_unclear_flags_become_field_names(client: TestClient) -> None:
     body = client.post("/api/v1/discharges/extract", json={"transcript": "anything"}).json()
     assert body["source"] == "llm"
     assert body["unclear_fields"] == ["extra_instructions[1]"]
+
+
+class _ForgetfulLLM:
+    """A real LLM that reads the sentence well but leaves out a dosed medicine (seen live)."""
+
+    name = "fake"
+
+    def __init__(self, extras: list[str]) -> None:
+        self.extras = extras
+
+    async def json(self, task: str, prompt: str, schema: type[BaseModel]) -> BaseModel:
+        return schema.model_validate(
+            {
+                "patient_name": "Meena",
+                "age": 70,
+                "template_name": "Cataract surgery",
+                "side": "right",
+                "language": "ta",
+                "extra_instructions": self.extras,
+                "unclear_fields": [],
+            }
+        )
+
+
+DOSED = (
+    "Meena, 70, cataract right eye, standard template, diabetic so check sugar daily, "
+    "Timolol 0.5% eye drops 1 drop twice a day for 30 days, language Tamil."
+)
+
+
+def test_an_instruction_the_llm_drops_is_added_back(client: TestClient) -> None:
+    client.app.state.providers._active[ProviderKind.llm] = _ForgetfulLLM(["Check sugar daily"])  # type: ignore[attr-defined]
+    body = client.post("/api/v1/discharges/extract", json={"transcript": DOSED}).json()
+    extras = body["card"]["extra_instructions"]
+    # The dropped medicine is back, whole (the decimal kept), and the reworded sugar line
+    # is not duplicated.
+    assert extras == ["Check sugar daily", "Timolol 0.5% eye drops 1 drop twice a day for 30 days"]
+    assert body["unclear_fields"] == []
+
+
+def test_the_rule_engine_keeps_decimals_in_one_instruction(client: TestClient) -> None:
+    body = client.post("/api/v1/discharges/extract", json={"transcript": DOSED}).json()
+    assert body["source"] == "rules"
+    assert (
+        "Timolol 0.5% eye drops 1 drop twice a day for 30 days"
+        in body["card"]["extra_instructions"]
+    )
+
+
+LAKSHMI = (
+    "Lakshmi Devi, 64 years, cataract surgery on the right eye, standard cataract template, "
+    "she is diabetic so check her blood sugar every morning, add Timolol 0.5% eye drops, one "
+    "drop twice a day for 30 days, no driving for two weeks, language Kannada, daughter's "
+    "phone 98450 12345."
+)
+
+
+def test_instructions_stay_whole_and_leftovers_are_dropped(client: TestClient) -> None:
+    body = client.post("/api/v1/discharges/extract", json={"transcript": LAKSHMI}).json()
+    assert body["card"]["extra_instructions"] == [
+        "She is diabetic so check her blood sugar every morning",
+        "Add timolol 0.5% eye drops, one drop twice a day for 30 days",
+        "No driving for two weeks",
+    ]
+    assert body["unclear_fields"] == []
+
+
+def test_the_safety_net_never_adds_fragments(client: TestClient) -> None:
+    groq_like = [
+        "she is diabetic so check her blood sugar every morning",
+        "add Timolol 0.5% eye drops, one drop twice a day for 30 days",
+        "no driving for two weeks",
+    ]
+    client.app.state.providers._active[ProviderKind.llm] = _ForgetfulLLM(groq_like)  # type: ignore[attr-defined]
+    body = client.post("/api/v1/discharges/extract", json={"transcript": LAKSHMI}).json()
+    extras = body["card"]["extra_instructions"]
+    assert len(extras) == 3 and "On the" not in extras
+    assert extras[0].startswith("She is diabetic")  # capitalised
+
+
+def test_two_people_with_one_name_are_not_merged(client: TestClient) -> None:
+    """Seen live: a second "Lakshmi Devi" reused the first one's record and language."""
+
+    def discharge(sentence: str) -> dict[str, Any]:
+        card = client.post("/api/v1/discharges/extract", json={"transcript": sentence}).json()
+        out: dict[str, Any] = client.post("/api/v1/discharges", json=card["card"]).json()
+        return out
+
+    first = discharge("Lakshmi Devi, 64, cataract right eye, standard template, language Kannada.")
+    other = client.post(
+        "/api/v1/discharges/extract",
+        json={"transcript": "Lakshmi Devi, 30, C-section, standard template, language Hindi."},
+    ).json()
+    assert other["matched_patient"] is None  # a different person
+    second = client.post("/api/v1/discharges", json=other["card"]).json()
+    assert second["patient"]["id"] != first["patient"]["id"]
+    # The same person again (a year older) is still recognised.
+    older = "Lakshmi Devi, 65, cataract left eye, standard template, language Kannada."
+    again = client.post("/api/v1/discharges/extract", json={"transcript": older}).json()
+    assert again["matched_patient"]["id"] == first["patient"]["id"]

@@ -44,6 +44,26 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/delivery/discharges/{discharge_id}/preview": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Preview Card
+         * @description What the patient will see and hear, in their language, before approval (nothing sent).
+         */
+        get: operations["preview_card_api_v1_delivery_discharges__discharge_id__preview_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/demo/advance-day": {
         parameters: {
             query?: never;
@@ -703,6 +723,26 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/voice/speak": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Staff Speak
+         * @description Staff: the same cached voice the patient hears (e.g. the card preview before approval).
+         */
+        post: operations["staff_speak_api_v1_voice_speak_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/voice/transcribe": {
         parameters: {
             query?: never;
@@ -777,6 +817,15 @@ export interface components {
             extras: string;
             /** Medicines */
             medicines: string;
+        };
+        /**
+         * CardPreview
+         * @description What the patient will see and hear, before the doctor approves.
+         */
+        CardPreview: {
+            card: components["schemas"]["CareCard"];
+            /** Spoken */
+            spoken: string;
         };
         /**
          * CareCard
@@ -884,6 +933,15 @@ export interface components {
          * @enum {string}
          */
         ConfirmOutcome: "sent" | "say_again" | "unclear";
+        /** Contact */
+        Contact: {
+            /** Name */
+            name: string;
+            /** Phone */
+            phone: string;
+            /** Relation */
+            relation: string;
+        };
         /** DemoPatientLink */
         DemoPatientLink: {
             /** Language */
@@ -947,6 +1005,11 @@ export interface components {
             /** Approved At */
             approved_at: string | null;
             /**
+             * Card Unheard
+             * @default false
+             */
+            card_unheard: boolean;
+            /**
              * Discharged On
              * Format: date
              */
@@ -979,6 +1042,8 @@ export interface components {
             /** Approved At */
             approved_at: string | null;
             card: components["schemas"]["DischargeCard-Output"];
+            /** Contacts */
+            contacts: components["schemas"]["Contact"][];
             /**
              * Created At
              * Format: date-time
@@ -1148,6 +1213,8 @@ export interface components {
             language: string;
             /** Name */
             name: string;
+            /** Phone */
+            phone: string | null;
             recipient_type: components["schemas"]["ActorType"];
             /** Relation */
             relation: string | null;
@@ -1322,6 +1389,8 @@ export interface components {
             audio_url: string | null;
             /** Confidence */
             confidence: string | null;
+            /** Contacts */
+            contacts: components["schemas"]["Contact"][];
             /**
              * Created At
              * Format: date-time
@@ -1939,6 +2008,37 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["PatientLink"][];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    preview_card_api_v1_delivery_discharges__discharge_id__preview_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                discharge_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["CardPreview"];
                 };
             };
             /** @description Validation Error */
@@ -3109,6 +3209,39 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["Timeline"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    staff_speak_api_v1_voice_speak_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["SpeakIn"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "audio/mpeg": unknown;
                 };
             };
             /** @description Validation Error */

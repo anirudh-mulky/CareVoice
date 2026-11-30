@@ -107,3 +107,19 @@ test("a server transcription failure counts as not heard", async () => {
   await userEvent.click(await screen.findByRole("button", { name: "ನಿಲ್ಲಿಸಲು ಒತ್ತಿ" }));
   await waitFor(() => expect(onNotHeard).toHaveBeenCalledWith(1));
 });
+
+test("patient pages speak through their link; staff screens through the staff route", async () => {
+  const urls: string[] = [];
+  vi.stubGlobal(
+    "fetch",
+    vi.fn(async (url: string) => {
+      urls.push(url);
+      return new Response("mp3", { status: 200 });
+    }),
+  );
+  const { speakOnServer } = await import("./voiceServices");
+  await speakOnServer("tok-1")("ನಮಸ್ಕಾರ", "kn");
+  await speakOnServer()("ನಮಸ್ಕಾರ", "kn");
+  expect(urls).toEqual(["/api/v1/patient/tok-1/speak", "/api/v1/voice/speak"]);
+  vi.unstubAllGlobals();
+});

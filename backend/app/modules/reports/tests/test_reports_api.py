@@ -291,3 +291,16 @@ def test_an_english_tail_on_a_tamil_read_back_is_translated(tmp_path: Path) -> N
     assert (
         localise_read_back("Red eye, is that right?", "en", providers) == "Red eye, is that right?"
     )
+
+
+def test_the_report_lists_who_to_call(client: TestClient) -> None:
+    """An alert says "contact this patient today": the doctor sees the numbers to call."""
+    reports = client.get("/api/v1/reports").json()
+    murugan = next(r for r in reports if r["patient_name"] == "Murugan")
+    detail = client.get(f"/api/v1/reports/{murugan['id']}").json()
+    assert detail["contacts"][0] == {
+        "name": "Murugan",
+        "relation": "patient",
+        "phone": "+91 90000 10003",
+    }
+    assert all(c["phone"] for c in detail["contacts"])

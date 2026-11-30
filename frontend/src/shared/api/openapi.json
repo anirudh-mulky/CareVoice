@@ -144,6 +144,24 @@
         "title": "CardLabels",
         "type": "object"
       },
+      "CardPreview": {
+        "description": "What the patient will see and hear, before the doctor approves.",
+        "properties": {
+          "card": {
+            "$ref": "#/components/schemas/CareCard"
+          },
+          "spoken": {
+            "title": "Spoken",
+            "type": "string"
+          }
+        },
+        "required": [
+          "card",
+          "spoken"
+        ],
+        "title": "CardPreview",
+        "type": "object"
+      },
       "CareCard": {
         "description": "The care card in the patient's language, red flags first.",
         "properties": {
@@ -431,6 +449,29 @@
         "title": "ConfirmOutcome",
         "type": "string"
       },
+      "Contact": {
+        "properties": {
+          "name": {
+            "title": "Name",
+            "type": "string"
+          },
+          "phone": {
+            "title": "Phone",
+            "type": "string"
+          },
+          "relation": {
+            "title": "Relation",
+            "type": "string"
+          }
+        },
+        "required": [
+          "name",
+          "relation",
+          "phone"
+        ],
+        "title": "Contact",
+        "type": "object"
+      },
       "DemoPatientLink": {
         "properties": {
           "language": {
@@ -703,6 +744,11 @@
             ],
             "title": "Approved At"
           },
+          "card_unheard": {
+            "default": false,
+            "title": "Card Unheard",
+            "type": "boolean"
+          },
           "discharged_on": {
             "format": "date",
             "title": "Discharged On",
@@ -772,7 +818,8 @@
           "approved_at",
           "new_reports",
           "latest_report_id",
-          "latest_report_type"
+          "latest_report_type",
+          "card_unheard"
         ],
         "title": "DischargeListItem",
         "type": "object"
@@ -793,6 +840,13 @@
           },
           "card": {
             "$ref": "#/components/schemas/DischargeCard-Output"
+          },
+          "contacts": {
+            "items": {
+              "$ref": "#/components/schemas/Contact"
+            },
+            "title": "Contacts",
+            "type": "array"
           },
           "created_at": {
             "format": "date-time",
@@ -841,7 +895,8 @@
           "discharged_on",
           "recovery_day",
           "approved_at",
-          "created_at"
+          "created_at",
+          "contacts"
         ],
         "title": "DischargeOut",
         "type": "object"
@@ -1253,6 +1308,17 @@
             "title": "Name",
             "type": "string"
           },
+          "phone": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Phone"
+          },
           "recipient_type": {
             "$ref": "#/components/schemas/ActorType"
           },
@@ -1277,7 +1343,8 @@
           "name",
           "relation",
           "language",
-          "url"
+          "url",
+          "phone"
         ],
         "title": "PatientLink",
         "type": "object"
@@ -1711,6 +1778,13 @@
             ],
             "title": "Confidence"
           },
+          "contacts": {
+            "items": {
+              "$ref": "#/components/schemas/Contact"
+            },
+            "title": "Contacts",
+            "type": "array"
+          },
           "created_at": {
             "format": "date-time",
             "title": "Created At",
@@ -1894,7 +1968,8 @@
           "minor_symptoms",
           "suggested_remedies",
           "medicines",
-          "extra_instructions"
+          "extra_instructions",
+          "contacts"
         ],
         "title": "ReportDetail",
         "type": "object"
@@ -3434,6 +3509,50 @@
           }
         },
         "summary": "Share Links",
+        "tags": [
+          "delivery"
+        ]
+      }
+    },
+    "/api/v1/delivery/discharges/{discharge_id}/preview": {
+      "get": {
+        "description": "What the patient will see and hear, in their language, before approval (nothing sent).",
+        "operationId": "preview_card_api_v1_delivery_discharges__discharge_id__preview_get",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "discharge_id",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "title": "Discharge Id",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/CardPreview"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Preview Card",
         "tags": [
           "delivery"
         ]
@@ -5189,6 +5308,44 @@
         "summary": "Discharge Timeline",
         "tags": [
           "timeline"
+        ]
+      }
+    },
+    "/api/v1/voice/speak": {
+      "post": {
+        "description": "Staff: the same cached voice the patient hears (e.g. the card preview before approval).",
+        "operationId": "staff_speak_api_v1_voice_speak_post",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/SpeakIn"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "audio/mpeg": {}
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Staff Speak",
+        "tags": [
+          "voice"
         ]
       }
     },

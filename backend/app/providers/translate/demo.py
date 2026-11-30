@@ -36,6 +36,10 @@ class DemoTranslator:
         self._texts[(phrase_id, lang)] = text
         self._index[(normalise(text), lang)] = phrase_id
 
+    def texts(self, phrase_id: str) -> dict[str, str]:
+        """Every language's wording of one phrase, e.g. {"en": "...", "kn": "..."}."""
+        return {lang: text for (pid, lang), text in self._texts.items() if pid == phrase_id}
+
     def lookup(self, text: str, src: str, dst: str) -> str | None:
         phrase_id = self._index.get((normalise(text), src))
         if phrase_id is None:

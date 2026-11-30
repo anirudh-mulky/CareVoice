@@ -1,7 +1,11 @@
+import asyncio
+import time
+from collections.abc import Callable
 from typing import Any
 
 from fastapi.testclient import TestClient
 
+from app.modules.voice.service import warm_fixed_phrases
 from app.providers.base import ProviderError, ProviderKind, Transcript
 
 RAMESH = (
@@ -63,9 +67,9 @@ def test_demo_mode_leaves_speech_to_the_browser(client: TestClient) -> None:
 
 
 def test_spoken_audio_is_made_once_and_cached(client: TestClient) -> None:
+    token = patient_token(client)  # before the fake voice, so no audio is pre-generated
     tts = FakeTTS()
     install(client, ProviderKind.tts, tts)
-    token = patient_token(client)
     body = {"text": "ಇಂದೇ ಆಸ್ಪತ್ರೆಗೆ ಬನ್ನಿ", "language": "kn-IN"}
     first = client.post(f"/api/v1/patient/{token}/speak", json=body)
     second = client.post(f"/api/v1/patient/{token}/speak", json=body)
@@ -109,3 +113,48 @@ def test_transcription_rejects_bad_input_and_reports_outages(client: TestClient)
     assert big.status_code == 413
     down = client.post(url, content=b"x", headers={"content-type": "audio/webm"})
     assert down.status_code == 503 and down.json()["error"]["code"] == "speech_unavailable"
+
+
+def _wait_for(check: Callable[[], bool], seconds: float = 3.0) -> None:
+    deadline = time.monotonic() + seconds
+    while time.monotonic() < deadline:
+        if check():
+            return
+        time.sleep(0.05)
+    raise AssertionError("timed out")
+
+
+def test_a_message_to_the_patient_has_its_audio_ready_before_the_first_tap(
+    client: TestClient,
+) -> None:
+    tts = FakeTTS()
+    install(client, ProviderKind.tts, tts)
+    token = patient_token(client)  # approving posts the care card and the teach-back question
+    messages = client.get(f"/api/v1/patient/{token}/messages").json()
+    card = next(m for m in messages if m["kind"] == "instructions")
+    _wait_for(lambda: (card["text"], "kn") in tts.calls)  # made in the background
+    first = client.post(
+        f"/api/v1/patient/{token}/speak", json={"text": card["text"], "language": "kn"}
+    )
+    assert first.headers["x-audio-cache"] == "hit"  # the patient's first tap is instant
+
+
+def test_fixed_phrases_are_warmed_once(client: TestClient) -> None:
+    tts = FakeTTS()
+    install(client, ProviderKind.tts, tts)
+    state = client.app.state  # type: ignore[attr-defined]
+    first = asyncio.run(warm_fixed_phrases(state.providers, state.settings))
+    made = len(tts.calls)
+    assert first >= 8 and made == first  # safety + teach-back lines, in every language
+    assert any(lang == "ta" for _, lang in tts.calls)
+    again = asyncio.run(warm_fixed_phrases(state.providers, state.settings))
+    assert again == first and len(tts.calls) == made  # second start: all from the cache
+
+
+def test_staff_hear_the_same_cached_voice(client: TestClient) -> None:
+    install(client, ProviderKind.tts, FakeTTS())
+    body = {"text": "ಇಂದೇ ಆಸ್ಪತ್ರೆಗೆ ಬನ್ನಿ", "language": "kn"}
+    first = client.post("/api/v1/voice/speak", json=body)
+    second = client.post("/api/v1/voice/speak", json=body)
+    assert first.status_code == 200 and first.headers["content-type"] == "audio/mpeg"
+    assert (first.headers["x-audio-cache"], second.headers["x-audio-cache"]) == ("miss", "hit")

@@ -8,6 +8,7 @@ from app.core.db import get_session
 from app.core.patient_access import resolve_token
 from app.modules.delivery import service
 from app.modules.delivery.schemas import (
+    CardPreview,
     ChatMessage,
     DemoPatientLink,
     LanguageChange,
@@ -33,9 +34,11 @@ async def patient_home(
 
 
 @patient_router.get("/{token}/messages", response_model=list[ChatMessage])
-def patient_messages(token: str, session: Session = Depends(get_session)) -> list[ChatMessage]:
+def patient_messages(
+    token: str, request: Request, session: Session = Depends(get_session)
+) -> list[ChatMessage]:
     """The WhatsApp-style chat for this care episode (same for patient and carer)."""
-    return service.chat(session, resolve_token(session, token))
+    return service.chat(session, request.app.state.providers, resolve_token(session, token))
 
 
 @patient_router.post("/{token}/messages/{message_id}/played", status_code=204)
@@ -54,7 +57,12 @@ def change_language(
     """Wrong language? The patient (or carer) taps or says theirs; the app switches."""
     access = resolve_token(session, token)
     code = service.change_language(
-        session, request.app.state.bus, access, body.language, body.spoken
+        session,
+        request.app.state.bus,
+        access,
+        body.language,
+        body.spoken,
+        request.app.state.providers,
     )
     return LanguageOut(language=code)
 
@@ -65,6 +73,15 @@ def share_links(
 ) -> list[PatientLink]:
     """Fresh patient and carer links for an approved discharge (old links keep working)."""
     return service.issue_links(session, current_doctor(session).hospital_id, discharge_id)
+
+
+@staff_router.get("/discharges/{discharge_id}/preview", response_model=CardPreview)
+async def preview_card(
+    discharge_id: uuid.UUID, request: Request, session: Session = Depends(get_session)
+) -> CardPreview:
+    """What the patient will see and hear, in their language, before approval (nothing sent)."""
+    hospital = current_doctor(session).hospital_id
+    return await service.preview(session, request.app.state.providers, hospital, discharge_id)
 
 
 @demo_router.get("/demo-links", response_model=list[DemoPatientLink])

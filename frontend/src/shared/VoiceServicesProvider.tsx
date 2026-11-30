@@ -7,13 +7,14 @@ import {
   VoiceServicesContext,
 } from "./voiceServices";
 
-/** Patient pages: server speech-to-text and text-to-speech (speech needs their link token). */
+/** Server speech-to-text and text-to-speech in real mode: patient pages through their link
+ *  token, staff screens (no token) through the staff route. */
 export function VoiceServicesProvider({ token, children }: { token?: string; children: ReactNode }) {
   const server = useServerSpeech();
   const value = useMemo<VoiceServices>(
     () => ({
       transcribe: server.stt ? transcribeOnServer : undefined,
-      speak: server.tts && token ? speakOnServer(token) : undefined,
+      speak: server.tts ? speakOnServer(token) : undefined,
     }),
     [server.stt, server.tts, token],
   );

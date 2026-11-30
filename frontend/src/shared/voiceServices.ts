@@ -30,9 +30,11 @@ export async function transcribeOnServer(audio: Blob, mimeType: string, lang: st
   return { text: data.text, language: data.language, confidence: data.confidence };
 }
 
-export function speakOnServer(token: string) {
+/** Patient pages speak through their link; staff screens (no token) through the staff route. */
+export function speakOnServer(token?: string) {
+  const url = token ? `/api/v1/patient/${token}/speak` : "/api/v1/voice/speak";
   return async (text: string, lang: string): Promise<Blob> => {
-    const res = await globalThis.fetch(`/api/v1/patient/${token}/speak`, {
+    const res = await globalThis.fetch(url, {
       method: "POST",
       headers: { "content-type": "application/json" },
       body: JSON.stringify({ text, language: lang }),
