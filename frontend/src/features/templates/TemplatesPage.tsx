@@ -19,7 +19,7 @@ export function TemplatesPage() {
             Your standard instructions. A discharge uses one, so you only add what is different for each patient.
           </p>
         </div>
-        <Button asChild size="lg" className="h-12 rounded-full px-6">
+        <Button asChild size="lg" className="min-h-12 rounded-full px-6">
           <Link to="/doctor/templates/new">
             <Plus aria-hidden /> New template
           </Link>

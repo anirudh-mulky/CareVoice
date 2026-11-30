@@ -8,8 +8,10 @@ import { Toaster } from "@/shared/Toaster";
 export function Logo() {
   return (
     <Link to="/" className="flex items-center gap-2.5">
-      <img src="/favicon.svg" alt="" className="size-7" />
-      <span className="font-display text-[22px] leading-none font-medium tracking-tight">CareVoice</span>
+      <img src="/favicon.svg" alt="" className="size-7 shrink-0" />
+      <span className="font-display text-[19px] leading-none font-medium tracking-tight min-[380px]:text-[22px]">
+        CareVoice
+      </span>
     </Link>
   );
 }
@@ -19,11 +21,11 @@ export function Layout({ children, actions }: { children: ReactNode; actions?: R
   return (
     <div className="relative flex min-h-svh flex-col">
       <Ambient variant="hero" />
-      <header className="glass sticky top-3 z-30 mx-3 mt-3 flex items-center justify-between gap-3 rounded-full py-2 pr-2 pl-5 sm:mx-auto sm:w-[calc(100%-2.5rem)] sm:max-w-6xl">
+      <header className="glass sticky top-3 z-30 mx-3 mt-3 flex items-center justify-between gap-2 rounded-full py-2 pr-2 pl-3.5 sm:mx-auto sm:w-[calc(100%-2.5rem)] sm:max-w-6xl sm:gap-3 sm:pl-5">
         <Logo />
-        <div className="flex items-center justify-end gap-3">
+        <div className="flex shrink-0 items-center justify-end gap-1.5 sm:gap-3">
           {actions}
-          <Button asChild size="sm" className="rounded-full px-4">
+          <Button asChild size="sm" className="rounded-full px-3 sm:px-4">
             <Link to="/login">Sign in</Link>
           </Button>
           {/* The long badge would push the header onto two lines on a phone. */}

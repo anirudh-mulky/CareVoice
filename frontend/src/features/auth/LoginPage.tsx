@@ -112,7 +112,7 @@ export function LoginPage() {
                   {error}
                 </p>
               )}
-              <Button type="submit" size="lg" className="h-12 rounded-full text-[15px]" disabled={busy}>
+              <Button type="submit" size="lg" className="min-h-12 rounded-full text-[15px]" disabled={busy}>
                 {busy ? <Loader2 className="animate-spin" aria-hidden /> : null} Sign in <ArrowRight aria-hidden />
               </Button>
             </form>
@@ -132,7 +132,7 @@ export function LoginPage() {
         <Button
           variant="outline"
           size="lg"
-          className="h-12 w-full rounded-full text-[15px]"
+          className="min-h-12 w-full rounded-full text-[15px]"
           onClick={() =>
             role === "doctor"
               ? finish("doctor", "Dr. Priya", "Signed in as the demo doctor.")

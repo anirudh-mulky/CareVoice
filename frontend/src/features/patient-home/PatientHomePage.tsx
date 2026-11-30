@@ -111,7 +111,7 @@ export function PatientHomePage() {
             </>
           )}
           {phone && (
-            <Button asChild size="lg" className="h-14 rounded-full bg-white text-lg text-red-800 hover:bg-red-50">
+            <Button asChild size="lg" className="min-h-14 rounded-full bg-white text-lg text-red-800 hover:bg-red-50">
               <a href={`tel:${phone.replace(/\s/g, "")}`}>
                 <Phone className="size-5" aria-hidden /> {t("common.call_hospital")}
               </a>
@@ -172,7 +172,7 @@ export function PatientHomePage() {
             {t("teachback.title")}
           </h2>
           <p className="text-muted-foreground">{t("teachback.home_hint")}</p>
-          <Button asChild size="lg" className="h-12 w-full rounded-full text-lg sm:w-fit">
+          <Button asChild size="lg" className="min-h-12 w-full rounded-full text-lg sm:w-fit">
             <Link to={`/p/${token}/teachback`}>{t("teachback.start")}</Link>
           </Button>
         </section>

@@ -60,7 +60,7 @@ export function AuthLayout({ children }: { children: ReactNode }) {
             <Logo />
           </div>
           <Link to="/" className="text-[14px] font-medium text-foreground/70 hover:text-foreground">
-            ← Back to CareVoice
+            ← Back<span className="hidden min-[400px]:inline"> to CareVoice</span>
           </Link>
         </div>
         <div className="flex flex-1 items-center justify-center py-10">

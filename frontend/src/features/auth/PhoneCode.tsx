@@ -74,7 +74,7 @@ export function PhoneCode({ onVerified, submitLabel }: { onVerified: (phone: str
             {error}
           </p>
         )}
-        <Button type="submit" size="lg" className="h-12 rounded-full text-[15px]">
+        <Button type="submit" size="lg" className="min-h-12 rounded-full text-[15px]">
           Send code <ArrowRight aria-hidden />
         </Button>
       </form>
@@ -118,7 +118,7 @@ export function PhoneCode({ onVerified, submitLabel }: { onVerified: (phone: str
           {error}
         </p>
       )}
-      <Button type="submit" size="lg" className="h-12 rounded-full text-[15px]" disabled={busy}>
+      <Button type="submit" size="lg" className="min-h-12 rounded-full text-[15px]" disabled={busy}>
         {busy && <Loader2 className="animate-spin" aria-hidden />} {submitLabel}
       </Button>
     </form>

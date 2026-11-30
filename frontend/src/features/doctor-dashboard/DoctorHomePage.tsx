@@ -228,7 +228,7 @@ export function DoctorHomePage() {
           </div>
           <div className="flex items-center gap-4">
             <Waveform bars={10} className="hidden h-10 text-primary/50 sm:flex" />
-            <Button asChild size="lg" className="h-12 rounded-full px-6 text-[15px]">
+            <Button asChild size="lg" className="min-h-12 rounded-full px-6 text-[15px]">
               <Link to="/doctor/discharge/new">
                 <Mic /> New discharge
               </Link>
