@@ -11,7 +11,8 @@ The doctor reads each report in English, with red flags first.
 Built for the Scaler x Wispr hackathon, Round 2, in the Healthcare access theme.
 
 - **Demo video:** _link to add_
-- **Live link:** _none_
+- **Live link:** https://carevoice-production-49fcbb4c.up.railway.app (real mode: Sarvam AI voices
+  and speech, Groq LLM. Use Chrome; allow the microphone.)
 - **Pitch deck:** _link to add_
 
 ## Quick start
@@ -93,7 +94,8 @@ How to trigger every error case on purpose is in [docs/error-handling.md](docs/e
 | Translation | Pre-translated templates and demo phrases | Sarvam AI, or the LLM |
 | Understanding dictation and reports | Rule engine with Kannada, Hindi, Tamil and English word lists | Groq or Claude, with the rule engine as fallback |
 
-Demo mode starts with no setup. To use real mode:
+Demo mode starts with no setup. To see real mode without any keys, open the live link above. To use
+real mode on your own machine:
 
 1. `cp .env.example .env`. Git ignores `.env`; never commit it.
 2. Set `PROVIDER_MODE=real`. Set `STT_PROVIDER`, `TTS_PROVIDER` and `TRANSLATE_PROVIDER` to
