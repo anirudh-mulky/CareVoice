@@ -143,7 +143,7 @@ function ReplyBox({ data, onDone }: { data: ReportActions; onDone: () => void })
             Your reply
           </label>
           <WithMic
-            className="items-start gap-3"
+            className="flex-wrap items-start gap-3 [&>:first-child]:basis-56"
             size="lg"
             label="Speak your reply"
             // A reply is a sentence: keep its full stop.
