@@ -34,10 +34,73 @@ _TIMES = re.compile(
 )
 _LEADING_CONNECTORS = {"and", "also", "with", "plus", "then"}
 _DURATION = re.compile(r"\bfor\s+(\d+)\s+(day|days|week|weeks)\b")
-_PHONE = re.compile(
-    r"(?:\b(?:son|daughter|husband|wife|carer|caretaker|father|mother|brother|sister)s?\s*"
-    r"(?:phone|number|mobile)?\s*(?:is|number)?\s*)?(?:\+?91[\s-]*)?\b([6-9]\d{4}\s?\d{5})\b"
+# A carer's mobile number as speech-to-text writes it: "9876543210", "98765 43210",
+# "9 8 7 6 5 4 3 2 1 0" or "nine eight seven six ...", with or without +91.
+_DIGIT_WORDS = {
+    "zero": "0",
+    "oh": "0",
+    "one": "1",
+    "two": "2",
+    "three": "3",
+    "four": "4",
+    "five": "5",
+    "six": "6",
+    "seven": "7",
+    "eight": "8",
+    "nine": "9",
+}
+_DIGIT_TOKEN = r"(?:\d+|" + "|".join(_DIGIT_WORDS) + r")"
+_DIGIT_RUN = re.compile(rf"(?<![\w.])\+?{_DIGIT_TOKEN}(?:[\s,]+\+?{_DIGIT_TOKEN})*(?![\w.]?\d)")
+_PHONE_LEAD = (
+    r"(?:\b(?:son|daughter|husband|wife|carer|carrier|caretaker|caregiver|attendant|father|"
+    r"mother|brother|sister|relative)(?:s|\s+s)?\s+)?(?:\b(?:phone|mobile|contact)(?:\s+number)?|\bnumber)"
+    r"(?:\s+is)?"
 )
+_PHONE_LEAD_END = re.compile(_PHONE_LEAD + r"\s*$")
+_PHONE_ONLY = re.compile(r"^\s*" + _PHONE_LEAD + r"\s*[.,]?\s*$")
+
+
+def _mobile(digits: str) -> str | None:
+    if len(digits) == 12 and digits.startswith("91"):
+        digits = digits[2:]
+    return digits if len(digits) == 10 and digits[0] in "6789" else None
+
+
+def find_phone(text: str) -> tuple[str, int, int] | None:
+    """The first Indian mobile number in normalised text: (+91..., start, end), where the span
+    also covers a lead-in such as "carers phone number is"."""
+    for run in _DIGIT_RUN.finditer(text):
+        tokens = list(re.finditer(_DIGIT_TOKEN, run.group(0)))
+        digits = [_DIGIT_WORDS.get(t.group(0), t.group(0)) for t in tokens]
+        # Try every sub-run: "68, 98765 43210" is an age followed by the number.
+        for i in range(len(tokens)):
+            for j in range(len(tokens), i, -1):
+                number = _mobile("".join(digits[i:j]))
+                if number:
+                    start = run.start() + tokens[i].start()
+                    end = run.start() + tokens[j - 1].end()
+                    if lead := _PHONE_LEAD_END.search(text[:start]):
+                        start = lead.start()
+                    return "+91" + number, start, end
+    return None
+
+
+def is_phone_fragment(text: str) -> bool:
+    """True for a leftover such as "Carers phone number is" or the spoken number itself."""
+    work = normalise(text)
+    if found := find_phone(work):
+        work = work[: found[1]] + work[found[2] :]
+    return bool(_PHONE_ONLY.match(work)) or not work.strip(" .,")
+
+
+def mentions_medicine(text: str, lexicon: Lexicon | None = None) -> bool:
+    """True if this text names a medicine or a dose (what the safety net must never drop)."""
+    lex = lexicon or get_lexicon()
+    work = normalise(text)
+    medicines = _words_re(sorted(lex.pack("en").words("medicine_words")))
+    return bool(medicines.search(work) or _DOSE.search(work))
+
+
 _NOT_AGE_AFTER = re.compile(
     r"\s*(?:mg|ml|mcg|g\b|%|drops?|times|days?|weeks?|tablets?|tabs?|units?|hours?|am|pm)"
 )
@@ -105,9 +168,9 @@ def extract_discharge(data: ExtractDischargeInput, lexicon: Lexicon | None = Non
     out = Discharge()
 
     # Carer phone first, so its digits are never read as an age.
-    if m := _PHONE.search(work):
-        out.carer_phone = "+91" + m.group(1).replace(" ", "")
-        work = _cut(work, m.start(), m.end())
+    if phone := find_phone(work):
+        out.carer_phone, start, end = phone
+        work = _cut(work, start, end)
 
     # Template: by name, condition or a spoken alias ("c section", "lscs").
     aliases: dict[str, TemplateRef] = {}
@@ -117,11 +180,11 @@ def extract_discharge(data: ExtractDischargeInput, lexicon: Lexicon | None = Non
             aliases[normalise(alias)] = tpl
     found: list[TemplateRef] = []
     pattern = _words_re(list(aliases))
-    for m in reversed(list(pattern.finditer(work))):
-        tpl = aliases[m.group(0)]
+    for hit in reversed(list(pattern.finditer(work))):
+        tpl = aliases[hit.group(0)]
         if tpl not in found:
             found.append(tpl)
-        work = _cut(work, m.start(), m.end())
+        work = _cut(work, hit.start(), hit.end())
     if len(found) == 1:
         out.template_name = found[0].name
 
