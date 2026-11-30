@@ -43,7 +43,7 @@ from app.modules.discharges.schemas import (
 )
 from app.providers.registry import ProviderRegistry
 from app.rules.extractors import extract_discharge as rule_extract
-from app.rules.extractors import medicine_issue
+from app.rules.extractors import find_phone, is_phone_fragment, medicine_issue, mentions_medicine
 from app.rules.lexicon import get_lexicon
 from app.rules.text import normalise
 
@@ -134,14 +134,15 @@ def _words(text: str) -> set[str]:
 
 
 def missing_extras(found: list[str], from_rules: list[str]) -> list[str]:
-    """Rule-engine instructions that none of `found` covers (most of their words absent).
+    """Rule-engine medicines that none of `found` covers (most of their words absent).
 
-    Only real instructions (two or more meaningful words) are added back, never fragments.
+    The net exists so a dosed medicine is never lost. Other rule pieces ("He is diabetic",
+    "Use the standard") are fragments of what the LLM already rewrote whole, so they stay out.
     """
     out: list[str] = []
     for extra in from_rules:
         words = _words(extra)
-        if len(words) < 2:
+        if len(words) < 2 or not mentions_medicine(extra):
             continue
         covered = any(len(words & _words(f)) / len(words) >= 0.5 for f in [*found, *out])
         if not covered:
@@ -313,6 +314,11 @@ async def extract(
         # Safety net: an instruction the doctor said must never vanish. The rule engine reads
         # the same sentence; anything it found that the LLM left out is added back.
         extras += missing_extras(extras, rule_extract(data).extra_instructions)
+    # The carer's number is a field, never an instruction line.
+    extras = [e for e in extras if not is_phone_fragment(e)]
+    phone = extracted.carer_phone
+    if not phone and (found := find_phone(normalise(transcript))):
+        phone = found[0]
     card = _clean(
         DischargeCard(
             patient_name=extracted.patient_name,
@@ -320,14 +326,18 @@ async def extract(
             template_name=extracted.template_name,
             side=extracted.side,
             language=extracted.language,
-            carer_phone=extracted.carer_phone,
+            carer_phone=phone,
             extra_instructions=extras,
         )
     )
     unclear = unclear_fields(card, options)
     # Keep anything the extractor itself was unsure about (a real LLM may flag more).
     flagged = (_field_name(f, card) for f in extracted.unclear_fields)
-    unclear += [f for f in flagged if f and f not in unclear]
+    # A number that passes our own check is never "unclear", whatever the model thought.
+    valid_phone = bool(card.carer_phone and PHONE.match(card.carer_phone))
+    unclear += [
+        f for f in flagged if f and f not in unclear and not (f == "carer_phone" and valid_phone)
+    ]
     matched = (
         _find_patient(session, staff.hospital_id, card.patient_name, card.age)
         if card.patient_name

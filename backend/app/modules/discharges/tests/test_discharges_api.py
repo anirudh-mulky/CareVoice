@@ -341,3 +341,16 @@ def test_two_people_with_one_name_are_not_merged(client: TestClient) -> None:
     older = "Lakshmi Devi, 65, cataract left eye, standard template, language Kannada."
     again = client.post("/api/v1/discharges/extract", json={"transcript": older}).json()
     assert again["matched_patient"]["id"] == first["patient"]["id"]
+
+
+def test_safety_net_adds_back_medicines_only() -> None:
+    from app.modules.discharges.service import missing_extras
+
+    found = ["Check blood sugar every morning", "Do not wash the head for one week"]
+    rules = [
+        "Use the standard",
+        "He is diabetic",
+        "Carriers phone number is",
+        "Timolol 0.5% 1 drop twice a day",
+    ]
+    assert missing_extras(found, rules) == ["Timolol 0.5% 1 drop twice a day"]
