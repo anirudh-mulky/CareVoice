@@ -5,7 +5,8 @@ import pytest
 from app.ai.tasks.common import TemplateRef
 from app.ai.tasks.extract_discharge.schema import ExtractDischargeInput
 from app.ai.tasks.extract_template.schema import ExtractTemplateInput
-from app.rules.extractors import extract_discharge, extract_template
+from app.rules.extractors import extract_discharge, extract_template, find_phone, is_phone_fragment
+from app.rules.text import normalise
 
 TEMPLATES = [
     TemplateRef(name="Cataract surgery", condition="cataract"),
@@ -117,3 +118,31 @@ def test_template_extraction_from_dictation() -> None:
 def test_template_without_name_or_red_flags_is_unclear() -> None:
     t = extract_template(ExtractTemplateInput(transcript="Wear dark glasses."))
     assert t.unclear_fields == ["name", "red_flags"]
+
+
+@pytest.mark.parametrize(
+    "spoken",
+    [
+        "Carer's phone number is 9 8 7 6 5 4 3 2 1 0. Language Kannada.",
+        "Carriers phone number is 98765 43210",
+        "carer phone nine eight seven six five four three two one zero",
+        "Ramesh, 68, 9876543210",
+        "+91 98765 43210",
+    ],
+)
+def test_find_phone_reads_spoken_numbers(spoken: str) -> None:
+    found = find_phone(normalise(spoken))
+    assert found is not None and found[0] == "+919876543210"
+
+
+def test_find_phone_ignores_doses_and_ages() -> None:
+    assert find_phone(normalise("Ramesh, age 68. Add one drop twice a day for one week.")) is None
+
+
+def test_phone_fragments_are_recognised() -> None:
+    assert is_phone_fragment("Carriers phone number is")
+    assert is_phone_fragment(
+        "Carers phone number is nine eight seven six five four three two one zero"
+    )
+    assert is_phone_fragment("Caregiver s Phone Number is")
+    assert not is_phone_fragment("Check blood sugar every morning")
