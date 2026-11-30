@@ -2,9 +2,11 @@
 language with the configured TTS provider. In demo mode the browser does both, and these
 calls answer 409 browser_speech so the client keeps using it."""
 
+import asyncio
 import hashlib
 import logging
 import os
+from concurrent.futures import ThreadPoolExecutor
 from pathlib import Path
 
 from app.core.config import Settings
@@ -81,3 +83,49 @@ async def speak(
     tmp.write_bytes(audio)
     os.replace(tmp, path)  # never serve a half-written file
     return audio, False
+
+
+# --- Ready before the first tap ------------------------------------------------------------
+
+# Fixed lines every patient may hear, generated once (then served from the cache).
+WARM_PHRASES = (
+    "outcomes:safety",
+    "teachback:question",
+    "teachback:ask_again",
+    "teachback:well_done",
+)
+_pool = ThreadPoolExecutor(max_workers=2, thread_name_prefix="carevoice-tts")
+
+
+async def ensure_audio(
+    providers: ProviderRegistry, settings: Settings, text: str, lang: str
+) -> bool:
+    """Generate and cache audio for `text` unless it is cached. True if it is ready."""
+    try:
+        await speak(providers, settings, text, lang)
+        return True
+    except AppError as exc:
+        logger.warning("could not pre-generate audio (%s): %s", lang, exc.code)
+        return False
+
+
+def pregenerate(providers: ProviderRegistry, settings: Settings, text: str, lang: str) -> None:
+    """Make a message's audio in the background, so the patient's first tap plays at once.
+
+    Never blocks or fails the request that sent the message; each job runs in its own loop.
+    """
+    if not server_tts(providers) or not text.strip():
+        return
+    _pool.submit(asyncio.run, ensure_audio(providers, settings, text, lang))
+
+
+async def warm_fixed_phrases(providers: ProviderRegistry, settings: Settings) -> int:
+    """At startup: the fixed safety and teach-back lines in every language. Returns how many
+    are ready. Each is generated only once; later starts read them from the cache."""
+    if not server_tts(providers):
+        return 0
+    ready = 0
+    for phrase_id in WARM_PHRASES:
+        for lang, text in providers.demo_translator.texts(phrase_id).items():
+            ready += await ensure_audio(providers, settings, text, lang)
+    return ready

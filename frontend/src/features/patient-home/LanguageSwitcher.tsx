@@ -21,6 +21,7 @@ export function LanguageSwitcher({ token, lang }: { token: string; lang: Lang })
       setOpen(false);
       await queryClient.invalidateQueries({ queryKey: ["patient", token] });
       void queryClient.invalidateQueries({ queryKey: ["patient-reminders", token] });
+      void queryClient.invalidateQueries({ queryKey: ["patient-messages", token] });
     } catch {
       setError(true);
     }

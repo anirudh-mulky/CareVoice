@@ -34,9 +34,11 @@ async def patient_home(
 
 
 @patient_router.get("/{token}/messages", response_model=list[ChatMessage])
-def patient_messages(token: str, session: Session = Depends(get_session)) -> list[ChatMessage]:
+def patient_messages(
+    token: str, request: Request, session: Session = Depends(get_session)
+) -> list[ChatMessage]:
     """The WhatsApp-style chat for this care episode (same for patient and carer)."""
-    return service.chat(session, resolve_token(session, token))
+    return service.chat(session, request.app.state.providers, resolve_token(session, token))
 
 
 @patient_router.post("/{token}/messages/{message_id}/played", status_code=204)
@@ -55,7 +57,12 @@ def change_language(
     """Wrong language? The patient (or carer) taps or says theirs; the app switches."""
     access = resolve_token(session, token)
     code = service.change_language(
-        session, request.app.state.bus, access, body.language, body.spoken
+        session,
+        request.app.state.bus,
+        access,
+        body.language,
+        body.spoken,
+        request.app.state.providers,
     )
     return LanguageOut(language=code)
 

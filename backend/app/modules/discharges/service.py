@@ -134,11 +134,14 @@ def _words(text: str) -> set[str]:
 
 
 def missing_extras(found: list[str], from_rules: list[str]) -> list[str]:
-    """Rule-engine instructions that none of `found` covers (most of their words absent)."""
+    """Rule-engine instructions that none of `found` covers (most of their words absent).
+
+    Only real instructions (two or more meaningful words) are added back, never fragments.
+    """
     out: list[str] = []
     for extra in from_rules:
         words = _words(extra)
-        if not words:
+        if len(words) < 2:
             continue
         covered = any(len(words & _words(f)) / len(words) >= 0.5 for f in [*found, *out])
         if not covered:
@@ -165,7 +168,9 @@ def _field_name(flag: str, card: DischargeCard) -> str | None:
 
 def _clean(card: DischargeCard) -> DischargeCard:
     card.patient_name = (card.patient_name or "").strip() or None
-    card.extra_instructions = [e.strip() for e in card.extra_instructions]
+    card.extra_instructions = [
+        e[:1].upper() + e[1:] for e in (x.strip() for x in card.extra_instructions) if e
+    ]
     if card.carer_phone:
         digits = re.sub(r"\D", "", card.carer_phone)
         card.carer_phone = f"+91{digits[-10:]}" if len(digits) >= 10 else card.carer_phone.strip()
@@ -175,12 +180,20 @@ def _clean(card: DischargeCard) -> DischargeCard:
 # --- Patients -----------------------------------------------------------------------
 
 
-def _find_patient(session: Session, hospital_id: uuid.UUID, name: str) -> Patient | None:
-    return session.scalars(
+def _find_patient(
+    session: Session, hospital_id: uuid.UUID, name: str, age: int | None = None
+) -> Patient | None:
+    """The same patient as before: same name and, when an age is given, the same age (a year
+    either way, for a birthday). Two different people with one name are never merged."""
+    candidates = session.scalars(
         select(Patient)
         .where(Patient.hospital_id == hospital_id, func.lower(Patient.name) == name.strip().lower())
         .order_by(Patient.created_at.desc())
-    ).first()
+    )
+    for patient in candidates:
+        if age is None or patient.age is None or abs(patient.age - age) <= 1:
+            return patient
+    return None
 
 
 def _patient_ref(p: Patient) -> PatientRef:
@@ -189,7 +202,7 @@ def _patient_ref(p: Patient) -> PatientRef:
 
 def _upsert_patient(session: Session, staff: Staff, card: DischargeCard) -> Patient:
     assert card.patient_name
-    patient = _find_patient(session, staff.hospital_id, card.patient_name)
+    patient = _find_patient(session, staff.hospital_id, card.patient_name, card.age)
     if patient is None:
         patient = Patient(
             hospital_id=staff.hospital_id,
@@ -316,7 +329,9 @@ async def extract(
     flagged = (_field_name(f, card) for f in extracted.unclear_fields)
     unclear += [f for f in flagged if f and f not in unclear]
     matched = (
-        _find_patient(session, staff.hospital_id, card.patient_name) if card.patient_name else None
+        _find_patient(session, staff.hospital_id, card.patient_name, card.age)
+        if card.patient_name
+        else None
     )
     return ExtractResponse(
         transcript=transcript,
