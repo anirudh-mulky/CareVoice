@@ -11,7 +11,7 @@ The doctor reads each report in English, with red flags first.
 Built for the Scaler x Wispr hackathon, Round 2, in the Healthcare access theme.
 
 - **Demo video:** _link to add_
-- **Live link:** https://carevoice-production-49fcbb4c.up.railway.app (real mode: Sarvam AI voices
+- **Live link:** -(real mode: Sarvam AI voices
   and speech, Groq LLM. Use Chrome; allow the microphone.)
 - **Pitch deck:** _link to add_
 
