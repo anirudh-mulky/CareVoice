@@ -91,6 +91,15 @@ def install_quick_replies(providers: ProviderRegistry) -> None:
                 providers.demo_translator.add(f"quick_reply:{reply['id']}", lang, text)
 
 
+def install_patient_phrases(providers: ProviderRegistry) -> None:
+    """Teach the phrasebook the fixed messages (safety, intros), so a patient who changes
+    language later sees earlier ones in their new language, word for word as written here."""
+    for lang, table in phrases().items():
+        for key, text in table.items():
+            if "{" not in text:
+                providers.demo_translator.add(f"outcomes:{key}", lang, text)
+
+
 # --- Shared helpers -------------------------------------------------------------------------
 
 

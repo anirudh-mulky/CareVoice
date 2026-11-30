@@ -5311,6 +5311,44 @@
         ]
       }
     },
+    "/api/v1/voice/speak": {
+      "post": {
+        "description": "Staff: the same cached voice the patient hears (e.g. the card preview before approval).",
+        "operationId": "staff_speak_api_v1_voice_speak_post",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/SpeakIn"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "audio/mpeg": {}
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Staff Speak",
+        "tags": [
+          "voice"
+        ]
+      }
+    },
     "/api/v1/voice/transcribe": {
       "post": {
         "description": "Raw audio body (Content-Type: audio/webm, max 2 MB) -> text, language, confidence.\n\nReal mode only; in demo mode this answers 409 browser_speech.",

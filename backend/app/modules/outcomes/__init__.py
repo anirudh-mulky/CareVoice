@@ -15,6 +15,7 @@ from app.modules.outcomes.router import router
 
 def register(app: FastAPI, bus: EventBus) -> None:
     service.install_quick_replies(app.state.providers)
+    service.install_patient_phrases(app.state.providers)
 
     def on_report_confirmed(event: DomainEvent, session: Session) -> None:
         report_id = uuid.UUID(str(event.payload["report_id"]))

@@ -2,6 +2,7 @@ from fastapi import APIRouter, Depends, Query, Request
 from fastapi.responses import Response
 from sqlalchemy.orm import Session
 
+from app.core.context import current_doctor
 from app.core.db import get_session
 from app.core.errors import AppError
 from app.core.patient_access import resolve_token
@@ -31,6 +32,29 @@ async def transcribe(
         lang,
     )
     return TranscriptOut(text=text, language=language, confidence=confidence)
+
+
+@router.post(
+    "/speak",
+    response_class=Response,
+    responses={200: {"content": {"audio/mpeg": {}}}},
+)
+async def staff_speak(
+    body: SpeakIn, request: Request, session: Session = Depends(get_session)
+) -> Response:
+    """Staff: the same cached voice the patient hears (e.g. the card preview before approval)."""
+    current_doctor(session)
+    audio, cached = await service.speak(
+        request.app.state.providers, request.app.state.settings, body.text, body.language
+    )
+    return Response(
+        content=audio,
+        media_type="audio/mpeg",
+        headers={
+            "Cache-Control": "private, max-age=86400",
+            "X-Audio-Cache": "hit" if cached else "miss",
+        },
+    )
 
 
 @patient_router.post(

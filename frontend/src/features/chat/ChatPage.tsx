@@ -4,7 +4,7 @@ import { getMessages, markPlayed } from "@/features/patient-home/api";
 import { usePatient } from "@/features/patient-home/usePatient";
 import { AudioPlayer } from "@/shared/AudioPlayer";
 import { useI18n } from "@/shared/i18n";
-import { isLang } from "@/shared/languages";
+import { LANGUAGES, isLang } from "@/shared/languages";
 import { cn } from "@/shared/lib/utils";
 import { PageSkeleton } from "@/shared/ui/skeleton";
 
@@ -47,6 +47,7 @@ export function ChatPage() {
                 <AudioPlayer
                   text={m.text}
                   lang={msgLang}
+                  labelLang={lang}
                   src={m.audio_url}
                   onPlayed={() => void markPlayed(token, m.id)}
                 />
@@ -54,6 +55,11 @@ export function ChatPage() {
               <p lang={msgLang} className="whitespace-pre-line">
                 {m.text}
               </p>
+              {!mine && msgLang !== lang && (
+                <p className="text-xs text-muted-foreground">
+                  {t("chat.sent_in", { language: LANGUAGES[msgLang].label })}
+                </p>
+              )}
               <p className="self-end text-xs text-muted-foreground">{time.format(new Date(m.created_at))}</p>
             </div>
           </li>

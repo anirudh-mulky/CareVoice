@@ -220,22 +220,16 @@ def _load_episode(
     return discharge, patient, carers
 
 
-def deliver(
-    session: Session,
-    bus: EventBus,
-    providers: ProviderRegistry,
-    channels: ChannelRegistry,
-    discharge_id: uuid.UUID,
-) -> Message:
-    """Post the care card to the chat and send it to the patient and every carer."""
-    discharge, patient, carers = _load_episode(session, discharge_id)
+def _card_message(
+    session: Session, providers: ProviderRegistry, discharge: Discharge, patient: Patient
+) -> tuple[Message, CareCard]:
+    """The care card as a chat voice note, in the patient's current language."""
     lang = patient.preferred_language
     lookup = run_sync(translate_extras(providers, list(discharge.extra_instructions), lang))
     card = build_card(session, discharge, patient.name, lang, lookup)
     english = (
         card if card.language == "en" else build_card(session, discharge, patient.name, "en", {})
     )
-
     message = Message(
         hospital_id=discharge.hospital_id,
         discharge_id=discharge.id,
@@ -247,6 +241,19 @@ def deliver(
     )
     session.add(message)
     session.flush()
+    return message, card
+
+
+def deliver(
+    session: Session,
+    bus: EventBus,
+    providers: ProviderRegistry,
+    channels: ChannelRegistry,
+    discharge_id: uuid.UUID,
+) -> Message:
+    """Post the care card to the chat and send it to the patient and every carer."""
+    discharge, patient, carers = _load_episode(session, discharge_id)
+    message, card = _card_message(session, providers, discharge, patient)
 
     recipients: list[tuple[RecipientType, uuid.UUID, str | None, ActorType]] = [
         (RecipientType.patient, patient.id, patient.phone, ActorType.patient)
@@ -339,26 +346,45 @@ async def patient_home(
     )
 
 
-def chat(session: Session, access: PatientAccess) -> list[ChatMessage]:
+def _viewer_language(session: Session, access: PatientAccess) -> str:
+    person = (
+        session.get(Carer, access.recipient_id)
+        if access.recipient_type is ActorType.carer
+        else session.get(Patient, access.recipient_id)
+    )
+    return person.preferred_language if person else "en"
+
+
+def chat(session: Session, providers: ProviderRegistry, access: PatientAccess) -> list[ChatMessage]:
+    """The chat. A fixed app message sent in another language (the patient switched since) is
+    shown in the viewer's language from its verified wording; anything else stays as sent."""
+    viewer = _viewer_language(session, access)
     rows = session.scalars(
         select(Message)
         .where(Message.discharge_id == access.discharge_id)
         .order_by(Message.created_at, Message.id)
     )
-    return [
-        ChatMessage(
-            id=m.id,
-            direction=m.direction,
-            kind=m.kind,
-            text=m.text_native or m.text_en or "",
-            text_en=m.text_en,
-            language=m.language,
-            audio_url=m.audio_url,
-            played_at=m.played_at,
-            created_at=m.created_at,
+    out = []
+    for m in rows:
+        text, language = m.text_native or m.text_en or "", m.language
+        if m.direction is MessageDirection.to_patient and m.text_en and language != viewer:
+            written = providers.demo_translator.lookup(m.text_en, "en", viewer)
+            if written:
+                text, language = written, viewer
+        out.append(
+            ChatMessage(
+                id=m.id,
+                direction=m.direction,
+                kind=m.kind,
+                text=text,
+                text_en=m.text_en,
+                language=language,
+                audio_url=m.audio_url if language == m.language else None,
+                played_at=m.played_at,
+                created_at=m.created_at,
+            )
         )
-        for m in rows
-    ]
+    return out
 
 
 def mark_played(
@@ -449,7 +475,12 @@ def demo_links(session: Session, hospital_id: uuid.UUID) -> list[DemoPatientLink
 
 
 def change_language(
-    session: Session, bus: EventBus, access: PatientAccess, language: str | None, spoken: str | None
+    session: Session,
+    bus: EventBus,
+    access: PatientAccess,
+    language: str | None,
+    spoken: str | None,
+    providers: ProviderRegistry | None = None,
 ) -> str:
     """The patient (or carer) picks or says their language; their own preference changes."""
     lex = get_lexicon()
@@ -470,6 +501,26 @@ def change_language(
     before = person.preferred_language
     person.preferred_language = code
     session.flush()
+    resent: Message | None = None
+    if access.recipient_type is ActorType.patient and code != before and providers is not None:
+        # The patient's own voice note, in their new language (no new teach-back question).
+        resent, card = _card_message(session, providers, discharge, patient)
+        bus.publish(
+            session,
+            DomainEvent(
+                type=MESSAGE_SENT,
+                hospital_id=discharge.hospital_id,
+                discharge_id=discharge.id,
+                payload={
+                    "message_id": str(resent.id),
+                    "kind": resent.kind.value,
+                    "language": card.language,
+                    "translated": card.translated,
+                    "resent": True,
+                    "reason": "language_changed",
+                },
+            ),
+        )
     bus.publish(
         session,
         DomainEvent(
