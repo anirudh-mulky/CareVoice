@@ -65,6 +65,9 @@
   }
   body {
     @apply bg-background font-sans text-foreground antialiased;
+    /* A word longer than its line (long Tamil words, phone numbers, links) breaks onto the
+       next line instead of pushing out of its box on small phones. */
+    overflow-wrap: break-word;
   }
   h1,
   h2,
