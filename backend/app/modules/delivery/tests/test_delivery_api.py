@@ -213,3 +213,69 @@ def test_after_an_edit_new_lines_show_in_english_and_the_card_says_so(client: Te
     assert card["partly_translated"] is True
     assert card["red_flags"][-1] == "Fever above 38 C"  # not yet translated: English
     assert card["red_flags"][0] != tpl["red_flags"][0]["label_en"]  # unchanged: still Kannada
+
+
+def test_the_doctor_previews_the_kannada_card_before_approving(client: TestClient) -> None:
+    card = client.post("/api/v1/discharges/extract", json={"transcript": RAMESH}).json()["card"]
+    draft = client.post("/api/v1/discharges", json=card).json()
+    before = client.get("/api/v1/patient/x/messages").status_code  # no link exists yet
+    res = client.get(f"/api/v1/delivery/discharges/{draft['id']}/preview")
+    assert res.status_code == 200
+    preview = res.json()
+    assert preview["card"]["language"] == "kn" and preview["card"]["translated"] is True
+    assert preview["card"]["red_flags"][0] != ""  # warning signs first, in Kannada
+    assert preview["spoken"].startswith(preview["card"]["greeting"])
+    # Nothing was sent: the draft is still a draft with no messages.
+    assert client.get(f"/api/v1/discharges/{draft['id']}").json()["status"] == "draft"
+    assert before == 404
+
+
+def test_the_dashboard_shows_who_has_not_heard_their_card(client: TestClient) -> None:
+    discharge_id = approve(client)
+
+    def unheard() -> bool:
+        rows = client.get("/api/v1/discharges").json()
+        return bool(next(r for r in rows if r["id"] == discharge_id)["card_unheard"])
+
+    assert unheard() is True
+    token = links(client, discharge_id)["patient"]
+    card_note = next(
+        m
+        for m in client.get(f"/api/v1/patient/{token}/messages").json()
+        if m["kind"] == "instructions"
+    )
+    client.post(f"/api/v1/patient/{token}/messages/{card_note['id']}/played")
+    assert unheard() is False
+
+
+def test_switching_back_shows_earlier_messages_and_the_card_in_the_new_language(
+    client: TestClient,
+) -> None:
+    """Seen live: Kannada patient switched to English, reported an alert (safety message in
+    English), switched back to Kannada, and the warning stayed in English."""
+    token = links(client, approve(client))["patient"]
+    assert (
+        client.put(f"/api/v1/patient/{token}/language", json={"language": "en"}).status_code == 200
+    )
+    rb = client.post(
+        f"/api/v1/patient/{token}/reports",
+        json={"transcript": "My eye is very red and it hurts", "language": "en"},
+    ).json()
+    client.post(
+        f"/api/v1/patient/{token}/reports/{rb['report_id']}/confirm", json={"answer": "yes"}
+    )
+    safety = next(
+        m for m in client.get(f"/api/v1/patient/{token}/messages").json() if m["kind"] == "safety"
+    )
+    assert safety["language"] == "en"
+
+    client.put(f"/api/v1/patient/{token}/language", json={"language": "kn"})
+    messages = client.get(f"/api/v1/patient/{token}/messages").json()
+    safety = next(m for m in messages if m["kind"] == "safety")
+    assert safety["language"] == "kn" and "ಆಸ್ಪತ್ರೆಗೆ" in safety["text"]  # the verified Kannada
+    question = next(m for m in messages if m["kind"] == "teachback_q")
+    assert question["language"] == "kn"
+    # A fresh care card in Kannada is the latest card; teach-back was not asked again.
+    cards = [m for m in messages if m["kind"] == "instructions"]
+    assert cards[-1]["language"] == "kn" and len(cards) >= 2
+    assert sum(1 for m in messages if m["kind"] == "teachback_q") == 1

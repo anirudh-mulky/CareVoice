@@ -20,3 +20,7 @@ export const approveDischarge = (id: string, idempotencyKey: string) =>
 /** Fresh patient and carer links for an approved discharge. */
 export const shareLinks = (id: string) =>
   unwrap(api.POST("/api/v1/delivery/discharges/{discharge_id}/links", { params: { path: { discharge_id: id } } }));
+
+/** What the patient will see and hear, in their language, before approval (nothing is sent). */
+export const previewCard = (id: string) =>
+  unwrap(api.GET("/api/v1/delivery/discharges/{discharge_id}/preview", { params: { path: { discharge_id: id } } }));

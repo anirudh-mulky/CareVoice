@@ -68,6 +68,26 @@ function serverWith(extras: string[]) {
       current = (body as { extra_instructions: string[] }).extra_instructions;
       return { body: out(current, unclearOf(current)) };
     },
+    "GET /api/v1/delivery/discharges/:id/preview": () => ({
+      body: {
+        spoken: "Ramesh, ನಿಮ್ಮ ಆರೈಕೆ ಮಾಹಿತಿ.",
+        card: {
+          language: "kn",
+          translated: true,
+          partly_translated: false,
+          title: "ಕಣ್ಣಿನ ಪೊರೆ ಶಸ್ತ್ರಚಿಕಿತ್ಸೆ",
+          greeting: "Ramesh, ನಿಮ್ಮ ಆರೈಕೆ ಮಾಹಿತಿ.",
+          red_flags_title: "ಇವುಗಳಲ್ಲಿ ಯಾವುದಾದರೂ ಆದರೆ ಇಂದೇ ಆಸ್ಪತ್ರೆಗೆ ಬನ್ನಿ",
+          red_flags: ["ಕಣ್ಣು ಹೆಚ್ಚು ಕೆಂಪಾಗುತ್ತಿದ್ದರೆ"],
+          medicines: [],
+          dos: [],
+          donts: [],
+          extras: [{ text: "Diabetic so check sugar daily", translated: false }],
+          follow_up: null,
+          labels: { medicines: "ಔಷಧಿಗಳು", do: "ಮಾಡಿ", dont: "ಮಾಡಬೇಡಿ", extras: "ವೈದ್ಯರು ಹೇಳಿದ್ದು" },
+        },
+      },
+    }),
     "POST /api/v1/discharges/:id/approve": () =>
       unclearOf(current).length
         ? { status: 422, body: { error: { code: "unclear_fields", message: "Fix", details: { unclear_fields: unclearOf(current) } } } }
@@ -152,4 +172,16 @@ test("the steps show where the doctor is, and the example sentence can be used",
   expect((extract?.body as { transcript: string }).transcript).toMatch(/^Ramesh, 68, cataract right eye/);
   await screen.findByText(/Ready\. Nothing reaches the patient/);
   expect(within(steps).getByText("Approve").closest("li")).toHaveAttribute("aria-current", "step");
+});
+
+test("the doctor previews the patient's Kannada card before approving", async () => {
+  serverWith(["Diabetic so check sugar daily"]);
+  renderPage();
+  await dictate("Ramesh, 68, cataract right eye, standard template, diabetic so check sugar daily, language Kannada.");
+  const button = await screen.findByRole("button", { name: /Preview what the patient gets/ });
+  await waitFor(() => expect(button).toBeEnabled());
+  await userEvent.click(button);
+  const preview = await screen.findByRole("region", { name: "Patient preview" });
+  expect(within(preview).getByText(/ಕಣ್ಣು ಹೆಚ್ಚು ಕೆಂಪಾಗುತ್ತಿದ್ದರೆ/)).toBeInTheDocument();
+  expect(within(preview).getByText("Not translated: shown in English")).toBeInTheDocument();
 });

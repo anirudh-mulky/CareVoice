@@ -133,6 +133,15 @@ def _post(
 # --- Asking the question ------------------------------------------------------------------
 
 
+def install_patient_phrases(providers: ProviderRegistry) -> None:
+    """Teach the phrasebook the fixed teach-back lines, so earlier ones can be shown in a
+    language the patient switches to later."""
+    for lang, table in phrases().items():
+        for key, text in table.items():
+            if "{" not in text and key != "joiner":
+                providers.demo_translator.add(f"teachback:{key}", lang, text)
+
+
 def ask_question(session: Session, bus: EventBus, discharge_id: uuid.UUID) -> Message:
     """Post the teach-back question to the chat, in the patient's language."""
     episode = Episode(session, discharge_id)

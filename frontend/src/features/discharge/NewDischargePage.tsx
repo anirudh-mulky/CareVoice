@@ -10,6 +10,7 @@ import { Button } from "@/shared/ui/button";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/shared/ui/card";
 import { VoiceInput } from "@/shared/VoiceInput";
 import { approveDischarge, createDraft, dischargeTemplates, extractDischarge, updateDraft } from "./api";
+import { CardPreview } from "./CardPreview";
 import { DischargeCardForm } from "./DischargeCardForm";
 import { DischargeSteps } from "./DischargeSteps";
 import { PatientLinks } from "./PatientLinks";
@@ -237,6 +238,7 @@ export function NewDischargePage() {
           </CardHeader>
           <CardContent className="flex flex-col gap-5">
             <DischargeCardForm card={card} unclear={unclear} templates={templates.data ?? []} onChange={onEdit} />
+            <CardPreview draftId={draftId} card={card} beforeLoad={() => debouncedSave.flush()} />
 
             <div className="flex flex-col items-start gap-2 border-t pt-4 sm:flex-row sm:items-center sm:justify-between">
               <p role="status" aria-live="polite" className="text-sm">

@@ -305,3 +305,19 @@ def test_keys_never_appear_in_the_status(tmp_path: Path) -> None:
         ]
     )
     assert "sk-secret" not in raw
+
+
+def test_providers_work_across_separate_event_loops(tmp_path: Path) -> None:
+    """Event handlers run each job in a fresh loop (core/sync.run_sync): calls must not reuse
+    a connection that belongs to an earlier, closed loop."""
+    import asyncio
+
+    from app.core.sync import run_sync
+
+    def handler(request: httpx2.Request) -> httpx2.Response:
+        return httpx2.Response(200, json={"translated_text": "ಸರಿ"})
+
+    translator = SarvamTranslator(sarvam(tmp_path, handler))
+    assert run_sync(translator.translate("OK", "en", "kn")) == "ಸರಿ"
+    assert run_sync(translator.translate("OK again", "en", "kn")) == "ಸರಿ"
+    assert asyncio.run(translator.translate("Once more", "en", "kn")) == "ಸರಿ"

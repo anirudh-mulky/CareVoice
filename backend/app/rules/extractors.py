@@ -64,6 +64,40 @@ def medicine_issue(text: str, lex: Lexicon) -> bool:
     return _AMBIGUOUS.search(text) is not None or not (has_dose and has_freq)
 
 
+# Words that carry no instruction on their own ("on the", "for her").
+_NO_CONTENT = {
+    "on",
+    "the",
+    "a",
+    "an",
+    "of",
+    "in",
+    "at",
+    "to",
+    "for",
+    "with",
+    "and",
+    "her",
+    "his",
+    "their",
+    "him",
+    "them",
+    "is",
+    "be",
+    "eye",
+    "side",
+    "surgery",
+}
+# A piece that only continues the previous medicine with its dose, frequency or duration.
+_DOSE_START = re.compile(
+    r"^(?:(?:\d+(?:\.\d+)?|one|two|three|four|half)\s+(?:drops?|tablets?|tabs?|capsules?|caps?|ml|"
+    r"puffs?|units?|mg|teaspoons?|spoons?)\b|(?:once|twice|thrice)\b|\d+\s*times\b|"
+    r"(?:every|daily|at night|in the morning|before|after|for \d+|for (?:one|two|three|four|"
+    r"five|six|seven|ten|fourteen|thirty) (?:days?|weeks?|months?)))",
+    re.IGNORECASE,
+)
+
+
 def extract_discharge(data: ExtractDischargeInput, lexicon: Lexicon | None = None) -> Discharge:
     lex = lexicon or get_lexicon()
     en = lex.pack("en")
@@ -136,15 +170,22 @@ def extract_discharge(data: ExtractDischargeInput, lexicon: Lexicon | None = Non
             out.patient_name = " ".join(w.capitalize() for w in words)
             work = work[: m.start(1)] + SEP + work[m.start(1) + len(" ".join(words)) :]
 
-    # Whatever is left are the doctor's extra instructions.
-    for piece in re.split(r"[|,.;]+", work):
+    # Whatever is left are the doctor's extra instructions. A full stop between digits is a
+    # decimal ("0.5%"), not the end of an instruction.
+    medicine_re = _words_re(sorted(en.words("medicine_words")))
+    for piece in re.split(r"[|;]+|,(?!\d)|(?<!\d)\.|\.(?!\d)", work):
         piece = piece.strip(" -")
         tokens = piece.split()
         while tokens and tokens[0] in _LEADING_CONNECTORS:
             tokens.pop(0)
-        if not tokens or all(t in filler for t in tokens):
-            continue
+        if not tokens or all(t in filler or t in _NO_CONTENT for t in tokens):
+            continue  # leftovers such as "on the" (from "on the right eye")
         text = " ".join(tokens)
+        previous = out.extra_instructions[-1] if out.extra_instructions else ""
+        if previous and _DOSE_START.match(text) and medicine_re.search(normalise(previous)):
+            # "Timolol 0.5% eye drops, one drop twice a day": the dose belongs to the medicine.
+            out.extra_instructions[-1] = f"{previous}, {text}"
+            continue
         out.extra_instructions.append(text[0].upper() + text[1:])
 
     for field in ("patient_name", "age", "template_name", "language"):

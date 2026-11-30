@@ -87,5 +87,7 @@
   "nav.speak": "Speak",
   "patient.speak_now": "Tell us now",
   "mic.insecure": "The microphone does not work on this link. Please type instead.",
-  "patient.partly_translated": "Some lines changed recently and are shown in English until they are translated."
+  "patient.partly_translated": "Some lines changed recently and are shown in English until they are translated.",
+  "share.message": "Your care card from the hospital: {url}",
+  "chat.sent_in": "Sent in {language}"
 }

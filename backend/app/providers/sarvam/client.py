@@ -53,20 +53,31 @@ def chunks(text: str, limit: int) -> list[str]:
 
 
 class SarvamClient:
+    """Calls Sarvam with a fresh connection per request.
+
+    Event handlers run each job in its own short-lived event loop (core/sync.run_sync); a
+    client kept between calls would belong to a closed loop and fail ("Event loop is closed").
+    """
+
     def __init__(
         self, api_key: str, settings: Settings, transport: httpx2.AsyncBaseTransport | None = None
     ) -> None:
         self.settings = settings
-        self.http = httpx2.AsyncClient(
+        self._api_key = api_key
+        self._transport = transport
+
+    def _client(self) -> httpx2.AsyncClient:
+        return httpx2.AsyncClient(
             base_url=BASE_URL,
-            headers={"api-subscription-key": api_key},
-            timeout=settings.provider_timeout_seconds,
-            transport=transport,
+            headers={"api-subscription-key": self._api_key},
+            timeout=self.settings.provider_timeout_seconds,
+            transport=self._transport,
         )
 
     async def post(self, path: str, **kwargs: Any) -> dict[str, Any]:
         try:
-            response = await self.http.post(path, **kwargs)
+            async with self._client() as http:
+                response = await http.post(path, **kwargs)
         except httpx2.HTTPError as exc:
             raise ProviderError(f"Sarvam {path}: {type(exc).__name__}") from exc
         if response.status_code >= 400:
