@@ -115,3 +115,25 @@ class CardPreview(Schema):
 
     card: CareCard
     spoken: str  # the voice note's text, in the card's language
+
+
+class PushKey(Schema):
+    """The server's public web push key; None when web push is off on this server."""
+
+    public_key: str | None
+
+
+class PushKeys(Schema):
+    p256dh: str = Field(min_length=10, max_length=200)
+    auth: str = Field(min_length=8, max_length=100)
+
+
+class PushSubscriptionIn(Schema):
+    """What the browser's PushManager.subscribe() returns, as JSON."""
+
+    endpoint: str = Field(pattern=r"^https://", max_length=1000)
+    keys: PushKeys
+
+
+class PushEndpointIn(Schema):
+    endpoint: str = Field(max_length=1000)

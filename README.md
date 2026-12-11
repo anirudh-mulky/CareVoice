@@ -198,7 +198,9 @@ in the host's variables (Railway), never in the repo.
 | `HOSPITAL_PHONE` | empty | number on the "Call hospital" button and in ward escalations; empty hides the button |
 | `TRUSTED_PROXY_HOPS` | `1` | proxies in front of the app (Railway: 1); the rate limiter reads the caller's address from them |
 | `DATABASE_URL` | SQLite in `data/` | the database |
-| `ENABLED_CHANNELS` | `in_app` | delivery channels |
+| `ENABLED_CHANNELS` | `in_app` | delivery channels; `in_app,webpush` adds reminders on the patient's phone |
+| `VAPID_PUBLIC_KEY`, `VAPID_PRIVATE_KEY` | empty | web push keys, from `python -m app.gen_vapid`; empty turns web push off |
+| `VAPID_SUBJECT` | `mailto:admin@example.org` | contact the push services see; set the hospital's address |
 | `ALERT_ESCALATE_AFTER_MINUTES`, `ALERT_WARD_AFTER_MINUTES` | `30`, `60` | when an unopened alert goes to the other doctors, then the ward |
 | `AUDIO_RETENTION_DAYS` | `90` | voice recordings are deleted this many days after care ends |
 | `CONSENT_VERSION` | `2026-12-v1` | saved with each patient's consent; change it when the wording changes |

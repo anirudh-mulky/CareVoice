@@ -23,6 +23,7 @@ from app.core.models import (
     DischargeStatus,
     Hospital,
     Patient,
+    PushSubscription,
     Template,
 )
 
@@ -66,6 +67,7 @@ class PatientAccess:
     hospital_id: uuid.UUID
     recipient_type: ActorType  # patient or carer
     recipient_id: uuid.UUID
+    token_id: uuid.UUID | None = None  # the link itself (web push subscriptions hang off it)
 
 
 def _aware(value: datetime) -> datetime:
@@ -99,7 +101,9 @@ def resolve_token(session: Session, token: str) -> PatientAccess:
             )
     if row is None or row.revoked_at is not None or _aware(row.expires_at) < datetime.now(UTC):
         raise AppError(404, "link_invalid", "This link is not valid any more.")
-    return PatientAccess(row.discharge_id, row.hospital_id, row.recipient_type, row.recipient_id)
+    return PatientAccess(
+        row.discharge_id, row.hospital_id, row.recipient_type, row.recipient_id, row.id
+    )
 
 
 def revoke_tokens(session: Session, discharge_id: uuid.UUID) -> int:
@@ -107,6 +111,12 @@ def revoke_tokens(session: Session, discharge_id: uuid.UUID) -> int:
     result = session.execute(
         update(AccessToken)
         .where(AccessToken.discharge_id == discharge_id, AccessToken.revoked_at.is_(None))
+        .values(revoked_at=datetime.now(UTC))
+    )
+    # The phones that turned on reminders from those links stop getting them too.
+    session.execute(
+        update(PushSubscription)
+        .where(PushSubscription.discharge_id == discharge_id, PushSubscription.revoked_at.is_(None))
         .values(revoked_at=datetime.now(UTC))
     )
     return int(getattr(result, "rowcount", 0) or 0)
@@ -123,6 +133,12 @@ def revoke_recipient_tokens(
             AccessToken.recipient_id == recipient_id,
             AccessToken.revoked_at.is_(None),
         )
+        .values(revoked_at=datetime.now(UTC))
+    )
+    # The phones that turned on reminders from those links stop getting them too.
+    session.execute(
+        update(PushSubscription)
+        .where(PushSubscription.discharge_id == discharge_id, PushSubscription.revoked_at.is_(None))
         .values(revoked_at=datetime.now(UTC))
     )
     return int(getattr(result, "rowcount", 0) or 0)

@@ -380,6 +380,32 @@ class AccessToken(Base):
     created_at: Mapped[datetime] = _created_at()
 
 
+class PushSubscription(Base):
+    """A phone that turned on reminders (web push) from a patient or carer link.
+
+    Tied to the link it was made from: a revoked or expired link (care closed, new links
+    sent) is never used to push again. The browser's push keys are not secrets of ours.
+    """
+
+    __tablename__ = "push_subscriptions"
+
+    id: Mapped[uuid.UUID] = _uuid_pk()
+    hospital_id: Mapped[uuid.UUID] = _hospital_fk()
+    discharge_id: Mapped[uuid.UUID] = mapped_column(
+        ForeignKey("discharges.id", ondelete="CASCADE"), index=True
+    )
+    token_id: Mapped[uuid.UUID] = mapped_column(
+        ForeignKey("access_tokens.id", ondelete="CASCADE"), index=True
+    )
+    recipient_type: Mapped[ActorType] = mapped_column(_enum(ActorType))
+    recipient_id: Mapped[uuid.UUID] = mapped_column()
+    endpoint: Mapped[str] = mapped_column(String(1000), unique=True)
+    p256dh: Mapped[str] = mapped_column(String(200))
+    auth: Mapped[str] = mapped_column(String(100))
+    revoked_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
+    created_at: Mapped[datetime] = _created_at()
+
+
 class AppendOnlyError(RuntimeError):
     pass
 

@@ -82,7 +82,7 @@ def _text(message: Message | None) -> str | None:
 
 
 def _failed(payload: dict[str, Any]) -> str:
-    bad = [d for d in payload.get("deliveries", []) if d.get("state") != "sent"]
+    bad = [d for d in payload.get("deliveries", []) if d.get("state") == "failed"]
     return f" (not delivered to {len(bad)} recipient(s))" if bad else ""
 
 

@@ -6,7 +6,8 @@ from sqlalchemy.orm import Session
 from app.core.context import current_doctor, demo_doctor, require_staff
 from app.core.db import get_session
 from app.core.patient_access import resolve_token
-from app.modules.delivery import service
+from app.core.ratelimit import limit
+from app.modules.delivery import push, service
 from app.modules.delivery.schemas import (
     CardPreview,
     ChatMessage,
@@ -15,6 +16,9 @@ from app.modules.delivery.schemas import (
     LanguageOut,
     PatientHome,
     PatientLink,
+    PushEndpointIn,
+    PushKey,
+    PushSubscriptionIn,
 )
 
 # Patient and carer pages: no login, the link token is the key.
@@ -24,6 +28,34 @@ staff_router = APIRouter(
     prefix="/api/v1/delivery", tags=["delivery"], dependencies=[Depends(require_staff)]
 )
 demo_router = APIRouter(prefix="/api/v1/delivery", tags=["demo"])
+
+
+@patient_router.get("/{token}/push", response_model=PushKey)
+def push_key(request: Request, token: str, session: Session = Depends(get_session)) -> PushKey:
+    """The key the browser needs to subscribe; None hides "Turn on reminders"."""
+    resolve_token(session, token)
+    settings = request.app.state.settings
+    on = request.app.state.channels.get("webpush") is not None
+    return PushKey(public_key=settings.vapid_public_key if on else None)
+
+
+@patient_router.post("/{token}/push", status_code=204)
+def push_subscribe(
+    request: Request, token: str, body: PushSubscriptionIn, session: Session = Depends(get_session)
+) -> Response:
+    access = resolve_token(session, token)
+    limit(request, "push", 10, 3600, extra=token)
+    push.subscribe(session, request.app.state.bus, access, body)
+    return Response(status_code=204)
+
+
+@patient_router.delete("/{token}/push", status_code=204)
+def push_unsubscribe(
+    request: Request, token: str, body: PushEndpointIn, session: Session = Depends(get_session)
+) -> Response:
+    access = resolve_token(session, token)
+    push.unsubscribe(session, request.app.state.bus, access, body.endpoint)
+    return Response(status_code=204)
 
 
 @patient_router.get("/{token}", response_model=PatientHome)

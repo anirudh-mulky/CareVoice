@@ -21,6 +21,7 @@ import { AudioPlayer } from "@/shared/AudioPlayer";
 import { useI18n } from "@/shared/i18n";
 import { Button } from "@/shared/ui/button";
 import { getMessages, markPlayed } from "./api";
+import { PushToggle } from "./PushToggle";
 import { TodayReminders } from "./TodayReminders";
 import { uiLang, usePatient } from "./usePatient";
 
@@ -199,6 +200,7 @@ export function PatientHomePage() {
       </Link>
 
       <TodayReminders token={token} lang={lang} />
+      <PushToggle token={token} lang={lang} />
 
       {home.status === "sent" && (
         <section className="flex flex-col gap-3 rounded-[22px] bg-white p-5 shadow-[0_1px_2px_rgb(0_0_0/0.04)]">
