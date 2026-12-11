@@ -3,7 +3,7 @@ import { useQueryClient } from "@tanstack/react-query";
 import { type FormEvent, useState } from "react";
 import { Link, useNavigate, useSearchParams } from "react-router-dom";
 import { ApiError } from "@/shared/api/client";
-import { demoLogin, ME_KEY, staffLogin } from "@/shared/auth";
+import { demoLogin, ME_KEY, staffLogin, useAuthOptions } from "@/shared/auth";
 import { toast } from "@/shared/toast";
 import { Button } from "@/shared/ui/button";
 import { AuthHeading, AuthLayout, FieldLabel, FormError, RoleSwitch } from "./AuthLayout";
@@ -29,6 +29,10 @@ export function LoginPage() {
   const [show, setShow] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
+  // What this server allows. Until it answers, show neither: a closed deploy never flashes them.
+  const options = useAuthOptions().data;
+  const canDemo = options?.demo_login === true;
+  const canSignUp = options?.signup === true;
 
   const finish = (r: Role, name: string, message: string) => {
     signIn(r, name);
@@ -72,18 +76,28 @@ export function LoginPage() {
   return (
     <AuthLayout
       footer={
-        <>
-          New to CareVoice?{" "}
-          <Link to={`/signup?role=${role}`} className="font-semibold text-primary underline-offset-4 hover:underline">
-            Create an account
-          </Link>
-        </>
+        canSignUp ? (
+          <>
+            New to CareVoice?{" "}
+            <Link to={`/signup?role=${role}`} className="font-semibold text-primary underline-offset-4 hover:underline">
+              Create an account
+            </Link>
+          </>
+        ) : (
+          <>No account yet? Ask your hospital admin.</>
+        )
       }
     >
       <AuthHeading title="Welcome back">Who&apos;s signing in today?</AuthHeading>
 
       <div className="mt-8">
-        <RoleSwitch role={role} onChange={(r) => { setError(null); setParams({ role: r }, { replace: true }); }} />
+        <RoleSwitch
+          role={role}
+          onChange={(r) => {
+            setError(null);
+            setParams({ role: r }, { replace: true });
+          }}
+        />
       </div>
 
       <div key={role} className="animate-rise mt-7">
@@ -150,11 +164,13 @@ export function LoginPage() {
           <PhoneCode submitLabel="Sign in" onVerified={() => finish("patient", "", "You're signed in.")} />
         )}
 
-        <button type="button" className={`${authSoft} mt-3`} onClick={demo}>
-          <Sparkles className="size-4 text-primary" aria-hidden />
-          Continue as demo {role === "doctor" ? "doctor" : "patient"}
-          <span className="hidden font-normal text-muted-foreground min-[420px]:inline">· no account needed</span>
-        </button>
+        {canDemo && (
+          <button type="button" className={`${authSoft} mt-3`} onClick={demo}>
+            <Sparkles className="size-4 text-primary" aria-hidden />
+            Continue as demo {role === "doctor" ? "doctor" : "patient"}
+            <span className="hidden font-normal text-muted-foreground min-[420px]:inline">· no account needed</span>
+          </button>
+        )}
 
         {role === "patient" && (
           <p className="mt-5 flex items-start gap-3 rounded-2xl bg-accent/70 px-4 py-3.5 text-[14px] text-accent-foreground">

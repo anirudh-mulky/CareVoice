@@ -1,13 +1,16 @@
 """Staff sign-in, and that no staff route answers without it."""
 
+from collections.abc import Iterator
 from pathlib import Path
 
 import pytest
 from fastapi.testclient import TestClient
 
 from app.core import ratelimit
+from app.core.db import Database
+from app.create_doctor import create_doctor
 from app.main import create_app
-from tests.support import make_settings
+from tests.support import make_settings, real_deploy_settings
 
 PUBLIC_PREFIXES = ("/api/v1/patient/", "/api/v1/auth/", "/api/v1/system/")
 PUBLIC_PATHS = {"/api/v1/health", "/api/v1/delivery/demo-links"}
@@ -117,3 +120,44 @@ def test_signup_can_be_closed(tmp_path: Path) -> None:
 def test_reset_keeps_the_doctor_signed_in(client: TestClient) -> None:
     assert client.post("/api/v1/demo/reset").status_code == 200
     assert client.get("/api/v1/discharges").status_code == 200
+
+
+# --- A deploy with default settings is closed --------------------------------------------
+
+
+@pytest.fixture
+def closed(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> Iterator[TestClient]:
+    for name in ("DEMO_ENDPOINTS", "ALLOW_STAFF_SIGNUP"):
+        monkeypatch.delenv(name, raising=False)
+    ratelimit.reset()
+    with TestClient(create_app(real_deploy_settings(tmp_path))) as client:
+        yield client
+
+
+def test_by_default_nobody_can_sign_up(closed: TestClient) -> None:
+    body = {"name": "Dr. D", "email": "d@example.org", "password": "long-enough-3"}
+    res = closed.post("/api/v1/auth/signup", json=body)
+    assert res.status_code == 403
+    assert res.json()["error"]["message"] == "Ask your hospital admin for an account."
+
+
+def test_by_default_there_is_no_demo_sign_in(closed: TestClient) -> None:
+    assert closed.post("/api/v1/auth/demo").status_code == 404
+    assert closed.get("/api/v1/auth/options").json() == {"demo_login": False, "signup": False}
+
+
+def test_by_default_the_patient_list_needs_a_sign_in(closed: TestClient) -> None:
+    assert closed.get("/api/v1/discharges").status_code == 401
+
+
+def test_the_create_doctor_command_is_the_way_in(tmp_path: Path, closed: TestClient) -> None:
+    db = Database(real_deploy_settings(tmp_path).database_url)
+    assert create_doctor(db, "Pilot@Example.org", "long-enough-4", "Dr. Pilot") == "created"
+    assert create_doctor(db, "pilot@example.org", "long-enough-4", "Dr. Pilot") == "exists"
+    signed_in = closed.post(
+        "/api/v1/auth/login", json={"email": "pilot@example.org", "password": "long-enough-4"}
+    )
+    assert signed_in.status_code == 200 and signed_in.json()["name"] == "Dr. Pilot"
+    assert closed.get("/api/v1/discharges").status_code == 200
+    with pytest.raises(ValueError):
+        create_doctor(db, "pilot2@example.org", "short", "Dr. Short")

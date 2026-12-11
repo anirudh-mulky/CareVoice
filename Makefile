@@ -14,7 +14,7 @@ dev: install ## API on :8000 and Vite on :5173 with hot reload
 	$(MAKE) -j2 dev-api dev-web
 
 dev-api:
-	cd backend && .venv/bin/uvicorn app.main:app --reload --port 8000
+	cd backend && DEMO_ENDPOINTS=$${DEMO_ENDPOINTS:-true} ALLOW_STAFF_SIGNUP=$${ALLOW_STAFF_SIGNUP:-true} .venv/bin/uvicorn app.main:app --reload --port 8000
 
 dev-web:
 	cd frontend && npm run dev

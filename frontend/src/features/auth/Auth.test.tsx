@@ -9,9 +9,10 @@ import { fakeApi } from "@/test/fakeApi";
 const DR = (name: string) => ({ id: "u1", name, role: "doctor", hospital: "CareVoice Demo Hospital" });
 
 /** A fake backend with a real-looking session: /auth/me is 401 until someone signs in. */
-function server() {
+function server(options = { demo_login: true, signup: true }) {
   let me: ReturnType<typeof DR> | null = null;
   return fakeApi({
+    "GET /api/v1/auth/options": () => ({ body: options }),
     "GET /api/v1/auth/me": () => (me ? { body: me } : { status: 401, body: { error: { code: "not_signed_in" } } }),
     "POST /api/v1/auth/login": (body) => {
       const b = body as { email: string; password: string };
@@ -140,4 +141,19 @@ test("the doctor app sends anyone not signed in to sign-in, then back where they
   const router = open("/doctor/templates");
   await vi.waitFor(() => expect(router.state.location.pathname).toBe("/login"));
   expect(router.state.location.search).toContain("next=%2Fdoctor%2Ftemplates");
+});
+
+test("a closed server hides the demo button and the sign-up link", async () => {
+  server({ demo_login: false, signup: false });
+  open("/login");
+  expect(await screen.findByText("No account yet? Ask your hospital admin.")).toBeInTheDocument();
+  expect(screen.queryByRole("button", { name: /continue as demo/i })).not.toBeInTheDocument();
+  expect(screen.queryByRole("link", { name: "Create an account" })).not.toBeInTheDocument();
+});
+
+test("with sign-up closed, the sign-up page says to ask the hospital admin", async () => {
+  server({ demo_login: false, signup: false });
+  open("/signup");
+  expect(await screen.findByRole("heading", { name: "Ask your hospital admin for an account" })).toBeInTheDocument();
+  expect(screen.queryByLabelText(/password/i)).not.toBeInTheDocument();
 });

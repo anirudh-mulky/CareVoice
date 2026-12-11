@@ -64,10 +64,12 @@ class Settings(BaseSettings):
 
     frontend_origin: str = "http://localhost:5173"
     # Demo-only endpoints: demo doctor sign-in, Reset demo, Simulate next day, demo patient links.
-    # Turn off (DEMO_ENDPOINTS=false) on any deploy that holds real patients.
-    demo_endpoints: bool = True
-    # Doctors may create their own account. Turn off once a hospital admin issues accounts.
-    allow_staff_signup: bool = True
+    # Off unless asked for: local dev (docker-compose.yml, Makefile) and the demo deploy turn
+    # them on with DEMO_ENDPOINTS=true. Never on a deploy that holds real patients.
+    demo_endpoints: bool = False
+    # Doctors may create their own account. Off by default: accounts come from the
+    # create_doctor command (python -m app.create_doctor). Local dev turns it on.
+    allow_staff_signup: bool = False
     # Rate limits per client (calls per minute); 0 turns a limit off.
     voice_rate_per_minute: int = 20
     seed_on_startup: bool = True

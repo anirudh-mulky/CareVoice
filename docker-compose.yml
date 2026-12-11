@@ -10,6 +10,10 @@ services:
     environment:
       - PROVIDER_MODE=${PROVIDER_MODE:-demo} # works with no .env file
       - SIMULATE_FAILURES=${SIMULATE_FAILURES:-} # demo/QA only, empty = off
+      # Local runs are the demo: demo sign-in, Reset demo and doctor sign-up on. Both are off
+      # by default in the app itself, so a deploy built from the Dockerfile is closed.
+      - DEMO_ENDPOINTS=${DEMO_ENDPOINTS:-true}
+      - ALLOW_STAFF_SIGNUP=${ALLOW_STAFF_SIGNUP:-true}
     volumes:
       - carevoice-data:/app/data
     restart: unless-stopped
