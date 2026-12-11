@@ -12,8 +12,25 @@ def make_settings(tmp_path: Path, **overrides: Any) -> Settings:
         "reminder_tick_seconds": 0,  # tests fire reminders explicitly
         "escalation_tick_seconds": 0,  # tests escalate explicitly
         "retention_tick_seconds": 0,  # tests purge explicitly
+        # Tests run like local dev: demo sign-in and sign-up on. real_deploy_settings() is
+        # the default deploy, with both off.
+        "demo_endpoints": True,
+        "allow_staff_signup": True,
     }
     values.update(overrides)
+    return Settings(_env_file=None, **values)
+
+
+def real_deploy_settings(tmp_path: Path) -> Settings:
+    """Settings as a deploy gets them with no flags set: only the test paths overridden."""
+    values: dict[str, Any] = {
+        "database_url": f"sqlite:///{tmp_path / 'test.db'}",
+        "static_dir": tmp_path / "static",
+        "media_dir": tmp_path / "media",
+        "reminder_tick_seconds": 0,
+        "escalation_tick_seconds": 0,
+        "retention_tick_seconds": 0,
+    }
     return Settings(_env_file=None, **values)
 
 

@@ -4,13 +4,20 @@ from app.core.config import ALL_MODULES, Settings
 
 
 def test_every_setting_has_a_default_with_no_env(monkeypatch: pytest.MonkeyPatch) -> None:
-    for name in ("PROVIDER_MODE", "DATABASE_URL", "ENABLED_MODULES", "DEMO_ENDPOINTS"):
+    for name in (
+        "PROVIDER_MODE",
+        "DATABASE_URL",
+        "ENABLED_MODULES",
+        "DEMO_ENDPOINTS",
+        "ALLOW_STAFF_SIGNUP",
+    ):
         monkeypatch.delenv(name, raising=False)
     settings = Settings(_env_file=None)
     assert settings.provider_mode == "demo"
     assert settings.database_url.startswith("sqlite:///")
     assert settings.database_url.endswith("data/carevoice.db")
-    assert settings.demo_endpoints is True
+    assert settings.demo_endpoints is False  # a deploy is closed unless told otherwise
+    assert settings.allow_staff_signup is False
     assert settings.llm_api_key.get_secret_value() == ""
     assert settings.teachback_pass_threshold == 0.75
     assert settings.teachback_max_tries == 2
