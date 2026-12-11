@@ -14,6 +14,8 @@ services:
       # by default in the app itself, so a deploy built from the Dockerfile is closed.
       - DEMO_ENDPOINTS=${DEMO_ENDPOINTS:-true}
       - ALLOW_STAFF_SIGNUP=${ALLOW_STAFF_SIGNUP:-true}
+      # No proxy in front of a local run, so X-Forwarded-For is never trusted here.
+      - TRUSTED_PROXY_HOPS=${TRUSTED_PROXY_HOPS:-0}
     volumes:
       - carevoice-data:/app/data
     restart: unless-stopped
