@@ -16,6 +16,7 @@ def make_settings(tmp_path: Path, **overrides: Any) -> Settings:
         # the default deploy, with both off.
         "demo_endpoints": True,
         "allow_staff_signup": True,
+        "hospital_phone": "+91 90000 00000",  # a placeholder, as on the demo deploy
     }
     values.update(overrides)
     return Settings(_env_file=None, **values)

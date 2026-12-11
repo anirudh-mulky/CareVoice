@@ -17,6 +17,7 @@
   "player.speaking": "Speaking…",
   "player.no_voice": "This phone has no voice for {language}. Please read the text.",
   "common.call_hospital": "Call hospital",
+  "common.demo_number": "Demo number",
   "common.disclaimer": "This app does not replace your doctor. In an emergency, go to the nearest hospital.",
   "patient.day": "Day {day} of your recovery",
   "patient.carer_view": "Carer view: {patient}'s care card",

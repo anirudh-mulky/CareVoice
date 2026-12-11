@@ -14,6 +14,7 @@ from sqlalchemy import select, update
 from sqlalchemy.orm import Session
 
 from app.core.errors import AppError
+from app.core.hospital import hospital_phone
 from app.core.models import (
     AccessToken,
     ActorType,
@@ -91,7 +92,7 @@ def resolve_token(session: Session, token: str) -> PatientAccess:
                 "care_closed",
                 "Your care at home has finished. If you are worried, call the hospital.",
                 {
-                    "hospital_phone": hospital.phone if hospital else None,
+                    "hospital_phone": hospital_phone(hospital),
                     "hospital_name": hospital.name if hospital else None,
                     "language": getattr(person, "preferred_language", None),
                 },

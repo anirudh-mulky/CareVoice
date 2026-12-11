@@ -17,6 +17,7 @@
   "player.speaking": "ಹೇಳುತ್ತಿದ್ದೇನೆ…",
   "player.no_voice": "ಈ ಫೋನ್‌ನಲ್ಲಿ {language} ಧ್ವನಿ ಇಲ್ಲ. ದಯವಿಟ್ಟು ಓದಿ.",
   "common.call_hospital": "ಆಸ್ಪತ್ರೆಗೆ ಕರೆ ಮಾಡಿ",
+  "common.demo_number": "ಡೆಮೊ ಸಂಖ್ಯೆ",
   "common.disclaimer": "ಈ ಆ್ಯಪ್ ನಿಮ್ಮ ವೈದ್ಯರಿಗೆ ಬದಲಿಯಲ್ಲ. ತುರ್ತು ಸಂದರ್ಭದಲ್ಲಿ ಹತ್ತಿರದ ಆಸ್ಪತ್ರೆಗೆ ಹೋಗಿ.",
   "patient.day": "ಚೇತರಿಕೆಯ {day}ನೇ ದಿನ",
   "patient.carer_view": "ಆರೈಕೆದಾರರ ನೋಟ: {patient} ಅವರ ಆರೈಕೆ ಮಾಹಿತಿ",

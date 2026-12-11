@@ -63,6 +63,9 @@ class Settings(BaseSettings):
     translate_to_english_with_llm: bool = True
 
     frontend_origin: str = "http://localhost:5173"
+    # The hospital's number on every "Call hospital" button and in ward escalations. Empty
+    # means no number: the button is hidden. The demo deploy shows it labelled "demo number".
+    hospital_phone: str = ""
     # Demo-only endpoints: demo doctor sign-in, Reset demo, Simulate next day, demo patient links.
     # Off unless asked for: local dev (docker-compose.yml, Makefile) and the demo deploy turn
     # them on with DEMO_ENDPOINTS=true. Never on a deploy that holds real patients.

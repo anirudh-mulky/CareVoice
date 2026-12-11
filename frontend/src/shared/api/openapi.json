@@ -1302,6 +1302,11 @@
       },
       "HospitalInfo": {
         "properties": {
+          "demo_number": {
+            "default": false,
+            "title": "Demo Number",
+            "type": "boolean"
+          },
           "name": {
             "title": "Name",
             "type": "string"
@@ -1320,7 +1325,8 @@
         },
         "required": [
           "name",
-          "phone"
+          "phone",
+          "demo_number"
         ],
         "title": "HospitalInfo",
         "type": "object"

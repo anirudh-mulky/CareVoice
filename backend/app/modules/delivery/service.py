@@ -26,6 +26,7 @@ from app.core.events import (
     DomainEvent,
     EventBus,
 )
+from app.core.hospital import hospital_phone
 from app.core.models import (
     ActorType,
     Carer,
@@ -342,7 +343,7 @@ def viewer_language(session: Session, access: PatientAccess, patient: Patient) -
 
 
 async def patient_home(
-    session: Session, providers: ProviderRegistry, access: PatientAccess
+    session: Session, providers: ProviderRegistry, access: PatientAccess, demo: bool = False
 ) -> PatientHome:
     discharge, patient, _ = _load_episode(session, access.discharge_id)
     hospital = session.get(Hospital, discharge.hospital_id)
@@ -355,7 +356,9 @@ async def patient_home(
         language=card.language,
         ui_language=wanted,
         hospital=HospitalInfo(
-            name=hospital.name if hospital else "", phone=hospital.phone if hospital else None
+            name=hospital.name if hospital else "",
+            phone=hospital_phone(hospital),
+            demo_number=demo and hospital_phone(hospital) is not None,
         ),
         status=discharge.status,
         recovery_day=recovery_day(discharge),

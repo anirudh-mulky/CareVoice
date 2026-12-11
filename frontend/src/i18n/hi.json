@@ -17,6 +17,7 @@
   "player.speaking": "बोल रही हूँ…",
   "player.no_voice": "इस फ़ोन में {language} की आवाज़ नहीं है। कृपया पढ़ें।",
   "common.call_hospital": "अस्पताल को फ़ोन करें",
+  "common.demo_number": "डेमो नंबर",
   "common.disclaimer": "यह ऐप आपके डॉक्टर की जगह नहीं लेता। आपात स्थिति में नज़दीकी अस्पताल जाएँ।",
   "patient.day": "ठीक होने का {day}वाँ दिन",
   "patient.carer_view": "देखभाल करने वाले के लिए: {patient} का देखभाल कार्ड",

@@ -16,6 +16,8 @@ services:
       - ALLOW_STAFF_SIGNUP=${ALLOW_STAFF_SIGNUP:-true}
       # No proxy in front of a local run, so X-Forwarded-For is never trusted here.
       - TRUSTED_PROXY_HOPS=${TRUSTED_PROXY_HOPS:-0}
+      # A placeholder number for the demo; the patient app labels it "demo number".
+      - HOSPITAL_PHONE=${HOSPITAL_PHONE:-+91 90000 00000}
     volumes:
       - carevoice-data:/app/data
     restart: unless-stopped
