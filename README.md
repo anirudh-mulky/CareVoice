@@ -12,7 +12,7 @@ Built for the Scaler x Wispr hackathon, Round 2, in the Healthcare access theme.
 
 - **Demo video:** _link to add_
 - **Live link:** https://carevoice-production-49fcbb4c.up.railway.app (real mode: Sarvam AI voices
-  and speech, Groq LLM. Use Chrome; allow the microphone.)
+  and speech, Groq AI. Use Chrome; allow the microphone.)
 - **Pitch deck:** _link to add_
 
 ## Quick start
@@ -86,13 +86,15 @@ How to trigger every error case on purpose is in [docs/error-handling.md](docs/e
 
 ## Demo mode and real mode
 
+**AI provider:** dictation and symptom reports are read by **Groq** (model `openai/gpt-oss-120b`). Claude (`LLM_PROVIDER=anthropic`) also works. With no key set, the built-in rule engine reads them instead and the staff screens show a **Key not set, using demo mode** badge; nothing crashes.
+
 | | Demo mode (default) | Real mode |
 |---|---|---|
-| Keys needed | None | Your own Sarvam AI and/or Groq or Anthropic keys |
+| Keys needed | None | Your own Sarvam AI and Groq keys (or a Claude key instead of Groq) |
 | Speech to text | Browser Web Speech API (Chrome) | Sarvam AI, on the server |
 | Spoken voice | Browser speech synthesis | Sarvam AI, stored as audio |
 | Translation | Pre-translated templates and demo phrases | Sarvam AI, or the LLM |
-| Understanding dictation and reports | Rule engine with Kannada, Hindi, Tamil and English word lists | Groq or Claude, with the rule engine as fallback |
+| Understanding dictation and reports | Rule engine with Kannada, Hindi, Tamil and English word lists | Groq, with the rule engine as fallback |
 
 Demo mode starts with no setup. To see real mode without any keys, open the live link above. To use
 real mode on your own machine:
@@ -159,6 +161,10 @@ make reset     # restore the demo data in the local database
 
 CI runs the lint, type checks, tests, a secret scan (gitleaks) and a Docker build on every push.
 
+Test counts today: **468 backend tests** (pytest) and **158 frontend tests** (Vitest). The backend
+count includes a safety eval of **54 spoken symptom phrases** (13 Kannada, 14 Hindi, 13 Tamil,
+14 English) that must each land on the right red flag, minor symptom or "escalate".
+
 ## Deploying
 
 The Dockerfile builds one container that serves the app and the API on port 3000. A deploy
@@ -190,7 +196,7 @@ in the host's variables (Railway), never in the repo.
 |---|---|---|
 | `PROVIDER_MODE` | `demo` | `real` uses the keys below; any missing key falls back to demo and shows "Key not set" |
 | `SARVAM_API_KEY` | empty | Sarvam speech-to-text, voices and translation |
-| `LLM_PROVIDER`, `LLM_MODEL`, `LLM_API_KEY` | empty | the AI that reads dictation and reports (Groq) |
+| `LLM_PROVIDER`, `LLM_MODEL`, `LLM_API_KEY` | empty | the AI that reads dictation and reports: `groq` (or `anthropic`); empty = the rule engine |
 | `FRONTEND_ORIGIN` | `http://localhost:5173` | allowed browser origin (CORS): set to the deploy's own URL |
 | `DEMO_ENDPOINTS` | `false` | demo doctor sign-in, Reset demo, Simulate next day, demo patient links |
 | `ALLOW_STAFF_SIGNUP` | `false` | doctors can create their own account |
