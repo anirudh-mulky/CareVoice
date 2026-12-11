@@ -1,72 +1,37 @@
-import { Languages, Mic, ShieldCheck, Siren } from "lucide-react";
+import { AlertTriangle, ArrowLeft, Check, HeartHandshake, type LucideIcon, Stethoscope } from "lucide-react";
 import type { ReactNode } from "react";
 import { Link } from "react-router-dom";
-import { Ambient } from "@/shared/Ambient";
 import { Logo } from "@/shared/Layout";
+import { cn } from "@/shared/lib/utils";
 import { Toaster } from "@/shared/Toaster";
-import { Waveform } from "@/shared/Waveform";
+import { VoiceStory } from "@/shared/VoiceStory";
 
-const POINTS = [
-  { icon: Mic, text: "Dictate a discharge in one sentence" },
-  { icon: ShieldCheck, text: "Nothing reaches a patient without your approval" },
-  { icon: Siren, text: "Warning signs reach you first" },
-];
-
-/** Sign-in and sign-up shell: the botanical photograph on one side, a glass form on the other. */
-export function AuthLayout({ children }: { children: ReactNode }) {
+/**
+ * Sign-in and sign-up shell: a warm illustrated panel on the left (the doctor's sentence turning
+ * into the patient's spoken card) and a calm form on the right.
+ */
+export function AuthLayout({ children, footer }: { children: ReactNode; footer?: ReactNode }) {
   return (
-    <div className="relative grid min-h-svh lg:grid-cols-[minmax(0,1.05fr)_minmax(0,1fr)]">
-      <Ambient variant="hero" />
+    <div className="grid min-h-svh bg-[oklch(0.985_0.006_85)] lg:grid-cols-[minmax(0,1.08fr)_minmax(0,1fr)]">
+      <VoiceStory className="m-3 hidden lg:sticky lg:top-3 lg:block lg:h-[calc(100svh-1.5rem)] lg:self-start" />
 
-      <aside aria-hidden className="relative m-3 hidden overflow-hidden rounded-[28px] lg:block">
-        <img
-          src="/images/auth-clinic.webp"
-          alt=""
-          decoding="async"
-          className="absolute inset-0 size-full object-cover object-[55%_60%]"
-        />
-        {/* Photo: Enio Pereira da Silva on Unsplash (Unsplash License). A soft shade keeps the glass readable. */}
-        <div className="absolute inset-0 bg-gradient-to-b from-white/20 via-transparent to-[oklch(0.3_0.03_70/0.4)]" />
-        <div className="relative flex h-full flex-col justify-between p-8">
-          <div className="flex items-start justify-between gap-4">
-            <div className="glass w-fit rounded-full py-1.5 pr-4 pl-2">
-              <Logo />
-            </div>
-            <div className="glass flex items-center gap-2 rounded-full px-3.5 py-2 text-[13px] font-medium">
-              <Languages className="size-4 text-primary" />
-              <span lang="kn">ಕನ್ನಡ</span> · <span lang="hi">हिंदी</span> · <span lang="ta">தமிழ்</span> · English
-            </div>
-          </div>
-
-          <div className="glass-strong max-w-[21rem] rounded-3xl p-6">
-            <Waveform bars={7} className="h-5 text-primary" />
-            <p className="mt-3 font-display text-[28px] leading-[1.08] font-medium tracking-tight">
-              Speak once. <span className="text-gradient italic">They understand.</span>
-            </p>
-            <ul className="mt-4 flex flex-col gap-2 text-[13.5px] text-foreground/80">
-              {POINTS.map(({ icon: Icon, text }) => (
-                <li key={text} className="flex items-start gap-2">
-                  <Icon className="mt-0.5 size-4 shrink-0 text-primary" /> {text}
-                </li>
-              ))}
-            </ul>
-          </div>
-        </div>
-      </aside>
-
-      <main className="flex flex-col px-5 py-6 sm:px-10">
-        <div className="flex items-center justify-between lg:justify-end">
-          <div className="lg:hidden">
-            <Logo />
-          </div>
-          <Link to="/" className="text-[14px] font-medium text-foreground/70 hover:text-foreground">
-            ← Back<span className="hidden min-[400px]:inline"> to CareVoice</span>
+      <main className="flex min-w-0 flex-col px-5 py-5 sm:px-10 lg:px-14 xl:px-20">
+        <header className="flex items-center justify-between">
+          <Logo />
+          <Link
+            to="/"
+            className="inline-flex items-center gap-1.5 text-[14px] font-medium text-muted-foreground transition-colors hover:text-foreground"
+          >
+            <ArrowLeft className="size-4" aria-hidden /> Home
           </Link>
-        </div>
+        </header>
+
         <div className="flex flex-1 items-center justify-center py-10">
           <div className="w-full max-w-[26rem]">{children}</div>
         </div>
-        <p className="text-center text-[12.5px] text-muted-foreground">
+
+        {footer && <div className="text-center text-[14px] text-muted-foreground">{footer}</div>}
+        <p className="mx-auto mt-3 max-w-[26rem] text-center text-[12px] leading-relaxed text-muted-foreground/80">
           Demo sign-in: no real accounts. Names stay in this browser; passwords and codes are never stored or sent.
         </p>
       </main>
@@ -75,25 +40,78 @@ export function AuthLayout({ children }: { children: ReactNode }) {
   );
 }
 
-/** "I am a: Doctor | Patient" switch. */
-export function RoleSwitch({ role, onChange }: { role: "doctor" | "patient"; onChange: (role: "doctor" | "patient") => void }) {
+/* ---- Form pieces --------------------------------------------------------------------------- */
+
+/** The page heading and its one-line subtitle. */
+export function AuthHeading({ title, children }: { title: string; children: ReactNode }) {
   return (
-    <div role="group" aria-label="I am a" className="grid grid-cols-2 gap-1 rounded-full bg-black/[0.05] p-1">
-      {(["doctor", "patient"] as const).map((r) => (
-        <button
-          key={r}
-          type="button"
-          aria-pressed={role === r}
-          onClick={() => onChange(r)}
-          className={
-            role === r
-              ? "rounded-full bg-white py-2 text-[14.5px] font-semibold shadow-[0_1px_2px_rgb(0_0_0/0.1),0_0_0_1px_rgb(0_0_0/0.04)]"
-              : "rounded-full py-2 text-[14.5px] font-medium text-foreground/65 hover:text-foreground"
-          }
-        >
-          {r === "doctor" ? "Doctor" : "Patient or carer"}
-        </button>
-      ))}
+    <div>
+      <h1 className="font-display text-[42px] leading-none font-medium tracking-tight sm:text-[48px]">{title}</h1>
+      <p className="mt-3 text-[16px] text-muted-foreground">{children}</p>
+    </div>
+  );
+}
+
+type Role = "doctor" | "patient";
+const ROLES: Record<Role, { label: string; icon: LucideIcon }> = {
+  doctor: { label: "Doctor", icon: Stethoscope },
+  patient: { label: "Patient or carer", icon: HeartHandshake },
+};
+
+/** "Who's signing in": two cards, one per role. `details` says how each signs in. */
+export function RoleSwitch({
+  role,
+  onChange,
+  details = { doctor: "Email and password", patient: "Mobile and code" },
+}: {
+  role: Role;
+  onChange: (role: Role) => void;
+  details?: Record<Role, string>;
+}) {
+  return (
+    <div role="group" aria-label="I am a" className="grid grid-cols-2 gap-3">
+      {(["doctor", "patient"] as const).map((r) => {
+        const { label, icon: Icon } = ROLES[r];
+        const on = role === r;
+        return (
+          <button
+            key={r}
+            type="button"
+            aria-pressed={on}
+            aria-label={label}
+            aria-describedby={`role-${r}-detail`}
+            onClick={() => onChange(r)}
+            className={cn(
+              "relative rounded-2xl p-4 text-left transition-all focus-visible:ring-4 focus-visible:ring-primary/20 focus-visible:outline-none",
+              on
+                ? "bg-accent ring-2 ring-primary"
+                : "bg-white ring-1 ring-black/[0.09] hover:-translate-y-px hover:ring-black/20 hover:shadow-[0_10px_24px_-14px_rgb(41_37_30/0.3)]",
+            )}
+          >
+            <span
+              className={cn(
+                "flex size-10 items-center justify-center rounded-xl transition-colors",
+                on ? "bg-primary text-primary-foreground" : "bg-secondary text-foreground/70",
+              )}
+            >
+              <Icon className="size-5" aria-hidden />
+            </span>
+            <span
+              aria-hidden
+              className={cn(
+                "absolute top-4 right-4 flex size-5 items-center justify-center rounded-full transition-colors",
+                on ? "bg-primary text-primary-foreground" : "ring-1 ring-black/15",
+              )}
+            >
+              {on && <Check className="size-3" strokeWidth={3} />}
+            </span>
+            <span className="mt-3 block text-[15px] font-semibold">{label}</span>
+            <span id={`role-${r}-detail`} className="block text-[13px] text-muted-foreground">
+              {details[r]}
+            </span>
+          </button>
+        );
+      })}
     </div>
   );
 }
@@ -103,10 +121,23 @@ export function RoleSwitch({ role, onChange }: { role: "doctor" | "patient"; onC
 export function FieldLabel({ htmlFor, children, hint }: { htmlFor: string; children: ReactNode; hint?: ReactNode }) {
   return (
     <div className="flex items-baseline justify-between gap-3">
-      <label htmlFor={htmlFor} className="text-[14px] font-medium">
+      <label htmlFor={htmlFor} className="text-[13.5px] font-medium">
         {children}
       </label>
       {hint && <span className="text-[13px] text-muted-foreground">{hint}</span>}
     </div>
+  );
+}
+
+/** A form error. */
+export function FormError({ children }: { children: ReactNode }) {
+  return (
+    <p
+      role="alert"
+      className="flex items-start gap-2 rounded-xl bg-red-50 px-3.5 py-2.5 text-[14px] text-red-800 ring-1 ring-red-100"
+    >
+      <AlertTriangle className="mt-0.5 size-4 shrink-0" aria-hidden />
+      {children}
+    </p>
   );
 }

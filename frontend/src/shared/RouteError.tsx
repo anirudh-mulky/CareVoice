@@ -9,18 +9,20 @@ import { Button } from "@/shared/ui/button";
  */
 export function RouteError() {
   return (
-    <div role="alert" className="mx-auto flex min-h-svh max-w-md flex-col items-center justify-center gap-5 px-6 text-center">
-      <img src="/favicon.svg" alt="" className="size-12" />
-      <div className="flex flex-col gap-2">
-        {LANG_CODES.map((code) => (
-          <p key={code} lang={code} className={code === "en" ? "text-lg font-semibold" : "text-muted-foreground"}>
-            {translate(code, "common.error")}
-          </p>
-        ))}
+    <div role="alert" className="flex min-h-svh items-center justify-center bg-[oklch(0.955_0.005_90)] px-4">
+      <div className="flex w-full max-w-md flex-col items-center gap-5 rounded-[28px] bg-white px-6 py-10 text-center shadow-[0_1px_2px_rgb(0_0_0/0.04)]">
+        <img src="/favicon.svg" alt="" className="size-12" />
+        <div className="flex flex-col gap-2">
+          {LANG_CODES.map((code) => (
+            <p key={code} lang={code} className={code === "en" ? "text-[19px] font-semibold" : "text-[16px] text-foreground/75"}>
+              {translate(code, "common.error")}
+            </p>
+          ))}
+        </div>
+        <Button size="lg" className="px-6" onClick={() => window.location.reload()}>
+          <RotateCcw aria-hidden /> {translate("en", "common.retry")}
+        </Button>
       </div>
-      <Button size="lg" className="rounded-full px-6" onClick={() => window.location.reload()}>
-        <RotateCcw aria-hidden /> {translate("en", "common.retry")}
-      </Button>
     </div>
   );
 }

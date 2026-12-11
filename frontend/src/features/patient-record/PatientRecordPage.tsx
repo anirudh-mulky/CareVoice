@@ -1,5 +1,5 @@
 import { useQuery } from "@tanstack/react-query";
-import { ArrowLeft, Bell, FileText, History } from "lucide-react";
+import { ArrowLeft, Bell, ChevronDown, FileText, History } from "lucide-react";
 import { Link, useParams } from "react-router-dom";
 import { StatusBadge } from "@/features/doctor-dashboard/StatusBadge";
 import { PatientLinks } from "@/features/discharge/PatientLinks";
@@ -8,8 +8,6 @@ import type { Timeline } from "@/shared/api/client";
 import { LANGUAGES, isLang } from "@/shared/languages";
 import { cn } from "@/shared/lib/utils";
 import { Badge } from "@/shared/ui/badge";
-import { Button } from "@/shared/ui/button";
-import { Card, CardContent, CardHeader, CardTitle } from "@/shared/ui/card";
 import { getDischarge, getEpisodeReports, getReminders, getTimeline } from "./api";
 import { PageSkeleton } from "@/shared/ui/skeleton";
 import { CallButtons } from "@/shared/CallButtons";
@@ -20,7 +18,7 @@ const TONE: Record<string, string> = {
   good: "bg-emerald-500",
   warning: "bg-amber-500",
   danger: "bg-red-600",
-  neutral: "bg-muted-foreground/40",
+  neutral: "bg-black/25",
 };
 const ACTOR: Record<string, string> = { patient: "Patient", carer: "Carer", doctor: "Doctor", system: "CareVoice" };
 const REMINDER_STATUS: Record<string, string> = {
@@ -30,26 +28,46 @@ const REMINDER_STATUS: Record<string, string> = {
   cancelled: "Cancelled",
 };
 
+const CARD = "rounded-[22px] bg-white shadow-[0_1px_2px_rgb(0_0_0/0.04)]";
+const RING: Record<string, string> = {
+  good: "ring-emerald-100",
+  warning: "ring-amber-100",
+  danger: "ring-red-100",
+  neutral: "ring-black/[0.05]",
+};
+
 function TimelineList({ timeline }: { timeline: Timeline }) {
-  if (timeline.entries.length === 0) return <p className="text-muted-foreground">Nothing has happened yet.</p>;
+  if (timeline.entries.length === 0) return <p className="text-foreground/75">Nothing has happened yet.</p>;
   return (
-    <ol className="relative flex flex-col gap-4 border-l pl-6" aria-label="Timeline">
-      {timeline.entries.map((e) => (
-        <li key={e.id} className="relative">
-          <span className={cn("absolute top-1.5 -left-[1.95rem] size-3 rounded-full ring-4 ring-background", TONE[e.tone])} aria-hidden />
-          <p className="text-sm text-muted-foreground">
-            <time dateTime={e.at}>{when.format(new Date(e.at))}</time> · {ACTOR[e.actor] ?? e.actor}
-          </p>
-          <p className="font-medium">
-            {e.report_id ? (
-              <Link to={`/doctor/reports/${e.report_id}`} className="underline-offset-4 hover:underline">
-                {e.title}
-              </Link>
-            ) : (
-              e.title
+    <ol className="relative flex flex-col" aria-label="Timeline">
+      {timeline.entries.map((e, i) => (
+        <li key={e.id} className="relative flex gap-4 pb-5 last:pb-0">
+          {i < timeline.entries.length - 1 && (
+            <span aria-hidden className="absolute top-5 bottom-0 left-[9px] w-px bg-black/[0.1]" />
+          )}
+          <span
+            aria-hidden
+            className={cn("relative mt-1 size-[19px] shrink-0 rounded-full ring-[5px]", TONE[e.tone], RING[e.tone])}
+          />
+          <div className="min-w-0 flex-1">
+            <p className="font-medium text-[15.5px] leading-snug">
+              {e.report_id ? (
+                <Link to={`/doctor/reports/${e.report_id}`} className="text-primary underline-offset-4 hover:underline">
+                  {e.title}
+                </Link>
+              ) : (
+                e.title
+              )}
+            </p>
+            {e.detail && (
+              <p className="mt-0.5 line-clamp-3 text-[14px] text-foreground/75" title={e.detail}>
+                {e.detail}
+              </p>
             )}
-          </p>
-          {e.detail && <p className="line-clamp-3 text-sm text-muted-foreground" title={e.detail}>{e.detail}</p>}
+            <p className="mt-1 text-[13.5px] text-foreground/65 tabular-nums">
+              <time dateTime={e.at}>{when.format(new Date(e.at))}</time> · {ACTOR[e.actor] ?? e.actor}
+            </p>
+          </div>
         </li>
       ))}
     </ol>
@@ -59,74 +77,97 @@ function TimelineList({ timeline }: { timeline: Timeline }) {
 /** The doctor's view of one care episode: status, reports, reminders and the full timeline. */
 export function PatientRecordPage() {
   const { dischargeId = "" } = useParams();
-  const discharge = useQuery({ queryKey: ["discharge", dischargeId], queryFn: () => getDischarge(dischargeId), refetchInterval: REFRESH_MS });
-  const reports = useQuery({ queryKey: ["reports", "episode", dischargeId], queryFn: () => getEpisodeReports(dischargeId), refetchInterval: REFRESH_MS });
-  const reminders = useQuery({ queryKey: ["reminders", dischargeId], queryFn: () => getReminders(dischargeId), refetchInterval: REFRESH_MS });
-  const timeline = useQuery({ queryKey: ["timeline", dischargeId], queryFn: () => getTimeline(dischargeId), refetchInterval: REFRESH_MS });
+  const discharge = useQuery({
+    queryKey: ["discharge", dischargeId],
+    queryFn: () => getDischarge(dischargeId),
+    refetchInterval: REFRESH_MS,
+  });
+  const reports = useQuery({
+    queryKey: ["reports", "episode", dischargeId],
+    queryFn: () => getEpisodeReports(dischargeId),
+    refetchInterval: REFRESH_MS,
+  });
+  const reminders = useQuery({
+    queryKey: ["reminders", dischargeId],
+    queryFn: () => getReminders(dischargeId),
+    refetchInterval: REFRESH_MS,
+  });
+  const timeline = useQuery({
+    queryKey: ["timeline", dischargeId],
+    queryFn: () => getTimeline(dischargeId),
+    refetchInterval: REFRESH_MS,
+  });
 
   if (discharge.isPending) return <PageSkeleton label="Loading patient" />;
   if (discharge.isError) return <p className="text-destructive">This patient could not be found.</p>;
   const d = discharge.data;
   const lang = d.patient.preferred_language;
+  const alert = d.status === "alert";
+  const langLabel = isLang(lang) ? LANGUAGES[lang].label : lang;
 
   return (
-    <div className="flex flex-col gap-5">
-      <Button asChild variant="ghost" size="sm" className="w-fit">
-        <Link to="/doctor">
-          <ArrowLeft aria-hidden /> Patients
+    <div className="flex flex-col gap-6">
+      <header className="flex flex-col gap-3">
+        <Link
+          to="/doctor"
+          className="inline-flex w-fit items-center gap-1.5 text-[13.5px] font-medium text-foreground/65 hover:text-foreground"
+        >
+          <ArrowLeft className="size-4" aria-hidden /> Patients
         </Link>
-      </Button>
-
-      <div className="flex flex-wrap items-start justify-between gap-3">
-        <div>
-          <h1 className="font-display text-4xl font-medium tracking-tight">
-            {d.patient.name}
-            {d.patient.age != null && <span className="text-muted-foreground">, {d.patient.age}</span>}
-          </h1>
-          <p className="text-muted-foreground">
-            {d.card.template_name}
-            {d.card.side && ` (${d.card.side} side)`} · day {d.recovery_day} · {isLang(lang) ? LANGUAGES[lang].label : lang}
-          </p>
-        </div>
-        <StatusBadge status={d.status} />
-      </div>
-      {d.status !== "draft" && <CallButtons contacts={d.contacts} urgent={d.status === "alert"} />}
-
-      {d.card.extra_instructions.length > 0 && (
-        <p className="text-sm">
-          <span className="text-muted-foreground">Your extra instructions: </span>
-          {d.card.extra_instructions.join("; ")}
-        </p>
-      )}
-
-      {d.status !== "draft" && d.status !== "closed" && (
-        <details className="rounded-lg border p-3">
-          <summary className="cursor-pointer font-medium">Patient and carer links</summary>
-          <div className="pt-3">
-            <PatientLinks dischargeId={d.id} />
+        <div className="flex flex-wrap items-end justify-between gap-4">
+          <div className="flex items-center gap-4">
+            <span
+              aria-hidden
+              className={cn(
+                "flex size-14 shrink-0 items-center justify-center rounded-full font-display text-[24px] sm:size-16",
+                alert ? "bg-red-600 text-white" : "bg-[oklch(0.93_0.03_150)] text-primary",
+              )}
+            >
+              {d.patient.name.charAt(0)}
+            </span>
+            <div className="min-w-0">
+              <h1 className="font-display text-[34px] leading-[1.05] font-medium tracking-[-0.02em] sm:text-[44px]">
+                {d.patient.name}
+                {d.patient.age != null && <span className="text-foreground/55">, {d.patient.age}</span>}
+              </h1>
+              <p className="mt-1 text-[15px] text-foreground/75">
+                {d.card.template_name}
+                {d.card.side && ` (${d.card.side} side)`} · day {d.recovery_day} · {langLabel}
+              </p>
+            </div>
           </div>
-        </details>
-      )}
+          <StatusBadge status={d.status} />
+        </div>
+      </header>
 
-      <div className="grid gap-5 lg:grid-cols-2">
-        <Card>
-          <CardHeader>
-            <CardTitle className="flex items-center gap-2">
-              <FileText className="size-5" aria-hidden /> Reports
-            </CardTitle>
-          </CardHeader>
-          <CardContent>
+      <div className="grid items-start gap-6 xl:grid-cols-[minmax(0,1fr)_24rem]">
+        <div className="order-3 flex min-w-0 flex-col gap-6 xl:order-none">
+          <section aria-labelledby="reports-title" className={cn(CARD, "p-5 sm:p-6")}>
+            <h2 id="reports-title" className="flex items-center gap-2 text-[18px] font-semibold">
+              <FileText className="size-5 text-foreground/70" aria-hidden /> Reports
+              {reports.data && reports.data.length > 0 && (
+                <span className="font-normal text-foreground/65 tabular-nums">{reports.data.length}</span>
+              )}
+            </h2>
             {reports.data?.length ? (
-              <ul className="divide-y" aria-label="Reports">
+              <ul className="mt-4 flex flex-col gap-2" aria-label="Reports">
                 {reports.data.map((r) => (
                   <li key={r.id}>
-                    <Link to={`/doctor/reports/${r.id}`} className="flex items-center justify-between gap-3 py-2 hover:bg-muted">
+                    <Link
+                      to={`/doctor/reports/${r.id}`}
+                      className={cn(
+                        "group flex items-start justify-between gap-3 rounded-2xl p-4 transition-colors",
+                        r.type === "alert"
+                          ? "bg-red-50 hover:bg-red-100/70"
+                          : "bg-[oklch(0.965_0.004_90)] hover:bg-[oklch(0.94_0.006_90)]",
+                      )}
+                    >
                       <span className="min-w-0">
-                        <span className="block text-sm text-muted-foreground">
+                        <span className="block text-[13.5px] font-medium text-foreground/70 tabular-nums">
                           Day {r.recovery_day ?? "?"} · {when.format(new Date(r.created_at))}
                           {r.reported_by === "carer" && " · by carer"}
                         </span>
-                        <span className="line-clamp-2 block text-[14.5px] leading-snug">{r.summary_en}</span>
+                        <span className="mt-1 line-clamp-2 block text-[15.5px] leading-snug">{r.summary_en}</span>
                       </span>
                       <span className="flex shrink-0 items-center gap-2">
                         {r.status === "new" && <Badge variant="secondary">New</Badge>}
@@ -137,24 +178,49 @@ export function PatientRecordPage() {
                 ))}
               </ul>
             ) : (
-              <p className="text-muted-foreground">No reports yet.</p>
+              <p className="mt-3 text-foreground/75">No reports yet.</p>
             )}
-          </CardContent>
-        </Card>
+          </section>
 
-        <Card>
-          <CardHeader>
-            <CardTitle className="flex items-center gap-2">
-              <Bell className="size-5" aria-hidden /> Reminders
-            </CardTitle>
-          </CardHeader>
-          <CardContent>
+          <section aria-labelledby="timeline-title" className={cn(CARD, "p-5 sm:p-6")}>
+            <h2 id="timeline-title" className="flex items-center gap-2 text-[18px] font-semibold">
+              <History className="size-5 text-foreground/70" aria-hidden /> Timeline
+            </h2>
+            <p className="mt-1 mb-5 text-[14.5px] text-foreground/75">
+              Everything sent, played, answered and confirmed, with times. Read-only.
+            </p>
+            {timeline.data && <TimelineList timeline={timeline.data} />}
+          </section>
+        </div>
+
+        {/* On phones the side column dissolves so calls and reminders come before the long timeline. */}
+        <aside className="contents xl:sticky xl:top-6 xl:flex xl:flex-col xl:gap-4">
+          {d.status !== "draft" && (
+            <section
+              aria-labelledby="call-title"
+              className={cn(CARD, "order-1 flex flex-col gap-3 p-5 xl:order-none", alert && "ring-2 ring-red-200")}
+            >
+              <h2 id="call-title" className="text-[16px] font-semibold">
+                Contact
+              </h2>
+              <CallButtons
+                contacts={d.contacts}
+                urgent={alert}
+                className="flex-col [&_a]:w-full [&_a]:justify-start [&_a]:rounded-2xl [&_a]:py-2.5 [&_li]:w-full"
+              />
+            </section>
+          )}
+
+          <section aria-labelledby="reminders-title" className={cn(CARD, "order-2 p-5 xl:order-none")}>
+            <h2 id="reminders-title" className="flex items-center gap-2 text-[16px] font-semibold">
+              <Bell className="size-4 text-foreground/70" aria-hidden /> Reminders
+            </h2>
             {reminders.data?.length ? (
-              <ul className="flex flex-col gap-2" aria-label="Reminders">
+              <ul className="mt-3 flex flex-col divide-y divide-black/[0.06]" aria-label="Reminders">
                 {reminders.data.map((r) => (
-                  <li key={r.id} className="flex items-start justify-between gap-3">
-                    <span>
-                      <span className="block text-sm text-muted-foreground">
+                  <li key={r.id} className="flex items-start justify-between gap-3 py-3 first:pt-0 last:pb-0">
+                    <span className="min-w-0 text-[15px] leading-snug">
+                      <span className="block text-[13.5px] font-medium text-foreground/70 tabular-nums">
                         Day {r.day}, {r.time}
                       </span>
                       {r.text_en}
@@ -164,21 +230,33 @@ export function PatientRecordPage() {
                 ))}
               </ul>
             ) : (
-              <p className="text-muted-foreground">No reminders scheduled.</p>
+              <p className="mt-3 text-[15px] text-foreground/75">No reminders scheduled.</p>
             )}
-          </CardContent>
-        </Card>
-      </div>
+          </section>
 
-      <Card>
-        <CardHeader>
-          <CardTitle className="flex items-center gap-2">
-            <History className="size-5" aria-hidden /> Timeline
-          </CardTitle>
-          <p className="text-sm text-muted-foreground">Everything sent, played, answered and confirmed, with times. Read-only.</p>
-        </CardHeader>
-        <CardContent>{timeline.data && <TimelineList timeline={timeline.data} />}</CardContent>
-      </Card>
+          {(d.card.extra_instructions.length > 0 || (d.status !== "draft" && d.status !== "closed")) && (
+            <section className={cn(CARD, "order-4 flex flex-col gap-3 p-5 xl:order-none")}>
+              {d.card.extra_instructions.length > 0 && (
+                <p className="rounded-xl bg-[oklch(0.965_0.004_90)] px-3.5 py-2.5 text-[14.5px]">
+                  <span className="font-semibold">Your extra instructions: </span>
+                  {d.card.extra_instructions.join("; ")}
+                </p>
+              )}
+              {d.status !== "draft" && d.status !== "closed" && (
+                <details className="group [&_summary::-webkit-details-marker]:hidden">
+                  <summary className="flex cursor-pointer list-none items-center justify-between gap-3 py-1 text-[15px] font-semibold">
+                    Patient and carer links
+                    <ChevronDown className="size-4 text-foreground/70 transition-transform group-open:rotate-180" aria-hidden />
+                  </summary>
+                  <div className="pt-3">
+                    <PatientLinks dischargeId={d.id} />
+                  </div>
+                </details>
+              )}
+            </section>
+          )}
+        </aside>
+      </div>
     </div>
   );
 }

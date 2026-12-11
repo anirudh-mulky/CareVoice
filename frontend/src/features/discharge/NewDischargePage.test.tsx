@@ -90,7 +90,10 @@ function serverWith(extras: string[]) {
     }),
     "POST /api/v1/discharges/:id/approve": () =>
       unclearOf(current).length
-        ? { status: 422, body: { error: { code: "unclear_fields", message: "Fix", details: { unclear_fields: unclearOf(current) } } } }
+        ? {
+            status: 422,
+            body: { error: { code: "unclear_fields", message: "Fix", details: { unclear_fields: unclearOf(current) } } },
+          }
         : { body: { outcome: "approved", discharge: out(current, [], "sent") } },
   });
 }

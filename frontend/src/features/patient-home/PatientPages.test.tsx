@@ -132,7 +132,9 @@ test("the bottom bar has the care card, a big Speak button and messages", async 
 test("play buttons are labelled in the screen's language even when the audio is in another", async () => {
   // An English screen whose care-card voice note was sent in Kannada.
   fakeApi({
-    "GET /api/v1/patient/good": () => ({ body: { ...home({ type: "patient", name: "Ramesh" }), ui_language: "en", language: "en" } }),
+    "GET /api/v1/patient/good": () => ({
+      body: { ...home({ type: "patient", name: "Ramesh" }), ui_language: "en", language: "en" },
+    }),
     "GET /api/v1/patient/good/messages": () => ({ body: [NOTE] }),
   });
   open("/p/good");

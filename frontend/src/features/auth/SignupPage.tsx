@@ -3,25 +3,15 @@ import { type FormEvent, useState } from "react";
 import { Link, useNavigate, useSearchParams } from "react-router-dom";
 import { LANG_CODES, LANGUAGES, type Lang } from "@/shared/languages";
 import { cn } from "@/shared/lib/utils";
-import { LANGUAGE_NAMES, matchOption, toEmail } from "@/shared/dictation";
-import { FieldMic, WithMic } from "@/shared/FieldMic";
 import { toast } from "@/shared/toast";
 import { Button } from "@/shared/ui/button";
-import { AuthLayout, FieldLabel, RoleSwitch } from "./AuthLayout";
+import { AuthHeading, AuthLayout, FieldLabel, FormError, RoleSwitch } from "./AuthLayout";
 import { PhoneCode } from "./PhoneCode";
 import { type Role, signIn } from "./session";
-import { authInput } from "./styles";
+import { authInput, authPrimary } from "./styles";
 
 const EMAIL = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
 const SPECIALTIES = ["Ophthalmology", "General surgery", "Obstetrics and gynaecology", "Orthopaedics", "Other"];
-/** Other ways a doctor may say each specialty. */
-const SPECIALTY_WORDS: Record<string, string[]> = {
-  Ophthalmology: ["eye", "eyes", "eye surgeon"],
-  "Obstetrics and gynaecology": ["obstetrics", "gynaecology", "gynecology", "obs and gynae", "ob gyn"],
-  Orthopaedics: ["orthopedics", "ortho", "bones"],
-};
-const SPECIALTY_OPTIONS = SPECIALTIES.map((s) => ({ value: s, labels: [s, ...(SPECIALTY_WORDS[s] ?? [])] }));
-const LANGUAGE_OPTIONS = LANG_CODES.map((code) => ({ value: code, labels: [LANGUAGES[code].label, ...LANGUAGE_NAMES[code]] }));
 
 /** 0-3: length, a number, a mixed case or symbol. Shown as a bar; only length is required. */
 function strength(password: string): number {
@@ -65,43 +55,25 @@ function DoctorSignup() {
     <form onSubmit={submit} className="flex flex-col gap-4" noValidate>
       <div className="flex flex-col gap-1.5">
         <FieldLabel htmlFor="name">Full name</FieldLabel>
-        <WithMic label="Speak your full name" onValue={(v) => set("name", v)}>
-          <input id="name" autoComplete="name" placeholder="Dr. Priya Sharma" className={authInput} value={form.name} onChange={(e) => set("name", e.target.value)} />
-        </WithMic>
+          <input id="name" autoComplete="name" placeholder="Enter your full name" className={authInput} value={form.name} onChange={(e) => set("name", e.target.value)} />
       </div>
-      <div className="grid gap-4 sm:grid-cols-2">
+      <div className="grid gap-4">
         <div className="flex flex-col gap-1.5">
           <FieldLabel htmlFor="hospital">Hospital</FieldLabel>
-          <WithMic label="Speak your hospital's name" onValue={(v) => set("hospital", v)}>
-            <input id="hospital" autoComplete="organization" placeholder="City Eye Hospital" className={authInput} value={form.hospital} onChange={(e) => set("hospital", e.target.value)} />
-          </WithMic>
+            <input id="hospital" autoComplete="organization" placeholder="Enter your hospital" className={authInput} value={form.hospital} onChange={(e) => set("hospital", e.target.value)} />
         </div>
         <div className="flex flex-col gap-1.5">
           <FieldLabel htmlFor="specialty">Specialty</FieldLabel>
-          <WithMic
-            label="Speak your specialty"
-            parse={(spoken) => matchOption(spoken, SPECIALTY_OPTIONS)}
-            hint={`Say one of: ${SPECIALTIES.join(", ")}.`}
-            onValue={(v) => set("specialty", v)}
-          >
-            <select id="specialty" className={authInput} value={form.specialty} onChange={(e) => set("specialty", e.target.value)}>
-              {SPECIALTIES.map((s) => (
-                <option key={s}>{s}</option>
-              ))}
-            </select>
-          </WithMic>
+          <select id="specialty" className={`${authInput} appearance-none bg-[url("data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' width='16' height='16' fill='none' stroke='%23736b60' stroke-width='2' stroke-linecap='round' stroke-linejoin='round' viewBox='0 0 24 24'><path d='m6 9 6 6 6-6'/></svg>")] bg-[position:right_0.85rem_center] bg-no-repeat pr-9`} value={form.specialty} onChange={(e) => set("specialty", e.target.value)}>
+            {SPECIALTIES.map((s) => (
+              <option key={s}>{s}</option>
+            ))}
+          </select>
         </div>
       </div>
       <div className="flex flex-col gap-1.5">
         <FieldLabel htmlFor="email">Work email</FieldLabel>
-        <WithMic
-          label="Speak your work email"
-          parse={toEmail}
-          hint='Say it like "priya at hospital dot in".'
-          onValue={(v) => set("email", v)}
-        >
-          <input id="email" type="email" autoComplete="email" placeholder="priya@hospital.in" className={authInput} value={form.email} onChange={(e) => set("email", e.target.value)} />
-        </WithMic>
+          <input id="email" type="email" autoComplete="email" placeholder="Enter your work email" className={authInput} value={form.email} onChange={(e) => set("email", e.target.value)} />
       </div>
       <div className="flex flex-col gap-1.5">
         <FieldLabel htmlFor="password" hint="At least 8 characters">
@@ -112,7 +84,8 @@ function DoctorSignup() {
             id="password"
             type={show ? "text" : "password"}
             autoComplete="new-password"
-            className={`${authInput} pr-11`}
+            placeholder="Create a password"
+            className={`${authInput} pr-10`}
             value={form.password}
             onChange={(e) => set("password", e.target.value)}
           />
@@ -120,12 +93,13 @@ function DoctorSignup() {
             type="button"
             aria-label={show ? "Hide password" : "Show password"}
             onClick={() => setShow((s) => !s)}
-            className="absolute top-1/2 right-2 -translate-y-1/2 rounded-full p-1.5 text-muted-foreground hover:text-foreground"
+            className="absolute top-1/2 right-1.5 -translate-y-1/2 rounded-md p-1.5 text-muted-foreground hover:text-foreground"
           >
             {show ? <EyeOff className="size-4" /> : <Eye className="size-4" />}
           </button>
         </div>
-        <div className="mt-1 grid grid-cols-3 gap-1.5" aria-hidden>
+        <div className="mt-1.5 flex items-center gap-3" aria-hidden>
+          <div className="grid flex-1 grid-cols-3 gap-1.5">
           {[1, 2, 3].map((i) => (
             <span
               key={i}
@@ -135,18 +109,16 @@ function DoctorSignup() {
               )}
             />
           ))}
+          </div>
+          <span className="w-12 text-right text-[12px] font-medium text-muted-foreground">{["", "Weak", "Good", "Strong"][level]}</span>
         </div>
       </div>
-      <label className="flex items-start gap-2.5 text-[14px] text-foreground/80">
+      <label className="flex cursor-pointer items-start gap-2.5 text-[14px] text-muted-foreground">
         <input type="checkbox" checked={agree} onChange={(e) => setAgree(e.target.checked)} className="mt-0.5 size-4 accent-[var(--primary)]" />
         I understand this is a demo and I will not enter real patient data.
       </label>
-      {error && (
-        <p role="alert" className="text-[14px] text-red-700">
-          {error}
-        </p>
-      )}
-      <Button type="submit" size="lg" className="min-h-12 rounded-full text-[15px]" disabled={busy}>
+      {error && <FormError>{error}</FormError>}
+      <Button type="submit" className={`${authPrimary} mt-1`} disabled={busy}>
         {busy && <Loader2 className="animate-spin" aria-hidden />} Create account <ArrowRight aria-hidden />
       </Button>
     </form>
@@ -162,6 +134,8 @@ function PatientSignup() {
 
   if (ready) {
     return (
+      <>
+      <Steps step={2} label="Verify your mobile" />
       <PhoneCode
         submitLabel="Create account"
         onVerified={() => {
@@ -170,10 +144,13 @@ function PatientSignup() {
           navigate("/patient");
         }}
       />
+      </>
     );
   }
 
   return (
+    <>
+    <Steps step={1} label="About you" />
     <form
       onSubmit={(e) => {
         e.preventDefault();
@@ -186,23 +163,13 @@ function PatientSignup() {
     >
       <div className="flex flex-col gap-1.5">
         <FieldLabel htmlFor="pname">Your name</FieldLabel>
-        <WithMic label="Speak your name" onValue={setName}>
-          <input id="pname" autoComplete="name" placeholder="Ramesh" className={authInput} value={name} onChange={(e) => setName(e.target.value)} />
-        </WithMic>
+          <input id="pname" autoComplete="name" placeholder="Enter your name" className={authInput} value={name} onChange={(e) => setName(e.target.value)} />
       </div>
       <div className="flex flex-col gap-1.5">
         <div className="flex items-center justify-between gap-2">
-          <p id="lang-label" className="text-[14px] font-medium">
+          <p id="lang-label" className="text-[13.5px] font-medium">
             Language for your care card
           </p>
-          <FieldMic
-            size="sm"
-            lang={lang}
-            label="Say your language"
-            parse={(spoken) => matchOption(spoken, LANGUAGE_OPTIONS)}
-            hint="Say Kannada, Hindi, Tamil or English."
-            onValue={(v) => setLang(v as Lang)}
-          />
         </div>
         <div role="group" aria-labelledby="lang-label" className="grid grid-cols-2 gap-2">
           {LANG_CODES.map((code) => (
@@ -213,24 +180,44 @@ function PatientSignup() {
               aria-pressed={lang === code}
               onClick={() => setLang(code)}
               className={cn(
-                "flex h-12 items-center justify-center gap-2 rounded-xl border text-[15px] font-medium transition-colors",
-                lang === code ? "border-primary bg-accent text-accent-foreground ring-1 ring-primary" : "border-black/10 bg-white/80 hover:bg-white",
+                "relative flex h-12 items-center justify-center gap-2 rounded-xl border text-[15.5px] font-medium transition-all",
+                lang === code
+                  ? "border-primary bg-accent text-accent-foreground ring-1 ring-primary"
+                  : "border-black/[0.09] bg-white hover:-translate-y-px hover:border-black/20",
               )}
             >
-              {lang === code && <Check className="size-4" aria-hidden />} {LANGUAGES[code].label}
+              {lang === code && (
+                <span className="absolute top-1.5 right-1.5 flex size-4 items-center justify-center rounded-full bg-primary text-primary-foreground">
+                  <Check className="size-3" aria-hidden />
+                </span>
+              )}
+              {LANGUAGES[code].label}
             </button>
           ))}
         </div>
       </div>
-      {error && (
-        <p role="alert" className="text-[14px] text-red-700">
-          {error}
-        </p>
-      )}
-      <Button type="submit" size="lg" className="min-h-12 rounded-full text-[15px]">
+      {error && <FormError>{error}</FormError>}
+      <Button type="submit" className={`${authPrimary} mt-1`}>
         Continue <ArrowRight aria-hidden />
       </Button>
     </form>
+    </>
+  );
+}
+
+/** "Step 1 of 2" with two bars. */
+function Steps({ step, label }: { step: 1 | 2; label: string }) {
+  return (
+    <div className="mb-4">
+      <div className="flex items-baseline justify-between text-[12.5px]">
+        <span className="font-semibold text-foreground/85">{label}</span>
+        <span className="text-muted-foreground">Step {step} of 2</span>
+      </div>
+      <div className="mt-2 grid grid-cols-2 gap-1.5" aria-hidden>
+        <span className="h-1 rounded-full bg-primary" />
+        <span className={cn("h-1 rounded-full transition-colors", step === 2 ? "bg-primary" : "bg-black/10")} />
+      </div>
+    </div>
   );
 }
 
@@ -239,24 +226,31 @@ export function SignupPage() {
   const [params, setParams] = useSearchParams();
   const role: Role = params.get("role") === "patient" ? "patient" : "doctor";
   return (
-    <AuthLayout>
-      <div className="glass-strong rounded-[28px] p-7 sm:p-8">
-        <h1 className="font-display text-[34px] leading-tight font-medium tracking-tight">Create your account</h1>
-        <p className="mt-1 text-[15px] text-muted-foreground">
-          {role === "doctor"
-            ? "Discharge patients by voice and see their reports in English."
-            : "Hear your care instructions in your own language."}
-        </p>
-        <div className="mt-6">
-          <RoleSwitch role={role} onChange={(r) => setParams({ role: r }, { replace: true })} />
-        </div>
-        <div className="mt-6">{role === "doctor" ? <DoctorSignup /> : <PatientSignup />}</div>
-        <p className="mt-6 text-center text-[14.5px] text-muted-foreground">
+    <AuthLayout
+      footer={
+        <>
           Already have an account?{" "}
           <Link to={`/login?role=${role}`} className="font-semibold text-primary underline-offset-4 hover:underline">
             Sign in
           </Link>
+        </>
+      }
+    >
+      <AuthHeading title="Create your account">Who are you signing up as?</AuthHeading>
+      <div className="mt-8">
+        <RoleSwitch
+          role={role}
+          onChange={(r) => setParams({ role: r }, { replace: true })}
+          details={{ doctor: "Discharge by voice", patient: "Hear care in your language" }}
+        />
+      </div>
+      <div key={role} className="animate-rise mt-7">
+        <p className="mb-5 text-[14.5px] leading-relaxed text-muted-foreground">
+          {role === "doctor"
+            ? "Set up your ward in a minute. Your first discharge can go out today."
+            : "Tell us your name and language. Your hospital will send your care card here."}
         </p>
+        {role === "doctor" ? <DoctorSignup /> : <PatientSignup />}
       </div>
     </AuthLayout>
   );
