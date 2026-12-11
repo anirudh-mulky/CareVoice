@@ -93,5 +93,9 @@
   "chat.sent_in": "Sent in {language}",
   "patient.care_closed": "Your care at home has finished. If you are worried, call the hospital.",
   "patient.mark_taken": "I took it",
-  "patient.taken": "Taken"
+  "patient.taken": "Taken",
+  "patient.push_turn_on": "Turn on reminders",
+  "patient.push_on": "Reminders are on for this phone",
+  "patient.push_blocked": "Reminders are blocked. Allow notifications for this site in your phone's settings.",
+  "patient.push_failed": "Could not turn on reminders. Please try again."
 }

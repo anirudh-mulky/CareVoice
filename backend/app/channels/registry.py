@@ -8,19 +8,22 @@ from pydantic import BaseModel
 
 from app.channels.base import Channel, DeliveryResult, DeliveryState, OutboundMessage
 from app.channels.in_app import InAppChannel
+from app.channels.webpush import WebPushChannel
 from app.core.config import Settings
 
 logger = logging.getLogger("carevoice.channels")
 
-AVAILABLE: dict[str, Callable[[Settings], Channel]] = {
+# A factory returns None when the channel's keys are not set: it is then off, never a crash.
+AVAILABLE: dict[str, Callable[[Settings], Channel | None]] = {
     "in_app": lambda _settings: InAppChannel(),
+    "webpush": WebPushChannel.from_settings,
 }
 PLANNED = {"whatsapp", "sms", "ivr"}
 
 
 class ChannelStatus(BaseModel):
     name: str
-    status: str  # "enabled" | "not_built" | "unknown"
+    status: str  # "enabled" | "key_not_set" | "not_built" | "unknown"
 
 
 class ChannelRegistry:
@@ -29,9 +32,13 @@ class ChannelRegistry:
         self._status: list[ChannelStatus] = []
         for name in settings.channel_names:
             factory = AVAILABLE.get(name)
-            if factory is not None:
-                self.channels[name] = factory(settings)
+            channel = factory(settings) if factory is not None else None
+            if channel is not None:
+                self.channels[name] = channel
                 self._status.append(ChannelStatus(name=name, status="enabled"))
+            elif factory is not None:
+                logger.warning("channel %r has no keys set, skipping", name)
+                self._status.append(ChannelStatus(name=name, status="key_not_set"))
             else:
                 state = "not_built" if name in PLANNED else "unknown"
                 logger.warning("channel %r is %s, skipping", name, state)

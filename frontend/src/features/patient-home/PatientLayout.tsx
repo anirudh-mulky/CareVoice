@@ -1,9 +1,11 @@
 import { useQuery } from "@tanstack/react-query";
 import { Phone, RotateCcw, WifiOff } from "lucide-react";
+import { useEffect } from "react";
 import { Outlet, useParams } from "react-router-dom";
 import { ApiError, getSystemStatus } from "@/shared/api/client";
 import { ErrorBoundary } from "@/shared/ErrorBoundary";
 import { useI18n } from "@/shared/i18n";
+import { rememberPatientLink } from "@/shared/pwa";
 import { Button } from "@/shared/ui/button";
 import { PageSkeleton } from "@/shared/ui/skeleton";
 import { VoiceServicesProvider } from "@/shared/VoiceServicesProvider";
@@ -19,6 +21,10 @@ import { type PatientContext, uiLang, usePatientHome } from "./usePatient";
 export function PatientLayout() {
   const { token = "" } = useParams();
   const home = usePatientHome(token);
+  // A reminder notification opens this link when tapped (kept in the service worker only).
+  useEffect(() => {
+    if (home.data) rememberPatientLink(`/p/${token}`);
+  }, [home.data, token]);
   const lang = uiLang(
     home.data?.ui_language ??
       home.data?.language ??

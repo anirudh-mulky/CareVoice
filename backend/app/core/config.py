@@ -82,8 +82,13 @@ class Settings(BaseSettings):
 
     # "all" or a comma-separated list, e.g. "templates,discharges,demo".
     enabled_modules: str = "all"
-    # Delivery channels, comma-separated: in_app now; whatsapp, sms, ivr later.
+    # Delivery channels, comma-separated: in_app, webpush; whatsapp, sms, ivr later.
     enabled_channels: str = "in_app"
+    # Web push (reminders on the patient's phone). Generate a pair once with
+    # `python -m app.gen_vapid`; keys go only in the host's variables. Empty = web push off.
+    vapid_public_key: str = ""
+    vapid_private_key: SecretStr = SecretStr("")
+    vapid_subject: str = "mailto:admin@example.org"
 
     # Consent the doctor reads out at discharge; bump the version when the wording changes.
     consent_version: str = "2026-12-v1"

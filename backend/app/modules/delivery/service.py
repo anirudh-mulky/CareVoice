@@ -297,7 +297,7 @@ def deliver(
                     "state": result.state.value,
                 }
             )
-            if result.state.value != "sent":
+            if result.state.value == "failed":
                 logger.warning(
                     "delivery to %s via %s failed: %s",
                     recipient_type,

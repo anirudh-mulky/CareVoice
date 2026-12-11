@@ -93,5 +93,9 @@
   "chat.sent_in": "{language} में भेजा गया",
   "patient.care_closed": "घर पर आपकी देखभाल पूरी हो गई है। अगर आपको चिंता हो, तो अस्पताल को फ़ोन करें।",
   "patient.mark_taken": "मैंने ले ली",
-  "patient.taken": "ले ली"
+  "patient.taken": "ले ली",
+  "patient.push_turn_on": "याद दिलाना चालू करें",
+  "patient.push_on": "इस फ़ोन पर याद दिलाना चालू है",
+  "patient.push_blocked": "याद दिलाना बंद है। अपने फ़ोन की सेटिंग में इस साइट के लिए सूचनाएँ चालू करें।",
+  "patient.push_failed": "याद दिलाना चालू नहीं हो सका। कृपया फिर से कोशिश करें।"
 }
