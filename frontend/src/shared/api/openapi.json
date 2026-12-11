@@ -6811,7 +6811,7 @@
             "name": "language",
             "required": true,
             "schema": {
-              "pattern": "^(kn|hi|ta)$",
+              "pattern": "^(hi|bn|te|mr|ta|gu|kn|ml|or|pa|ur|as|mai|sat|ks|ne|sd|doi|kok|mni|brx|sa)$",
               "title": "Language",
               "type": "string"
             }
