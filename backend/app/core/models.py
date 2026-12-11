@@ -406,6 +406,26 @@ class PushSubscription(Base):
     created_at: Mapped[datetime] = _created_at()
 
 
+class StaffPushSubscription(Base):
+    """A doctor's phone or browser that turned on alert notifications (web push).
+
+    Used only to say that an alert is waiting; signing out retires it.
+    """
+
+    __tablename__ = "staff_push_subscriptions"
+
+    id: Mapped[uuid.UUID] = _uuid_pk()
+    hospital_id: Mapped[uuid.UUID] = _hospital_fk()
+    user_id: Mapped[uuid.UUID] = mapped_column(
+        ForeignKey("users.id", ondelete="CASCADE"), index=True
+    )
+    endpoint: Mapped[str] = mapped_column(String(1000), unique=True)
+    p256dh: Mapped[str] = mapped_column(String(200))
+    auth: Mapped[str] = mapped_column(String(100))
+    revoked_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
+    created_at: Mapped[datetime] = _created_at()
+
+
 class AppendOnlyError(RuntimeError):
     pass
 

@@ -89,6 +89,30 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/auth/push": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Push Key
+         * @description The web push public key for alert notifications; null when web push is off.
+         */
+        get: operations["push_key_api_v1_auth_push_get"];
+        put?: never;
+        /**
+         * Push Subscribe
+         * @description This doctor's phone or browser gets a push when an alert waits too long.
+         */
+        post: operations["push_subscribe_api_v1_auth_push_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/auth/signup": {
         parameters: {
             query?: never;
@@ -1933,6 +1957,24 @@ export interface components {
             /** Text */
             text: string;
         };
+        /** StaffPushIn */
+        StaffPushIn: {
+            /** Endpoint */
+            endpoint: string;
+            keys: components["schemas"]["StaffPushKeys"];
+        };
+        /** StaffPushKey */
+        StaffPushKey: {
+            /** Public Key */
+            public_key?: string | null;
+        };
+        /** StaffPushKeys */
+        StaffPushKeys: {
+            /** Auth */
+            auth: string;
+            /** P256Dh */
+            p256dh: string;
+        };
         /** SymptomOut */
         SymptomOut: {
             /** Body Part */
@@ -2460,6 +2502,57 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["AuthOptions"];
+                };
+            };
+        };
+    };
+    push_key_api_v1_auth_push_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["StaffPushKey"];
+                };
+            };
+        };
+    };
+    push_subscribe_api_v1_auth_push_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["StaffPushIn"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
                 };
             };
         };

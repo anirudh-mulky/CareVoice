@@ -201,6 +201,8 @@ in the host's variables (Railway), never in the repo.
 | `ENABLED_CHANNELS` | `in_app` | delivery channels; `in_app,webpush` adds reminders on the patient's phone |
 | `VAPID_PUBLIC_KEY`, `VAPID_PRIVATE_KEY` | empty | web push keys, from `python -m app.gen_vapid`; empty turns web push off |
 | `VAPID_SUBJECT` | `mailto:admin@example.org` | contact the push services see; set the hospital's address |
+| `SMS_PROVIDER` | empty | `twilio` sends the ward SMS for alerts nobody opened; empty only logs it |
+| `SMS_ACCOUNT_SID`, `SMS_AUTH_TOKEN`, `SMS_FROM` | empty | the SMS provider's account, key and sender number |
 | `ALERT_ESCALATE_AFTER_MINUTES`, `ALERT_WARD_AFTER_MINUTES` | `30`, `60` | when an unopened alert goes to the other doctors, then the ward |
 | `AUDIO_RETENTION_DAYS` | `90` | voice recordings are deleted this many days after care ends |
 | `CONSENT_VERSION` | `2026-12-v1` | saved with each patient's consent; change it when the wording changes |

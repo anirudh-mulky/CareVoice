@@ -40,6 +40,7 @@ DOCTOR_REPLIED: Final = "doctor.replied"
 REMINDER_DUE: Final = "reminder.due"
 PUSH_SUBSCRIBED: Final = "push.subscribed"  # a phone turned on reminders (web push)
 PUSH_UNSUBSCRIBED: Final = "push.unsubscribed"
+STAFF_NOTIFIED: Final = "staff.notified"  # staff told outside the app that an alert waits
 DOSE_TAKEN: Final = "dose.taken"  # the patient tapped "Taken" on a medicine reminder
 MESSAGE_PLAYED: Final = "message.played"
 DEMO_SEEDED: Final = "demo.seeded"

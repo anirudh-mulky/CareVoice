@@ -74,13 +74,15 @@ self.addEventListener("message", (event) => {
 });
 
 self.addEventListener("push", (event) => {
-  const data = (event.data?.json() ?? {}) as { title?: string; body?: string; tag?: string };
+  const data = (event.data?.json() ?? {}) as { title?: string; body?: string; tag?: string; url?: string };
   event.waitUntil(
     self.registration.showNotification(data.title ?? "CareVoice", {
       body: data.body ?? "",
       tag: data.tag,
       icon: "/icons/icon-192.png",
       badge: "/icons/icon-192.png",
+      // Staff alert pushes carry "/doctor"; patient reminders carry no link (it is kept here).
+      data: { url: data.url === "/doctor" ? "/doctor" : null },
     }),
   );
 });
@@ -89,10 +91,12 @@ self.addEventListener("notificationclick", (event) => {
   event.notification.close();
   event.waitUntil(
     (async () => {
-      const kept = await (await caches.open("carevoice-meta")).match(LINK_KEY);
-      const url = kept ? await kept.text() : "/";
+      const target = (event.notification.data as { url?: string | null } | null)?.url;
+      const kept = target ? null : await (await caches.open("carevoice-meta")).match(LINK_KEY);
+      const url = target ?? (kept ? await kept.text() : "/");
+      const prefix = target ? "/doctor" : "/p/";
       const open = (await self.clients.matchAll({ type: "window", includeUncontrolled: true })) as WindowClient[];
-      const tab = open.find((c) => new URL(c.url).pathname.startsWith("/p/"));
+      const tab = open.find((c) => new URL(c.url).pathname.startsWith(prefix));
       if (tab) {
         await tab.focus();
         return tab.navigate(url);

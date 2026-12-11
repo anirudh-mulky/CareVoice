@@ -1,8 +1,10 @@
 """Staff sign-in: POST /api/v1/auth/{login,signup,demo,logout}, GET /api/v1/auth/{me,options}."""
 
+from datetime import UTC, datetime
+
 from fastapi import APIRouter, Depends, Request, Response
 from pydantic import BaseModel, Field
-from sqlalchemy import func, select
+from sqlalchemy import func, select, update
 from sqlalchemy.orm import Session
 
 from app.core.context import (
@@ -15,7 +17,7 @@ from app.core.context import (
 )
 from app.core.db import get_session
 from app.core.errors import AppError
-from app.core.models import Hospital, Role, User
+from app.core.models import Hospital, Role, StaffPushSubscription, User
 from app.core.ratelimit import limit
 
 EMAIL = r"^[^@\s]+@[^@\s]+\.[^@\s]+$"
@@ -56,6 +58,20 @@ def _me(session: Session, user_id: object, demo: bool = False) -> Me:
         hospital=hospital.name if hospital else "",
         demo=demo,
     )
+
+
+class StaffPushKey(BaseModel):
+    public_key: str | None = None
+
+
+class StaffPushKeys(BaseModel):
+    p256dh: str = Field(min_length=10, max_length=200)
+    auth: str = Field(min_length=8, max_length=100)
+
+
+class StaffPushIn(BaseModel):
+    endpoint: str = Field(pattern=r"^https://", max_length=1000)
+    keys: StaffPushKeys
 
 
 def build_auth_router() -> APIRouter:
@@ -121,8 +137,43 @@ def build_auth_router() -> APIRouter:
         start_session(session, user, request, response)
         return _me(session, user.id, demo=True)
 
+    @router.get("/push", response_model=StaffPushKey)
+    def push_key(request: Request) -> StaffPushKey:
+        """The web push public key for alert notifications; null when web push is off."""
+        s = request.app.state.settings
+        on = bool(s.vapid_public_key and s.vapid_private_key.get_secret_value())
+        return StaffPushKey(public_key=s.vapid_public_key if on else None)
+
+    @router.post("/push", status_code=204)
+    def push_subscribe(
+        body: StaffPushIn, request: Request, session: Session = Depends(get_session)
+    ) -> Response:
+        """This doctor's phone or browser gets a push when an alert waits too long."""
+        staff = staff_from_request(session, request)
+        if staff is None:
+            raise AppError(401, "not_signed_in", "Please sign in again.")
+        row = session.scalar(
+            select(StaffPushSubscription).where(StaffPushSubscription.endpoint == body.endpoint)
+        )
+        if row is None:
+            row = StaffPushSubscription(endpoint=body.endpoint, hospital_id=staff.hospital_id)
+            session.add(row)
+        row.user_id, row.hospital_id = staff.id, staff.hospital_id
+        row.p256dh, row.auth, row.revoked_at = body.keys.p256dh, body.keys.auth, None
+        return Response(status_code=204)
+
     @router.post("/logout", status_code=204)
     def logout(request: Request, session: Session = Depends(get_session)) -> Response:
+        staff = staff_from_request(session, request)
+        if staff is not None:  # a signed-out doctor's devices stop getting alert pushes
+            session.execute(
+                update(StaffPushSubscription)
+                .where(
+                    StaffPushSubscription.user_id == staff.id,
+                    StaffPushSubscription.revoked_at.is_(None),
+                )
+                .values(revoked_at=datetime.now(UTC))
+            )
         response = Response(status_code=204)
         end_session(session, request, response)
         return response

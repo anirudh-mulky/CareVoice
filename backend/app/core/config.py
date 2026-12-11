@@ -89,6 +89,12 @@ class Settings(BaseSettings):
     vapid_public_key: str = ""
     vapid_private_key: SecretStr = SecretStr("")
     vapid_subject: str = "mailto:admin@example.org"
+    # SMS to the ward phone when an alert waits too long. Empty provider = only logged.
+    # "twilio": set SMS_ACCOUNT_SID, SMS_AUTH_TOKEN and SMS_FROM (keys only in the host's vars).
+    sms_provider: str = ""
+    sms_account_sid: str = ""
+    sms_auth_token: SecretStr = SecretStr("")
+    sms_from: str = ""
 
     # Consent the doctor reads out at discharge; bump the version when the wording changes.
     consent_version: str = "2026-12-v1"
