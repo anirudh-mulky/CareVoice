@@ -40,7 +40,12 @@ from app.core.models import (
     TemplateTranslation,
     utcnow,
 )
-from app.core.patient_access import PatientAccess, issue_token, link_path
+from app.core.patient_access import (
+    PatientAccess,
+    issue_token,
+    link_path,
+    revoke_recipient_tokens,
+)
 from app.core.sync import run_sync
 from app.modules.delivery.schemas import (
     CardLabels,
@@ -116,11 +121,23 @@ def build_card(
         )
         for m in template.medicines
     ]
+    # Medicines the doctor dictated join the medicine list (their line, translated, as the
+    # instructions) instead of sitting among "your doctor also said".
+    dictated = list(discharge.extra_medicines or [])
+    as_medicines = {str(m.get("source", "")) for m in dictated}
+    medicines += [
+        CareMedicine(
+            name=str(m["name"]),
+            instructions=translator_lookup.get(str(m.get("source")), str(m.get("source") or "")),
+        )
+        for m in dictated
+    ]
     extras = [
         CareExtra(
             text=translator_lookup.get(e, e), translated=lang == "en" or e in translator_lookup
         )
         for e in discharge.extra_instructions
+        if e not in as_medicines
     ]
     follow_up = content.get("follow_up") or (
         phrase(lang, "follow_up", day=template.follow_up_day) if template.follow_up_day else None
@@ -359,13 +376,20 @@ def chat(session: Session, providers: ProviderRegistry, access: PatientAccess) -
     """The chat. A fixed app message sent in another language (the patient switched since) is
     shown in the viewer's language from its verified wording; anything else stays as sent."""
     viewer = _viewer_language(session, access)
-    rows = session.scalars(
-        select(Message)
-        .where(Message.discharge_id == access.discharge_id)
-        .order_by(Message.created_at, Message.id)
+    rows = list(
+        session.scalars(
+            select(Message)
+            .where(Message.discharge_id == access.discharge_id)
+            .order_by(Message.created_at, Message.id)
+        )
     )
+    # The care card appears once: a re-send (new language, new link) replaces the earlier copy.
+    cards = [m for m in rows if m.kind is MessageKind.instructions]
+    latest_card = cards[-1].id if cards else None
     out = []
     for m in rows:
+        if m.kind is MessageKind.instructions and m.id != latest_card:
+            continue
         text, language = m.text_native or m.text_en or "", m.language
         if m.direction is MessageDirection.to_patient and m.text_en and language != viewer:
             written = providers.demo_translator.lookup(m.text_en, "en", viewer)
@@ -420,6 +444,12 @@ def issue_links(
         raise not_found("Discharge")
     if discharge.status is DischargeStatus.draft:
         raise AppError(409, "not_sent", "Approve the discharge before sharing links.")
+    if discharge.status is DischargeStatus.closed:
+        raise AppError(409, "episode_closed", "This care episode is closed. Links are turned off.")
+    # A new link replaces the old one for the same person: forwarded old links stop working.
+    revoke_recipient_tokens(session, discharge.id, patient.id)
+    for c in carers:
+        revoke_recipient_tokens(session, discharge.id, c.id)
     links = [
         PatientLink(
             recipient_type=ActorType.patient,
@@ -453,7 +483,10 @@ def demo_links(session: Session, hospital_id: uuid.UUID) -> list[DemoPatientLink
             (Template.id == Discharge.template_id)
             & (Template.version == Discharge.template_version),
         )
-        .where(Discharge.hospital_id == hospital_id, Discharge.status != DischargeStatus.draft)
+        .where(
+            Discharge.hospital_id == hospital_id,
+            Discharge.status.not_in([DischargeStatus.draft, DischargeStatus.closed]),
+        )
         .order_by(Discharge.created_at.desc())
     ).all()
     seen: set[uuid.UUID] = set()

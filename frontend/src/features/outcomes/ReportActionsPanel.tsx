@@ -5,10 +5,11 @@ import { ApiError, type ReplyPreview, type ReportActions } from "@/shared/api/cl
 import { useDebouncedCallback } from "@/shared/hooks/useDebouncedCallback";
 import { LANGUAGES, isLang } from "@/shared/languages";
 import { Badge } from "@/shared/ui/badge";
+import { cn } from "@/shared/lib/utils";
 import { Button } from "@/shared/ui/button";
 import { Card, CardContent, CardHeader, CardTitle } from "@/shared/ui/card";
 import { WithMic } from "@/shared/FieldMic";
-import { alertHandled, approveRemedy, closeEpisode, getActions, previewReply, sendReply } from "./api";
+import { type AlertAction, alertHandled, approveRemedy, closeEpisode, getActions, previewReply, sendReply } from "./api";
 
 const KIND_LABEL: Record<string, string> = {
   safety: "Automatic safety message",
@@ -197,6 +198,70 @@ function ReplyBox({ data, onDone }: { data: ReportActions; onDone: () => void })
 }
 
 /** What the doctor can do with a confirmed report: handle the alert, send a remedy, reply, close. */
+const ALERT_ACTIONS: { value: AlertAction; label: string }[] = [
+  { value: "called_patient", label: "Called the patient" },
+  { value: "called_carer", label: "Called the carer" },
+  { value: "asked_to_come_in", label: "Asked them to come in" },
+  { value: "sent_to_emergency", label: "Sent to emergency" },
+  { value: "no_action_needed", label: "No action needed" },
+];
+
+/** Marking an alert handled records what the doctor did, for the hospital's audit trail. */
+function HandleAlert({ onHandle }: { onHandle: (action: AlertAction, note: string) => Promise<void> }) {
+  const [action, setAction] = useState<AlertAction | null>(null);
+  const [note, setNote] = useState("");
+  const [busy, setBusy] = useState(false);
+  return (
+    <div className="flex flex-col gap-4 rounded-[22px] bg-red-50 p-5 ring-1 ring-red-200">
+      <p className="text-[15.5px] text-red-950">
+        The patient was told to come to the hospital today. When you have dealt with it, say what you did and mark the
+        alert handled.
+      </p>
+      <fieldset>
+        <legend className="mb-2 text-[13.5px] font-semibold text-red-950">What did you do?</legend>
+        <div className="flex flex-wrap gap-2">
+          {ALERT_ACTIONS.map((a) => (
+            <button
+              key={a.value}
+              type="button"
+              aria-pressed={action === a.value}
+              onClick={() => setAction(a.value)}
+              className={cn(
+                "min-h-10 rounded-full px-4 text-[14px] font-medium ring-1 transition-colors",
+                action === a.value ? "bg-red-700 text-white ring-red-700" : "bg-white text-red-950 ring-red-200 hover:bg-red-100",
+              )}
+            >
+              {a.label}
+            </button>
+          ))}
+        </div>
+      </fieldset>
+      <label className="flex flex-col gap-1.5 text-[13.5px] font-semibold text-red-950">
+        Note (optional)
+        <input
+          value={note}
+          maxLength={500}
+          onChange={(e) => setNote(e.target.value)}
+          placeholder="For example: coming in at 4 pm with his daughter"
+          className="h-11 rounded-xl bg-white px-3.5 text-[15px] font-normal text-foreground ring-1 ring-red-200 outline-none focus:ring-2 focus:ring-red-400"
+        />
+      </label>
+      <Button
+        variant="destructive"
+        className="self-start rounded-full px-5"
+        disabled={!action || busy}
+        onClick={() => {
+          if (!action) return;
+          setBusy(true);
+          void onHandle(action, note).finally(() => setBusy(false));
+        }}
+      >
+        <ShieldCheck aria-hidden /> Mark alert handled
+      </Button>
+    </div>
+  );
+}
+
 export function ReportActionsPanel({ reportId }: { reportId: string }) {
   const queryClient = useQueryClient();
   const actions = useQuery({ queryKey: ["report-actions", reportId], queryFn: () => getActions(reportId) });
@@ -225,18 +290,7 @@ export function ReportActionsPanel({ reportId }: { reportId: string }) {
   return (
     <div className="flex flex-col gap-5">
       {data.can_handle_alert && (
-        <div className="flex flex-wrap items-center justify-between gap-3 rounded-[22px] bg-red-50 p-5 ring-1 ring-red-200">
-          <p className="min-w-0 flex-1 basis-64 text-[15.5px] text-red-950">
-            The patient was told to come to the hospital today. When you have spoken to them, mark the alert handled.
-          </p>
-          <Button
-            variant="destructive"
-            className="rounded-full px-5"
-            onClick={() => void run(() => alertHandled(data.discharge_id))}
-          >
-            <ShieldCheck aria-hidden /> Mark alert handled
-          </Button>
-        </div>
+        <HandleAlert onHandle={(action, note) => run(() => alertHandled(data.discharge_id, action, note))} />
       )}
 
       {data.can_send_remedy && <RemedyPicker data={data} onDone={refresh} />}

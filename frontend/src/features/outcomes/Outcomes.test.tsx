@@ -182,8 +182,14 @@ test("free text the demo cannot translate warns that it goes in English", async 
 test("an alert offers no remedy, and can be marked handled", async () => {
   const calls = doctor("alert");
   open("/doctor/reports/r-1");
-  await userEvent.click(await screen.findByRole("button", { name: /Mark alert handled/ }));
+  const handle = await screen.findByRole("button", { name: /Mark alert handled/ });
+  expect(handle).toBeDisabled(); // the doctor must say what they did first
+  await userEvent.click(screen.getByRole("button", { name: "Called the patient" }));
+  await userEvent.type(screen.getByLabelText(/Note/), "Coming in at 4 pm");
+  await userEvent.click(handle);
   await waitFor(() => expect(calls.some((c) => c.path.endsWith("/alert/handled"))).toBe(true));
+  const sent = calls.find((c) => c.path.endsWith("/alert/handled"));
+  expect(sent?.body).toEqual({ action: "called_patient", note: "Coming in at 4 pm" });
   await waitFor(() => expect(screen.queryByRole("button", { name: /Mark alert handled/ })).not.toBeInTheDocument());
   expect(screen.queryByRole("button", { name: /Approve and send remedy/ })).not.toBeInTheDocument();
   expect(screen.getByText(/Remedies are not offered for alerts/)).toBeInTheDocument();

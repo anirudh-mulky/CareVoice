@@ -19,8 +19,9 @@ from app.channels.recipients import send_to_family
 from app.channels.registry import ChannelRegistry
 from app.core.config import Settings
 from app.core.db import Database
-from app.core.errors import not_found
+from app.core.errors import AppError, not_found
 from app.core.events import (
+    DOSE_TAKEN,
     MESSAGE_SENT,
     REMINDER_DUE,
     REMINDERS_SCHEDULED,
@@ -40,15 +41,19 @@ from app.core.models import (
     TemplateTranslation,
 )
 from app.core.patient_access import PatientAccess
+from app.modules.reminders import dosing
 from app.modules.reminders.schemas import (
+    Adherence,
     ReminderState,
     ScheduledReminder,
+    TakenResult,
     TodayReminder,
     TodayReminders,
 )
 
 logger = logging.getLogger("carevoice.reminders")
 KIND = "reminder"
+DOSE = "dose"
 MAX_ATTEMPTS = 3
 OPEN = (
     DischargeStatus.sent,
@@ -108,12 +113,20 @@ class Episode:
             )
         return (str(native) if native and self.lang != "en" else english), english
 
+    @property
+    def medicines(self) -> list[dict[str, Any]]:
+        """The template's medicines plus any the doctor added at discharge."""
+        return list(self.template.medicines) + list(self.discharge.extra_medicines or [])
 
-def _jobs(session: Session, discharge_id: uuid.UUID) -> list[ScheduledJob]:
+    def dose_text(self, medicines: list[dict[str, str]]) -> tuple[str, str]:
+        return dosing.reminder_text(self.lang, medicines), dosing.reminder_text("en", medicines)
+
+
+def _jobs(session: Session, discharge_id: uuid.UUID, kind: str = KIND) -> list[ScheduledJob]:
     return list(
         session.scalars(
             select(ScheduledJob)
-            .where(ScheduledJob.discharge_id == discharge_id, ScheduledJob.kind == KIND)
+            .where(ScheduledJob.discharge_id == discharge_id, ScheduledJob.kind == kind)
             .order_by(ScheduledJob.due_at)
         )
     )
@@ -129,13 +142,17 @@ def schedule(
     discharge_id: uuid.UUID,
     now: datetime | None = None,
 ) -> int:
-    """Create a job for each of the template's reminders that is still ahead. Idempotent."""
+    """Create a job for each of the template's reminders, and each medicine dose, that is still
+    ahead. Idempotent."""
     episode = Episode(session, discharge_id)
     discharge = episode.discharge
-    if discharge.status not in OPEN or _jobs(session, discharge.id):
+    if discharge.status not in OPEN:
         return 0
     now = now or datetime.now(UTC)
     tz = hospital_tz(settings)
+    doses = 0 if _jobs(session, discharge.id, DOSE) else _schedule_doses(session, episode, now, tz)
+    if _jobs(session, discharge.id):
+        return doses
     created, passed = 0, 0
     for index, reminder in enumerate(episode.template.reminders):
         due = due_at(discharge.discharged_on, int(reminder["day"]), str(reminder["time"]), tz)
@@ -159,23 +176,51 @@ def schedule(
             type=REMINDERS_SCHEDULED,
             hospital_id=discharge.hospital_id,
             discharge_id=discharge.id,
-            payload={"scheduled": created, "already_passed": passed},
+            payload={"scheduled": created, "already_passed": passed, "doses": doses},
         ),
     )
+    return created + doses
+
+
+def _schedule_doses(session: Session, episode: Episode, now: datetime, tz: timezone) -> int:
+    discharge = episode.discharge
+    slots, _unread = dosing.plan(episode.medicines)
+    created = 0
+    for (day, at), medicines in slots.items():
+        due = due_at(discharge.discharged_on, day, at, tz)
+        if due <= now:
+            continue
+        session.add(
+            ScheduledJob(
+                hospital_id=discharge.hospital_id,
+                discharge_id=discharge.id,
+                kind=DOSE,
+                payload={"day": day, "time": at, "medicines": medicines},
+                due_at=due,
+            )
+        )
+        created += 1
+    session.flush()
     return created
 
 
 def schedule_missing(session: Session, bus: EventBus, settings: Settings) -> int:
-    """Schedule reminders for open episodes that have none (e.g. freshly seeded demo data)."""
-    with_jobs = select(ScheduledJob.discharge_id).where(ScheduledJob.kind == KIND)
+    """Schedule reminders and doses for open episodes missing them (freshly seeded demo data,
+    or episodes approved before dose reminders existed)."""
+    with_both = (
+        select(ScheduledJob.discharge_id)
+        .where(ScheduledJob.kind == KIND)
+        .intersect(select(ScheduledJob.discharge_id).where(ScheduledJob.kind == DOSE))
+    )
     ids = session.scalars(
-        select(Discharge.id).where(Discharge.status.in_(OPEN), Discharge.id.not_in(with_jobs))
+        select(Discharge.id).where(Discharge.status.in_(OPEN), Discharge.id.not_in(with_both))
     ).all()
     return sum(schedule(session, bus, settings, i) for i in ids)
 
 
 def cancel(session: Session, discharge_id: uuid.UUID) -> int:
-    jobs = [j for j in _jobs(session, discharge_id) if j.status is JobStatus.pending]
+    every = _jobs(session, discharge_id) + _jobs(session, discharge_id, DOSE)
+    jobs = [j for j in every if j.status is JobStatus.pending]
     for job in jobs:
         job.status = JobStatus.cancelled
     session.flush()
@@ -193,8 +238,10 @@ async def _send(
     if discharge.status not in OPEN:
         job.status = JobStatus.cancelled
         return
-    index = int(job.payload.get("index", 0))
-    native, english = episode.text(index)
+    if job.kind == DOSE:
+        native, english = episode.dose_text(list(job.payload.get("medicines", [])))
+    else:
+        native, english = episode.text(int(job.payload.get("index", 0)))
     message = Message(
         hospital_id=discharge.hospital_id,
         discharge_id=discharge.id,
@@ -233,6 +280,7 @@ async def _send(
             discharge_id=discharge.id,
             payload={
                 "job_id": str(job.id),
+                "kind": job.kind,
                 "day": job.payload.get("day"),
                 "time": job.payload.get("time"),
                 "message_id": str(message.id),
@@ -250,7 +298,7 @@ async def fire_due(
 ) -> int:
     """Send every pending reminder due by `until`. Returns how many were sent."""
     query = select(ScheduledJob).where(
-        ScheduledJob.kind == KIND,
+        ScheduledJob.kind.in_((KIND, DOSE)),
         ScheduledJob.status == JobStatus.pending,
         ScheduledJob.due_at <= until,
     )
@@ -280,7 +328,7 @@ async def advance_day(
 ) -> int:
     """Demo "Simulate next day": bring this episode's reminders a day closer, then send
     everything due by the end of today (the new recovery day), whatever the clock says."""
-    for job in _jobs(session, discharge_id):
+    for job in _jobs(session, discharge_id) + _jobs(session, discharge_id, DOSE):
         if job.status is JobStatus.pending:
             job.due_at = _aware(job.due_at) - timedelta(days=1)
     session.flush()
@@ -291,7 +339,13 @@ async def advance_day(
 async def tick_forever(
     db: Database, bus: EventBus, channels: ChannelRegistry, settings: Settings
 ) -> None:
-    """Background loop: send due reminders every `reminder_tick_seconds`."""
+    """Background loop: send due reminders every `reminder_tick_seconds`. On start, schedule
+    anything open episodes are missing (doses for episodes approved before they existed)."""
+    try:
+        with db.session() as session:
+            schedule_missing(session, bus, settings)
+    except Exception:  # noqa: BLE001 - sending still matters more
+        logger.exception("reminder back-fill failed")
     while True:
         await asyncio.sleep(settings.reminder_tick_seconds)
         try:
@@ -336,7 +390,73 @@ def today(session: Session, access: PatientAccess) -> TodayReminders:
                 played=bool(message and message.played_at),
             )
         )
+    for job in _jobs(session, episode.discharge.id, DOSE):
+        if int(job.payload.get("day", 0)) != day or job.status is JobStatus.cancelled:
+            continue
+        native, _ = episode.dose_text(list(job.payload.get("medicines", [])))
+        message_id = job.payload.get("message_id")
+        message = session.get(Message, uuid.UUID(message_id)) if message_id else None
+        out.append(
+            TodayReminder(
+                kind=DOSE,
+                job_id=job.id,
+                taken=bool(job.payload.get("taken_at")),
+                day=day,
+                time=str(job.payload.get("time", "")),
+                text=native,
+                state=ReminderState.sent
+                if job.status is JobStatus.done
+                else ReminderState.upcoming,
+                message_id=message.id if message else None,
+                played=bool(message and message.played_at),
+            )
+        )
+    out.sort(key=lambda r: r.time)
     return TodayReminders(recovery_day=day, language=episode.lang, reminders=out)
+
+
+def mark_taken(
+    session: Session, bus: EventBus, settings: Settings, access: PatientAccess, job_id: uuid.UUID
+) -> TakenResult:
+    """The patient (or carer) tapped "Taken" on today's dose. Repeating it changes nothing."""
+    job = session.get(ScheduledJob, job_id)
+    if job is None or job.discharge_id != access.discharge_id or job.kind != DOSE:
+        raise not_found("Reminder")
+    episode = Episode(session, access.discharge_id)
+    if int(job.payload.get("day", 0)) > recovery_day(episode.discharge):
+        raise AppError(409, "not_due", "This dose is not due yet.")
+    if not job.payload.get("taken_at"):
+        job.payload = {**job.payload, "taken_at": datetime.now(UTC).isoformat()}
+        session.flush()
+        bus.publish(
+            session,
+            DomainEvent(
+                type=DOSE_TAKEN,
+                hospital_id=episode.discharge.hospital_id,
+                discharge_id=episode.discharge.id,
+                actor_type=access.recipient_type,
+                actor_id=access.recipient_id,
+                payload={
+                    "job_id": str(job.id),
+                    "day": job.payload.get("day"),
+                    "time": job.payload.get("time"),
+                },
+            ),
+        )
+    return TakenResult(job_id=job.id, taken=True)
+
+
+def adherence(session: Session, hospital_id: uuid.UUID, discharge_id: uuid.UUID) -> Adherence:
+    episode = Episode(session, discharge_id)
+    if episode.discharge.hospital_id != hospital_id:
+        raise not_found("Discharge")
+    doses = [j for j in _jobs(session, discharge_id, DOSE) if j.status is JobStatus.done]
+    _, unread = dosing.plan(episode.medicines)
+    return Adherence(
+        doses_sent=len(doses),
+        doses_taken=sum(1 for j in doses if j.payload.get("taken_at")),
+        unscheduled=unread,
+    )
 
 
 def scheduled(
@@ -347,14 +467,23 @@ def scheduled(
     if episode.discharge.hospital_id != hospital_id:
         raise not_found("Discharge")
     out = []
-    for job in _jobs(session, discharge_id):
+    every = sorted(
+        _jobs(session, discharge_id) + _jobs(session, discharge_id, DOSE),
+        key=lambda j: _aware(j.due_at),
+    )
+    for job in every:
         payload: dict[str, Any] = job.payload
-        index = int(payload.get("index", 0))
-        _, english = episode.text(index)
+        if job.kind == DOSE:
+            _, english = episode.dose_text(list(payload.get("medicines", [])))
+        else:
+            _, english = episode.text(int(payload.get("index", 0)))
         message_id = payload.get("message_id")
+        taken = payload.get("taken_at")
         out.append(
             ScheduledReminder(
                 id=job.id,
+                kind=job.kind,
+                taken_at=datetime.fromisoformat(taken) if taken else None,
                 day=int(payload.get("day", 0)),
                 time=str(payload.get("time", "")),
                 text_en=english,

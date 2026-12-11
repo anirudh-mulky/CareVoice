@@ -20,6 +20,9 @@ class ReminderState(StrEnum):
 
 
 class TodayReminder(Schema):
+    kind: str = "reminder"  # "reminder" (the template's) | "dose" (a medicine dose)
+    job_id: uuid.UUID | None = None
+    taken: bool = False  # doses only: the patient tapped "Taken"
     day: int
     time: str
     text: str  # in the patient's language (English if no verified translation)
@@ -36,9 +39,24 @@ class TodayReminders(Schema):
 
 class ScheduledReminder(Schema):
     id: uuid.UUID
+    kind: str = "reminder"  # "reminder" | "dose"
+    taken_at: datetime | None = None
     day: int
     time: str
     text_en: str
     due_at: datetime
     status: JobStatus
     message_id: uuid.UUID | None
+
+
+class Adherence(Schema):
+    """Doses sent so far and how many the patient marked taken."""
+
+    doses_sent: int
+    doses_taken: int
+    unscheduled: list[str]  # medicines whose frequency could not be read: check them
+
+
+class TakenResult(Schema):
+    job_id: uuid.UUID
+    taken: bool

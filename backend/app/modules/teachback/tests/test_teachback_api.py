@@ -9,6 +9,7 @@ from app.core import models as m
 from app.core.db import Database
 from app.core.events import TEACHBACK_SCORED
 from app.modules.demo.service import seed_id
+from tests.support import CONSENT
 
 RAMESH = (
     "Ramesh, 68, cataract right eye, standard template, "
@@ -28,7 +29,13 @@ def db_of(client: TestClient) -> Database:
 def approve(client: TestClient, transcript: str = RAMESH) -> str:
     card = client.post("/api/v1/discharges/extract", json={"transcript": transcript}).json()["card"]
     draft = client.post("/api/v1/discharges", json=card).json()
-    assert client.post(f"/api/v1/discharges/{draft['id']}/approve").status_code == 200
+    assert (
+        client.post(
+            f"/api/v1/discharges/{draft['id']}/approve",
+            json=CONSENT,
+        ).status_code
+        == 200
+    )
     discharge_id: str = draft["id"]
     return discharge_id
 

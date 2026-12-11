@@ -1,7 +1,6 @@
 import { api, type DischargeCard, unwrap } from "@/shared/api/client";
 
-export const extractDischarge = (transcript: string) =>
-  unwrap(api.POST("/api/v1/discharges/extract", { body: { transcript } }));
+export const extractDischarge = (transcript: string) => unwrap(api.POST("/api/v1/discharges/extract", { body: { transcript } }));
 
 export const dischargeTemplates = () => unwrap(api.GET("/api/v1/discharges/templates"));
 
@@ -10,10 +9,14 @@ export const createDraft = (card: DischargeCard) => unwrap(api.POST("/api/v1/dis
 export const updateDraft = (id: string, card: DischargeCard) =>
   unwrap(api.PATCH("/api/v1/discharges/{discharge_id}", { params: { path: { discharge_id: id } }, body: card }));
 
-export const approveDischarge = (id: string, idempotencyKey: string) =>
+export type Consent = { consent_by: "patient" | "carer"; consent_method: "spoken" | "ticked" };
+
+/** Consent is sent the first time; a patient who already agreed needs none. */
+export const approveDischarge = (id: string, idempotencyKey: string, consent: Consent | null) =>
   unwrap(
     api.POST("/api/v1/discharges/{discharge_id}/approve", {
       params: { path: { discharge_id: id }, header: { "Idempotency-Key": idempotencyKey } },
+      body: consent ?? {},
     }),
   );
 

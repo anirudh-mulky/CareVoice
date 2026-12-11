@@ -1,6 +1,5 @@
 import { Outlet, type RouteObject } from "react-router-dom";
 import { authRoutes } from "@/features/auth/routes";
-import { ResetDemoButton } from "@/features/demo/ResetDemoButton";
 import { walkthroughRoutes } from "@/features/how-it-works/routes";
 import { WalkthroughLink } from "@/features/how-it-works/WalkthroughLink";
 import { devVoiceRoutes } from "@/features/dev-voice/routes";
@@ -21,22 +20,13 @@ export const routes: RouteObject[] = [
   ...doctorRoutes,
   ...authRoutes,
   // The main screen is a full-width product page with its own header.
-  ...rolePickerRoutes(
-    <>
-      <WalkthroughLink />
-      <ResetDemoButton />
-    </>,
-  ).map((route) => ({ ...route, errorElement: <RouteError /> })),
+  // Reset demo lives in the doctor app only (it needs a signed-in doctor).
+  ...rolePickerRoutes(<WalkthroughLink />).map((route) => ({ ...route, errorElement: <RouteError /> })),
   {
     path: "/",
     element: (
       <Layout
-        actions={
-          <>
-            <WalkthroughLink />
-            <ResetDemoButton />
-          </>
-        }
+        actions={<WalkthroughLink />}
       >
         <Outlet />
       </Layout>

@@ -1,8 +1,8 @@
-import { useQuery } from "@tanstack/react-query";
+import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { Bell, Building2, ClipboardList, FlaskConical, LayoutDashboard, LogOut, Mic } from "lucide-react";
-import { useState } from "react";
-import { Link, NavLink, Outlet, useLocation, useNavigate } from "react-router-dom";
-import { getSession, signOut } from "@/features/auth/session";
+import { Link, Navigate, NavLink, Outlet, useLocation, useNavigate } from "react-router-dom";
+import { staffLogout, useMe } from "@/shared/auth";
+import { RouteLoading } from "@/shared/RouteLoading";
 import { ResetDemoButton } from "@/features/demo/ResetDemoButton";
 import { SimulateDayButton } from "@/features/demo/SimulateDayButton";
 import { WalkthroughLink } from "@/features/how-it-works/WalkthroughLink";
@@ -44,19 +44,21 @@ function SidebarLogo() {
 
 /**
  * Staff app shell: a deep-green sidebar on desktop (a top bar on small screens) with the main
- * sections, a clearly separate box of demo controls, and who is signed in. Round 2 has no login:
- * it runs as the demo doctor.
+ * sections, a clearly separate box of demo controls, and who is signed in. Only a signed-in
+ * staff member gets in; anyone else goes to the sign-in page and comes back afterwards.
  */
 export function DoctorLayout() {
-  const navigate = useNavigate();
+  const me = useMe();
   const { pathname } = useLocation();
-  // Mock sign-in (if any) names the doctor; otherwise the seeded demo doctor.
-  const [session] = useState(() => {
-    const s = getSession();
-    return s?.role === "doctor" && s.name ? s : null;
-  });
-  const name = session?.name ?? "Dr. Priya";
-  const detail = session?.detail ?? "CareVoice Demo Hospital";
+  if (me.isPending) return <RouteLoading />;
+  if (!me.data) return <Navigate to={`/login?role=doctor&next=${encodeURIComponent(pathname)}`} replace />;
+  return <DoctorShell name={me.data.name} detail={me.data.hospital || "CareVoice"} />;
+}
+
+function DoctorShell({ name, detail }: { name: string; detail: string }) {
+  const navigate = useNavigate();
+  const queryClient = useQueryClient();
+  const { pathname } = useLocation();
   const initial =
     name
       .replace(/^Dr\.?\s*/i, "")
@@ -179,8 +181,12 @@ export function DoctorLayout() {
             aria-label="Sign out"
             title="Sign out"
             onClick={() => {
-              signOut();
-              navigate("/login");
+              void staffLogout()
+                .catch(() => undefined)
+                .finally(() => {
+                  queryClient.clear();
+                  navigate("/login?role=doctor");
+                });
             }}
             className="rounded-full p-2 text-white/55 transition-colors hover:bg-white/10 hover:text-white"
           >

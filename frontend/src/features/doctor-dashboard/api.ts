@@ -8,3 +8,7 @@ export const listDischarges = (status: DischargeFilter = "all", q = "") =>
       params: { query: { ...(status !== "all" ? { status } : {}), ...(q.trim() ? { q: q.trim() } : {}) } },
     }),
   );
+
+/** Close a care episode: reminders stop and the patient's links stop working. */
+export const closeEpisode = (dischargeId: string) =>
+  unwrap(api.POST("/api/v1/discharges/{discharge_id}/close", { params: { path: { discharge_id: dischargeId } } }));

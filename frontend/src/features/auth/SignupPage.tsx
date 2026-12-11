@@ -1,8 +1,11 @@
+import { useQueryClient } from "@tanstack/react-query";
 import { ArrowRight, Check, Eye, EyeOff, Loader2 } from "lucide-react";
 import { type FormEvent, useState } from "react";
 import { Link, useNavigate, useSearchParams } from "react-router-dom";
 import { LANG_CODES, LANGUAGES, type Lang } from "@/shared/languages";
 import { cn } from "@/shared/lib/utils";
+import { ApiError } from "@/shared/api/client";
+import { ME_KEY, staffSignup } from "@/shared/auth";
 import { toast } from "@/shared/toast";
 import { Button } from "@/shared/ui/button";
 import { AuthHeading, AuthLayout, FieldLabel, FormError, RoleSwitch } from "./AuthLayout";
@@ -26,6 +29,7 @@ function withTitle(name: string): string {
 
 function DoctorSignup() {
   const navigate = useNavigate();
+  const queryClient = useQueryClient();
   const [form, setForm] = useState({ name: "", hospital: "", specialty: SPECIALTIES[0]!, email: "", password: "" });
   const [agree, setAgree] = useState(false);
   const [show, setShow] = useState(false);
@@ -44,11 +48,16 @@ function DoctorSignup() {
     setError(null);
     setBusy(true);
     const name = withTitle(form.name);
-    setTimeout(() => {
-      signIn("doctor", name, `${form.specialty} · ${form.hospital.trim()}`);
-      toast(`Account created. Welcome, ${name}.`, "success", { nextScreen: true });
-      navigate("/doctor");
-    }, 500);
+    staffSignup(name, form.email.trim(), form.password)
+      .then((me) => {
+        queryClient.setQueryData(ME_KEY, me);
+        toast(`Account created. Welcome, ${me.name}.`, "success", { nextScreen: true });
+        navigate("/doctor");
+      })
+      .catch((err: unknown) => {
+        setError(err instanceof ApiError ? err.message : "Could not create the account. Check your connection.");
+        setBusy(false);
+      });
   };
 
   return (

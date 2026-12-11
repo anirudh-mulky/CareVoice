@@ -19,8 +19,15 @@ export const sendReply = (reportId: string, text: string, key: string) =>
     }),
   );
 
-export const alertHandled = (dischargeId: string) =>
-  unwrap(api.POST("/api/v1/discharges/{discharge_id}/alert/handled", dischargePath(dischargeId)));
+export type AlertAction = "called_patient" | "called_carer" | "asked_to_come_in" | "sent_to_emergency" | "no_action_needed";
+
+export const alertHandled = (dischargeId: string, action: AlertAction, note: string) =>
+  unwrap(
+    api.POST("/api/v1/discharges/{discharge_id}/alert/handled", {
+      ...dischargePath(dischargeId),
+      body: { action, note: note.trim() || null },
+    }),
+  );
 
 export const closeEpisode = (dischargeId: string) =>
   unwrap(api.POST("/api/v1/discharges/{discharge_id}/close", dischargePath(dischargeId)));

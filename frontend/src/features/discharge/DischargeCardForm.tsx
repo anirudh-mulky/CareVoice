@@ -1,6 +1,6 @@
-import { Plus, X } from "lucide-react";
+import { Check, Plus, X } from "lucide-react";
 import type { ReactNode } from "react";
-import type { DischargeCard, TemplateOption } from "@/shared/api/client";
+import type { DischargeCard, DischargeOut, TemplateOption } from "@/shared/api/client";
 import { LANGUAGE_NAMES, matchOption, toDigits, toNumber } from "@/shared/dictation";
 import { WithMic } from "@/shared/FieldMic";
 import { LANG_CODES, LANGUAGES } from "@/shared/languages";
@@ -8,9 +8,12 @@ import { cn } from "@/shared/lib/utils";
 import { Button } from "@/shared/ui/button";
 import { unclearReason } from "./unclear";
 
+export type Hints = DischargeOut["hints"];
+
 type Props = {
   card: DischargeCard;
   unclear: string[];
+  hints?: Hints;
   templates: TemplateOption[];
   onChange: (card: DischargeCard) => void;
 };
@@ -38,6 +41,7 @@ function Field({
   label,
   field,
   unclear,
+  hint,
   children,
   className,
 }: {
@@ -45,6 +49,7 @@ function Field({
   label: string;
   field: string;
   unclear: string[];
+  hint?: string;
   children: ReactNode;
   className?: string;
 }) {
@@ -60,7 +65,7 @@ function Field({
       {children}
       {flagged && (
         <p id={`${id}-why`} className="text-sm font-medium text-amber-900">
-          {unclearReason(field)}
+          {hint ?? unclearReason(field)}
         </p>
       )}
     </div>
@@ -68,7 +73,7 @@ function Field({
 }
 
 /** The editable discharge card. Every change goes to the server, which decides what is unclear. */
-export function DischargeCardForm({ card, unclear, templates, onChange }: Props) {
+export function DischargeCardForm({ card, unclear, hints = {}, templates, onChange }: Props) {
   const set = <K extends keyof DischargeCard>(key: K, value: DischargeCard[K]) => onChange({ ...card, [key]: value });
   const extras = card.extra_instructions ?? [];
   const setExtra = (i: number, value: string) =>
@@ -214,11 +219,38 @@ export function DischargeCardForm({ card, unclear, templates, onChange }: Props)
         </WithMic>
       </Field>
 
+      <Field id="patient_phone" label="Patient's phone (optional)" field="patient_phone" unclear={unclear} className="sm:col-span-3">
+        <WithMic
+          label="Speak the patient's phone number"
+          parse={spokenPhone}
+          hint="Say the 10 digits of the mobile number."
+          onValue={(v) => set("patient_phone", v)}
+        >
+          <input
+            id="patient_phone"
+            type="tel"
+            inputMode="tel"
+            className={input}
+            value={card.patient_phone ?? ""}
+            placeholder="+91 98450 67890"
+            onChange={(e) => set("patient_phone", e.target.value || null)}
+            aria-invalid={unclear.includes("patient_phone")}
+          />
+        </WithMic>
+      </Field>
+
       <div className="mt-2 flex flex-col gap-2 border-t border-black/[0.06] pt-4 sm:col-span-6">
         <p className="px-2 text-[15px] font-semibold">Extra instructions for this patient</p>
         {extras.length === 0 && <p className="px-2 text-sm text-muted-foreground">None: the template covers it.</p>}
         {extras.map((extra, i) => (
-          <Field key={i} id={`extra-${i}`} label={`Instruction ${i + 1}`} field={`extra_instructions[${i}]`} unclear={unclear}>
+          <Field
+            key={i}
+            id={`extra-${i}`}
+            label={`Instruction ${i + 1}`}
+            field={`extra_instructions[${i}]`}
+            unclear={unclear}
+            hint={hints[`extra_instructions[${i}]`]?.message}
+          >
             <div className="flex gap-2">
               <WithMic className="flex-1" label={`Speak instruction ${i + 1}`} onValue={(v) => setExtra(i, v)}>
                 <input
@@ -244,6 +276,34 @@ export function DischargeCardForm({ card, unclear, templates, onChange }: Props)
                 <X />
               </Button>
             </div>
+            {(() => {
+              const h = hints[`extra_instructions[${i}]`];
+              if (!h?.can_confirm || !h.medicine_name || !unclear.includes(`extra_instructions[${i}]`)) return null;
+              const name = h.medicine_name;
+              return (
+                <div className="flex flex-wrap gap-2">
+                  {h.suggestion && h.misheard && (
+                    <Button
+                      type="button"
+                      size="sm"
+                      className="rounded-full"
+                      onClick={() => setExtra(i, extra.replace(h.misheard ?? name, h.suggestion ?? name))}
+                    >
+                      Use {h.suggestion}
+                    </Button>
+                  )}
+                  <Button
+                    type="button"
+                    size="sm"
+                    variant="outline"
+                    className="rounded-full bg-white"
+                    onClick={() => set("checked_medicines", [...(card.checked_medicines ?? []), name])}
+                  >
+                    <Check aria-hidden /> {name} is correct
+                  </Button>
+                </div>
+              );
+            })()}
           </Field>
         ))}
         <Button

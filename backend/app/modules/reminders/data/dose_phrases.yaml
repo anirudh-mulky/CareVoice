@@ -1,0 +1,13 @@
+# Medicine-dose reminders, per language. {items} becomes e.g. "Moxifloxacin 0.5% eye drops (1 drop)".
+# Medicine names stay as the doctor wrote them. Native wording still needs a native-speaker check.
+phrases:
+  en: "Time for your medicine: {items}."
+  kn: "ಔಷಧಿ ತೆಗೆದುಕೊಳ್ಳುವ ಸಮಯ: {items}."
+  hi: "दवा लेने का समय: {items}।"
+  ta: "மருந்து எடுக்கும் நேரம்: {items}."
+units:  # the word after the number in a dose ("1 drop")
+  drop: {kn: "ಹನಿ", hi: "बूंद", ta: "சொட்டு"}
+  drops: {kn: "ಹನಿ", hi: "बूंदें", ta: "சொட்டுகள்"}
+  tablet: {kn: "ಮಾತ್ರೆ", hi: "गोली", ta: "மாத்திரை"}
+  tablets: {kn: "ಮಾತ್ರೆಗಳು", hi: "गोलियाँ", ta: "மாத்திரைகள்"}
+  capsule: {kn: "ಕ್ಯಾಪ್ಸೂಲ್", hi: "कैप्सूल", ta: "கேப்ஸ்யூல்"}

@@ -5,7 +5,7 @@ from sqlalchemy.orm import Session
 
 from app.ai.registry import run_task
 from app.ai.tasks.extract_template.schema import ExtractTemplateInput
-from app.core.context import current_doctor
+from app.core.context import current_doctor, require_staff
 from app.core.db import get_session
 from app.modules.templates import service
 from app.modules.templates.schemas import (
@@ -16,7 +16,9 @@ from app.modules.templates.schemas import (
     TemplateSummary,
 )
 
-router = APIRouter(prefix="/api/v1/templates", tags=["templates"])
+router = APIRouter(
+    prefix="/api/v1/templates", tags=["templates"], dependencies=[Depends(require_staff)]
+)
 
 
 @router.get("", response_model=list[TemplateSummary])

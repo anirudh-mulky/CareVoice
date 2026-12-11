@@ -10,6 +10,7 @@ from app.core import models as m
 from app.core.db import Database
 from app.core.events import MESSAGE_SENT, DomainEvent
 from app.modules.demo.service import seed_id
+from tests.support import CONSENT
 
 RAMESH = (
     "Ramesh, 68, cataract right eye, standard template, "
@@ -25,7 +26,10 @@ def db_of(client: TestClient) -> Database:
 def approve(client: TestClient, transcript: str = RAMESH) -> str:
     card = client.post("/api/v1/discharges/extract", json={"transcript": transcript}).json()["card"]
     draft = client.post("/api/v1/discharges", json=card).json()
-    res = client.post(f"/api/v1/discharges/{draft['id']}/approve")
+    res = client.post(
+        f"/api/v1/discharges/{draft['id']}/approve",
+        json=CONSENT,
+    )
     assert res.status_code == 200, res.text
     discharge_id: str = draft["id"]
     return discharge_id
@@ -275,7 +279,8 @@ def test_switching_back_shows_earlier_messages_and_the_card_in_the_new_language(
     assert safety["language"] == "kn" and "ಆಸ್ಪತ್ರೆಗೆ" in safety["text"]  # the verified Kannada
     question = next(m for m in messages if m["kind"] == "teachback_q")
     assert question["language"] == "kn"
-    # A fresh care card in Kannada is the latest card; teach-back was not asked again.
+    # A fresh care card in Kannada replaces the earlier copies (the card appears once);
+    # teach-back was not asked again.
     cards = [m for m in messages if m["kind"] == "instructions"]
-    assert cards[-1]["language"] == "kn" and len(cards) >= 2
+    assert len(cards) == 1 and cards[0]["language"] == "kn"
     assert sum(1 for m in messages if m["kind"] == "teachback_q") == 1

@@ -10,6 +10,7 @@ from app.core.db import Base, Database
 from app.core.events import DISCHARGE_APPROVED, DomainEvent
 from app.modules.demo.service import seed_id
 from app.providers.base import ProviderKind
+from tests.support import CONSENT
 
 RAMESH = (
     "Ramesh, 68, cataract right eye, standard template, "
@@ -122,7 +123,10 @@ def test_editing_the_card_recomputes_unclear_fields(client: TestClient) -> None:
 
 def test_approve_is_blocked_while_fields_are_unclear(client: TestClient) -> None:
     out = draft(client, extract(client, UNCLEAR)["card"])
-    res = client.post(f"/api/v1/discharges/{out['id']}/approve")
+    res = client.post(
+        f"/api/v1/discharges/{out['id']}/approve",
+        json=CONSENT,
+    )
     assert res.status_code == 422
     error = res.json()["error"]
     assert error["code"] == "unclear_fields"
@@ -144,7 +148,13 @@ def test_a_missing_age_also_blocks(client: TestClient) -> None:
     out = draft(client, extract(client, "Kavya, cataract right eye, language Kannada")["card"])
     assert out["patient"]["age"] is None
     assert "age" in out["unclear_fields"]
-    assert client.post(f"/api/v1/discharges/{out['id']}/approve").status_code == 422
+    assert (
+        client.post(
+            f"/api/v1/discharges/{out['id']}/approve",
+            json=CONSENT,
+        ).status_code
+        == 422
+    )
 
 
 def test_approve_sends_and_publishes_once(client: TestClient) -> None:
@@ -153,7 +163,9 @@ def test_approve_sends_and_publishes_once(client: TestClient) -> None:
     out = draft(client, extract(client, RAMESH)["card"])
 
     first = client.post(
-        f"/api/v1/discharges/{out['id']}/approve", headers={"Idempotency-Key": "tap-1"}
+        f"/api/v1/discharges/{out['id']}/approve",
+        headers={"Idempotency-Key": "tap-1"},
+        json=CONSENT,
     )
     assert first.status_code == 200
     assert first.json()["outcome"] == "approved"
@@ -173,8 +185,9 @@ def test_double_tap_on_approve_never_sends_twice(client: TestClient) -> None:
     out = draft(client, extract(client, RAMESH)["card"])
     url = f"/api/v1/discharges/{out['id']}/approve"
 
-    first = client.post(url, headers={"Idempotency-Key": "tap-1"}).json()
-    second = client.post(url, headers={"Idempotency-Key": "tap-1"}).json()
+    consent = {"consent_by": "patient", "consent_method": "spoken"}
+    first = client.post(url, headers={"Idempotency-Key": "tap-1"}, json=consent).json()
+    second = client.post(url, headers={"Idempotency-Key": "tap-1"}, json=consent).json()
     third = client.post(url).json()
 
     assert first["outcome"] == "approved"
@@ -194,7 +207,10 @@ def test_double_tap_on_approve_never_sends_twice(client: TestClient) -> None:
 
 def test_a_sent_discharge_cannot_be_edited(client: TestClient) -> None:
     out = draft(client, extract(client, RAMESH)["card"])
-    client.post(f"/api/v1/discharges/{out['id']}/approve")
+    client.post(
+        f"/api/v1/discharges/{out['id']}/approve",
+        json=CONSENT,
+    )
     res = client.patch(f"/api/v1/discharges/{out['id']}", json=out["card"])
     assert res.status_code == 409
     assert res.json()["error"]["code"] == "not_draft"
@@ -301,7 +317,8 @@ LAKSHMI = (
 def test_instructions_stay_whole_and_leftovers_are_dropped(client: TestClient) -> None:
     body = client.post("/api/v1/discharges/extract", json={"transcript": LAKSHMI}).json()
     assert body["card"]["extra_instructions"] == [
-        "She is diabetic so check her blood sugar every morning",
+        # Spoken about the patient, the card speaks to them.
+        "You are diabetic so check your blood sugar every morning",
         "Add timolol 0.5% eye drops, one drop twice a day for 30 days",
         "No driving for two weeks",
     ]
@@ -318,7 +335,7 @@ def test_the_safety_net_never_adds_fragments(client: TestClient) -> None:
     body = client.post("/api/v1/discharges/extract", json={"transcript": LAKSHMI}).json()
     extras = body["card"]["extra_instructions"]
     assert len(extras) == 3 and "On the" not in extras
-    assert extras[0].startswith("She is diabetic")  # capitalised
+    assert extras[0].startswith("You are diabetic")  # in the second person, capitalised
 
 
 def test_two_people_with_one_name_are_not_merged(client: TestClient) -> None:
@@ -354,3 +371,105 @@ def test_safety_net_adds_back_medicines_only() -> None:
         "Timolol 0.5% 1 drop twice a day",
     ]
     assert missing_extras(found, rules) == ["Timolol 0.5% 1 drop twice a day"]
+
+
+def test_approval_needs_consent_once_and_records_who_how_and_which_version(
+    client: TestClient,
+) -> None:
+    from app.core.models import Patient
+
+    out = draft(client, extract(client, RAMESH)["card"])
+    url = f"/api/v1/discharges/{out['id']}/approve"
+    refused = client.post(url)
+    assert refused.status_code == 422
+    assert refused.json()["error"]["code"] == "consent_needed"
+    bad = client.post(url, json={"consent_by": "neighbour", "consent_method": "spoken"})
+    assert bad.status_code == 422
+    ok = client.post(url, json={"consent_by": "carer", "consent_method": "ticked"})
+    assert ok.json()["outcome"] == "approved"
+    assert ok.json()["discharge"]["patient"]["consented"] is True
+    with client.app.state.db.session() as session:  # type: ignore[attr-defined]
+        patient = session.get(Patient, uuid.UUID(ok.json()["discharge"]["patient"]["id"]))
+        assert patient is not None and patient.consent_at is not None
+        assert (patient.consent_by, patient.consent_method) == ("carer", "ticked")
+        assert patient.consent_version == client.app.state.settings.consent_version  # type: ignore[attr-defined]
+
+
+MISHEARD = (
+    "Raghav, 70, cataract left eye, standard template, "
+    "Timolo's eye drops 1 drop every week, language Kannada."
+)
+
+
+def test_a_misheard_medicine_blocks_approval_until_fixed_or_confirmed(client: TestClient) -> None:
+    body = client.post("/api/v1/discharges/extract", json={"transcript": MISHEARD}).json()
+    field = "extra_instructions[0]"
+    assert field in body["unclear_fields"]
+    hint = body["hints"][field]
+    assert hint["suggestion"] == "Timolol" and hint["can_confirm"] is True
+    assert hint["misheard"] in body["card"]["extra_instructions"][0]  # the word to swap
+    assert "Did you mean Timolol?" in hint["message"]
+    out = draft(client, body["card"])
+    assert out["unclear_fields"] == [field]
+    # The doctor confirms the name: the line is no longer unclear.
+    confirmed = client.patch(
+        f"/api/v1/discharges/{out['id']}",
+        json={**out["card"], "checked_medicines": [hint["medicine_name"]]},
+    ).json()
+    assert confirmed["unclear_fields"] == []
+    # Or fixes it: a known name needs no confirmation.
+    fixed = client.patch(
+        f"/api/v1/discharges/{out['id']}",
+        json={**out["card"], "extra_instructions": ["Timolol eye drops 1 drop twice a day"]},
+    ).json()
+    assert fixed["unclear_fields"] == []
+
+
+def test_a_dictated_medicine_joins_the_card_and_gets_dose_reminders(client: TestClient) -> None:
+    body = client.post("/api/v1/discharges/extract", json={"transcript": DOSED}).json()
+    out = draft(client, body["card"])
+    approved = client.post(f"/api/v1/discharges/{out['id']}/approve", json=CONSENT).json()
+    assert approved["outcome"] == "approved"
+    links = client.post(f"/api/v1/delivery/discharges/{out['id']}/links").json()
+    token = next(x for x in links if x["recipient_type"] == "patient")["url"].removeprefix("/p/")
+    card = client.get(f"/api/v1/patient/{token}").json()["card"]
+    names = [m["name"] for m in card["medicines"]]
+    assert any(n.startswith("Timolol") for n in names)
+    extras = [e["text"] for e in card["extras"]]
+    assert not any("Timolol" in e or "ಟಿಮೊಲೊಲ್" in e for e in extras)
+    reminders = client.get(f"/api/v1/reminders/discharges/{out['id']}").json()
+    timolol = [r for r in reminders if r["kind"] == "dose" and "Timolol" in r["text_en"]]
+    assert {r["time"] for r in timolol} == {"08:00", "20:00"}  # twice a day
+    assert max(r["day"] for r in timolol) == 30
+
+
+def test_the_patients_own_number_is_saved_and_listed_first(client: TestClient) -> None:
+    card = extract(client, RAMESH)["card"]
+    out = draft(client, {**card, "patient_phone": "98450 11111", "carer_phone": "98450 22222"})
+    assert out["card"]["patient_phone"] == "+919845011111"
+    assert [c["relation"] for c in out["contacts"]][0] == "patient"
+    bad = client.patch(
+        f"/api/v1/discharges/{out['id']}", json={**out["card"], "patient_phone": "12"}
+    )
+    assert bad.status_code == 422
+    assert "patient_phone" in bad.json()["error"]["details"]["unclear_fields"]
+
+
+def test_an_episode_past_its_follow_up_is_offered_for_closing(client: TestClient) -> None:
+    from datetime import timedelta
+
+    out = draft(client, extract(client, RAMESH)["card"])
+    client.post(f"/api/v1/discharges/{out['id']}/approve", json=CONSENT)
+
+    def ramesh() -> dict[str, Any]:
+        rows = client.get("/api/v1/discharges").json()
+        return next(r for r in rows if r["id"] == out["id"])
+
+    assert ramesh()["ready_to_close"] is False  # day 1
+    with client.app.state.db.session() as session:  # type: ignore[attr-defined]
+        d = session.get(m.Discharge, uuid.UUID(out["id"]))
+        assert d is not None
+        d.discharged_on = d.discharged_on - timedelta(days=15)  # day 16, follow-up was day 7
+    assert ramesh()["ready_to_close"] is True
+    murugan = next(r for r in client.get("/api/v1/discharges").json() if r["status"] == "alert")
+    assert murugan["ready_to_close"] is False  # an open alert is never offered for closing

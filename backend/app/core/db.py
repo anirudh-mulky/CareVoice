@@ -6,7 +6,7 @@ from pathlib import Path
 from typing import Any
 
 from fastapi import Request
-from sqlalchemy import Engine, MetaData, create_engine, event, inspect
+from sqlalchemy import Engine, MetaData, create_engine, event, inspect, text
 from sqlalchemy.engine import make_url
 from sqlalchemy.orm import DeclarativeBase, Session, sessionmaker
 
@@ -73,6 +73,32 @@ class Database:
                 elif not column.primary_key and bool(found["nullable"]) != bool(column.nullable):
                     drift.append(f"{table.name}.{column.name} (nullable)")
         return drift
+
+    def add_missing_columns(self) -> list[str]:
+        """Additive upgrade with no data loss: add every missing nullable column in place.
+
+        New tables come from create_all(). Anything else (a NOT NULL column, a changed type or
+        nullability) is left for a real migration and reported by schema_drift().
+        """
+        from app.core import models  # noqa: F401
+
+        insp = inspect(self.engine)
+        existing = set(insp.get_table_names())
+        added: list[str] = []
+        with self.engine.begin() as conn:
+            for table in Base.metadata.sorted_tables:
+                if table.name not in existing:
+                    continue
+                have = {c["name"] for c in insp.get_columns(table.name)}
+                for column in table.columns:
+                    if column.name in have or not column.nullable or column.primary_key:
+                        continue
+                    ddl = column.type.compile(dialect=self.engine.dialect)
+                    conn.execute(
+                        text(f'ALTER TABLE "{table.name}" ADD COLUMN "{column.name}" {ddl}')
+                    )
+                    added.append(f"{table.name}.{column.name}")
+        return added
 
     def drop_all(self) -> None:
         from app.core import models  # noqa: F401

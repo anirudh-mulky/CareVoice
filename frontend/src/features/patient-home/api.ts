@@ -14,14 +14,16 @@ export const markPlayed = async (token: string, messageId: string) => {
 
 export const getDemoLinks = () => unwrap(api.GET("/api/v1/delivery/demo-links"));
 
-export const getTeachback = (token: string) =>
-  unwrap(api.GET("/api/v1/patient/{token}/teachback", path(token)));
+export const getTeachback = (token: string) => unwrap(api.GET("/api/v1/patient/{token}/teachback", path(token)));
 
 export const answerTeachback = (token: string, transcript: string, language?: string) =>
   unwrap(api.POST("/api/v1/patient/{token}/teachback", { ...path(token), body: { transcript, language } }));
 
-export const getTodayReminders = (token: string) =>
-  unwrap(api.GET("/api/v1/patient/{token}/reminders/today", path(token)));
+export const getTodayReminders = (token: string) => unwrap(api.GET("/api/v1/patient/{token}/reminders/today", path(token)));
+
+/** The patient or carer took a medicine dose. */
+export const markTaken = (token: string, jobId: string) =>
+  unwrap(api.POST("/api/v1/patient/{token}/reminders/{job_id}/taken", { params: { path: { token, job_id: jobId } } }));
 
 export const changeLanguage = (token: string, body: { language?: string; spoken?: string }) =>
   unwrap(api.PUT("/api/v1/patient/{token}/language", { ...path(token), body }));

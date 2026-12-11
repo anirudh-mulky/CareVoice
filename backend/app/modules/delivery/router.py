@@ -3,7 +3,7 @@ import uuid
 from fastapi import APIRouter, Depends, Request, Response
 from sqlalchemy.orm import Session
 
-from app.core.context import current_doctor
+from app.core.context import current_doctor, demo_doctor, require_staff
 from app.core.db import get_session
 from app.core.patient_access import resolve_token
 from app.modules.delivery import service
@@ -20,7 +20,9 @@ from app.modules.delivery.schemas import (
 # Patient and carer pages: no login, the link token is the key.
 patient_router = APIRouter(prefix="/api/v1/patient", tags=["patient"])
 # Staff: share links for an approved discharge.
-staff_router = APIRouter(prefix="/api/v1/delivery", tags=["delivery"])
+staff_router = APIRouter(
+    prefix="/api/v1/delivery", tags=["delivery"], dependencies=[Depends(require_staff)]
+)
 demo_router = APIRouter(prefix="/api/v1/delivery", tags=["demo"])
 
 
@@ -87,4 +89,4 @@ async def preview_card(
 @demo_router.get("/demo-links", response_model=list[DemoPatientLink])
 def demo_links(session: Session = Depends(get_session)) -> list[DemoPatientLink]:
     """Demo only: links for every sent discharge, for the patient picker."""
-    return service.demo_links(session, current_doctor(session).hospital_id)
+    return service.demo_links(session, demo_doctor(session).hospital_id)

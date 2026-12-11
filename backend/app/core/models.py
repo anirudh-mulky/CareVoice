@@ -136,6 +136,24 @@ class User(Base):
     role: Mapped[Role] = mapped_column(_enum(Role))
     phone: Mapped[str | None] = mapped_column(String(32))
     email: Mapped[str | None] = mapped_column(String(254))
+    # scrypt hash ("scrypt$salt$hash"); None means the account can't sign in with a password.
+    password_hash: Mapped[str | None] = mapped_column(String(255))
+    created_at: Mapped[datetime] = _created_at()
+
+
+class StaffSession(Base):
+    """A signed-in staff browser. The cookie holds a random token; only its SHA-256 is stored."""
+
+    __tablename__ = "staff_sessions"
+
+    id: Mapped[uuid.UUID] = _uuid_pk()
+    hospital_id: Mapped[uuid.UUID] = _hospital_fk()
+    user_id: Mapped[uuid.UUID] = mapped_column(
+        ForeignKey("users.id", ondelete="CASCADE"), index=True
+    )
+    token_hash: Mapped[str] = mapped_column(String(64), unique=True)
+    expires_at: Mapped[datetime] = mapped_column(DateTime(timezone=True))
+    revoked_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
     created_at: Mapped[datetime] = _created_at()
 
 
@@ -151,6 +169,8 @@ class Patient(Base):
     preferred_language: Mapped[str] = mapped_column(String(8))
     consent_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
     consent_version: Mapped[str | None] = mapped_column(String(32))
+    consent_by: Mapped[str | None] = mapped_column(String(16))  # patient | carer
+    consent_method: Mapped[str | None] = mapped_column(String(16))  # spoken | ticked
     created_at: Mapped[datetime] = _created_at()
 
 
@@ -239,6 +259,11 @@ class Discharge(Base):
     template_version: Mapped[int] = mapped_column(Integer)
     side: Mapped[str | None] = mapped_column(String(16))  # right / left / both (e.g. which eye)
     extra_instructions: Mapped[list[str]] = mapped_column(JsonType, default=list)
+    # Medicines the doctor added at discharge, on top of the template's: name, dose, frequency,
+    # duration_days. They join the card's medicine list and the dose reminders.
+    extra_medicines: Mapped[list[dict[str, Any]] | None] = mapped_column(JsonType, default=list)
+    # Medicine names the doctor confirmed although they are not on the hospital's list.
+    checked_medicines: Mapped[list[str] | None] = mapped_column(JsonType, default=list)
     discharged_on: Mapped[date] = mapped_column(Date)
     status: Mapped[DischargeStatus] = mapped_column(
         _enum(DischargeStatus), default=DischargeStatus.draft

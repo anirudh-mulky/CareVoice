@@ -1,11 +1,14 @@
 import { ArrowRight, Eye, EyeOff, Loader2, MessageCircle, Sparkles } from "lucide-react";
+import { useQueryClient } from "@tanstack/react-query";
 import { type FormEvent, useState } from "react";
 import { Link, useNavigate, useSearchParams } from "react-router-dom";
+import { ApiError } from "@/shared/api/client";
+import { demoLogin, ME_KEY, staffLogin } from "@/shared/auth";
 import { toast } from "@/shared/toast";
 import { Button } from "@/shared/ui/button";
 import { AuthHeading, AuthLayout, FieldLabel, FormError, RoleSwitch } from "./AuthLayout";
 import { PhoneCode } from "./PhoneCode";
-import { nameFromEmail, type Role, signIn } from "./session";
+import { type Role, signIn } from "./session";
 import { authInput, authPrimary, authSoft } from "./styles";
 
 const EMAIL = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
@@ -14,9 +17,11 @@ function home(role: Role) {
   return role === "doctor" ? "/doctor" : "/patient";
 }
 
-/** Mock sign-in: doctors with email and password, patients with phone and a one-time code. */
+/** Doctors sign in for real (email and password, or the demo doctor while the demo is on).
+ *  Patients use the link their hospital sends; the phone-code screen opens the demo picker. */
 export function LoginPage() {
   const navigate = useNavigate();
+  const queryClient = useQueryClient();
   const [params, setParams] = useSearchParams();
   const role: Role = params.get("role") === "patient" ? "patient" : "doctor";
   const [email, setEmail] = useState("");
@@ -31,20 +36,38 @@ export function LoginPage() {
     navigate(home(r));
   };
 
-  const doctorSignIn = (e: FormEvent) => {
-    e.preventDefault();
-    if (!EMAIL.test(email)) return setError("Enter your work email.");
-    if (password.length < 6) return setError("Enter your password (at least 6 characters).");
-    setError(null);
-    setBusy(true);
-    const name = nameFromEmail(email);
-    setTimeout(() => finish("doctor", name ? `Dr. ${name}` : "Doctor", `Welcome back${name ? `, Dr. ${name}` : ""}.`), 400);
+  const next = params.get("next");
+  const doctorHome = next && next.startsWith("/doctor") ? next : "/doctor";
+
+  const staffSignedIn = (me: { name: string }, message: string) => {
+    queryClient.setQueryData(ME_KEY, me);
+    toast(message, "success", { nextScreen: true });
+    navigate(doctorHome);
   };
 
-  const demo = () =>
-    role === "doctor"
-      ? finish("doctor", "Dr. Priya", "Signed in as the demo doctor.")
-      : finish("patient", "", "Pick a demo patient to open their link.");
+  const doctorSignIn = async (e: FormEvent) => {
+    e.preventDefault();
+    if (!EMAIL.test(email)) return setError("Enter your work email.");
+    if (!password) return setError("Enter your password.");
+    setError(null);
+    setBusy(true);
+    try {
+      const me = await staffLogin(email.trim(), password);
+      staffSignedIn(me, `Welcome back, ${me.name}.`);
+    } catch (err) {
+      setError(err instanceof ApiError ? err.message : "Could not sign in. Check your connection.");
+      setBusy(false);
+    }
+  };
+
+  const demo = async () => {
+    if (role === "patient") return finish("patient", "", "Pick a demo patient to open their link.");
+    try {
+      staffSignedIn(await demoLogin(), "Signed in as the demo doctor.");
+    } catch {
+      setError("The demo doctor is not available on this server.");
+    }
+  };
 
   return (
     <AuthLayout

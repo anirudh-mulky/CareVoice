@@ -23,7 +23,30 @@ class DischargeCard(Schema):
     side: Literal["right", "left", "both"] | None = None
     language: str | None = None
     carer_phone: str | None = Field(default=None, max_length=32)
+    # The patient's own number, so the doctor can call the patient first, not only the carer.
+    patient_phone: str | None = Field(default=None, max_length=32)
     extra_instructions: list[str] = Field(default_factory=list)
+    # Dictated medicine names the doctor confirmed although the app does not know them.
+    checked_medicines: list[str] = Field(default_factory=list)
+
+
+class FieldHint(Schema):
+    """Why a field is unclear, shown under it. can_confirm: the doctor may tick "Name checked"."""
+
+    message: str
+    suggestion: str | None = None
+    misheard: str | None = None  # the dictated word the suggestion replaces
+    medicine_name: str | None = None
+    can_confirm: bool = False
+
+
+class ApproveIn(Schema):
+    """Consent, recorded when the doctor approves (DPDP: clear consent for health data and voice).
+
+    Needed once per patient; later discharges reuse it unless the consent wording changed."""
+
+    consent_by: Literal["patient", "carer"] | None = None
+    consent_method: Literal["spoken", "ticked"] | None = None
 
 
 class ExtractRequest(Schema):
@@ -35,6 +58,7 @@ class PatientRef(Schema):
     name: str
     age: int | None
     preferred_language: str
+    consented: bool = False  # consent already on file: approval needs no new answer
 
 
 class ExtractResponse(Schema):
@@ -42,6 +66,7 @@ class ExtractResponse(Schema):
     card: DischargeCard
     unclear_fields: list[str]
     matched_patient: PatientRef | None = None
+    hints: dict[str, FieldHint] = Field(default_factory=dict)
     source: str
     needs_review: bool
 
@@ -51,6 +76,7 @@ class DischargeOut(Schema):
     status: DischargeStatus
     card: DischargeCard
     unclear_fields: list[str]
+    hints: dict[str, FieldHint] = Field(default_factory=dict)
     patient: PatientRef
     template_version: int
     discharged_on: date
@@ -75,6 +101,14 @@ class DischargeListItem(Schema):
     latest_report_type: ReportType | None = None
     # Sent, no teach-back or report yet, and nobody has played the care card's voice note.
     card_unheard: bool = False
+    # Open alerts: when the alert came in, its report, and whether the doctor has opened it.
+    alert_since: datetime | None = None
+    alert_report_id: uuid.UUID | None = None
+    alert_opened: bool = False
+    # Nobody opened it in time: "other_doctors", then "ward" (see outcomes/escalation.py).
+    alert_escalated_to: str | None = None
+    # Past the follow-up visit with nothing open: the dashboard suggests closing the episode.
+    ready_to_close: bool = False
 
 
 class TemplateOption(Schema):

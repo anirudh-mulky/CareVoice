@@ -17,6 +17,7 @@ from starlette.types import Scope
 
 from app.ai.registry import install_demo_rules
 from app.channels.registry import ChannelRegistry
+from app.core.auth import build_auth_router
 from app.core.config import Settings, get_settings
 from app.core.db import Database
 from app.core.errors import register_error_handlers
@@ -96,16 +97,18 @@ def create_app(settings: Settings | None = None) -> FastAPI:
 
     @asynccontextmanager
     async def lifespan(app: FastAPI) -> AsyncIterator[None]:
-        drift = db.schema_drift()
-        if drift and settings.demo_endpoints:
-            # Demo data only: rebuild rather than crash on an old local database.
-            logger.warning("Database schema changed (%s); recreating demo data", ", ".join(drift))
-            db.drop_all()
-        elif drift:
-            raise RuntimeError(
-                f"Database schema is out of date ({', '.join(drift)}); run migrations"
-            )
+        # Upgrade in place, never by dropping tables: create new tables, add new nullable
+        # columns, and refuse to start on any other change rather than lose patient data.
         db.create_all()
+        added = db.add_missing_columns()
+        if added:
+            logger.warning("Database upgraded in place: added %s", ", ".join(added))
+        drift = db.schema_drift()
+        if drift:
+            raise RuntimeError(
+                f"Database schema is out of date ({', '.join(drift)}). Back up the data, then "
+                "migrate it by hand, or for demo data only run `make reset`."
+            )
         for hook in app.state.startup_hooks:
             hook(db, bus)
         tasks = [asyncio.create_task(loop()) for loop in app.state.background_loops]
@@ -143,11 +146,13 @@ def create_app(settings: Settings | None = None) -> FastAPI:
     app.add_middleware(
         CORSMiddleware,
         allow_origins=[settings.frontend_origin],
+        allow_credentials=True,
         allow_methods=["*"],
         allow_headers=["*"],
     )
     app.include_router(build_api_router(settings))
     app.include_router(build_system_router())
+    app.include_router(build_auth_router())
     load_modules(app, bus, settings.module_names)
     # Last: the SPA catch-all must not shadow module routes.
     mount_frontend(app, settings.static_dir)
