@@ -8,7 +8,7 @@ import type { Timeline } from "@/shared/api/client";
 import { LANGUAGES, isLang } from "@/shared/languages";
 import { cn } from "@/shared/lib/utils";
 import { Badge } from "@/shared/ui/badge";
-import { getDischarge, getEpisodeReports, getReminders, getTimeline } from "./api";
+import { getAdherence, getDischarge, getEpisodeReports, getReminders, getTimeline } from "./api";
 import { PageSkeleton } from "@/shared/ui/skeleton";
 import { CallButtons } from "@/shared/CallButtons";
 
@@ -92,6 +92,13 @@ export function PatientRecordPage() {
     queryFn: () => getReminders(dischargeId),
     refetchInterval: REFRESH_MS,
   });
+  const adherence = useQuery({
+    queryKey: ["adherence", dischargeId],
+    queryFn: () => getAdherence(dischargeId),
+    refetchInterval: REFRESH_MS,
+  });
+  const templateReminders = reminders.data?.filter((r) => r.kind !== "dose") ?? [];
+  const nextDose = reminders.data?.find((r) => r.kind === "dose" && r.status === "pending");
   const timeline = useQuery({
     queryKey: ["timeline", dischargeId],
     queryFn: () => getTimeline(dischargeId),
@@ -215,9 +222,32 @@ export function PatientRecordPage() {
             <h2 id="reminders-title" className="flex items-center gap-2 text-[16px] font-semibold">
               <Bell className="size-4 text-foreground/70" aria-hidden /> Reminders
             </h2>
-            {reminders.data?.length ? (
+            {adherence.data && (adherence.data.doses_sent > 0 || nextDose) && (
+              <div className="mt-3 rounded-2xl bg-[oklch(0.965_0.012_150)] p-4">
+                <p className="text-[13.5px] font-medium text-foreground/70">Medicine doses taken</p>
+                <p className="mt-0.5 text-[22px] font-semibold tabular-nums">
+                  {adherence.data.doses_taken} of {adherence.data.doses_sent}
+                  {adherence.data.doses_sent > 0 && (
+                    <span className="ml-2 text-[15px] font-medium text-foreground/70">
+                      {Math.round((adherence.data.doses_taken / adherence.data.doses_sent) * 100)}%
+                    </span>
+                  )}
+                </p>
+                {nextDose && (
+                  <p className="mt-1 text-[14px] text-foreground/75">
+                    Next: day {nextDose.day}, {nextDose.time}
+                  </p>
+                )}
+              </div>
+            )}
+            {adherence.data?.unscheduled.length ? (
+              <p className="mt-3 rounded-2xl bg-amber-50 px-4 py-3 text-[14px] text-amber-950 ring-1 ring-amber-200">
+                No reminders for {adherence.data.unscheduled.join(", ")}: the app could not read how often. Check the dose.
+              </p>
+            ) : null}
+            {templateReminders.length ? (
               <ul className="mt-3 flex flex-col divide-y divide-black/[0.06]" aria-label="Reminders">
-                {reminders.data.map((r) => (
+                {templateReminders.map((r) => (
                   <li key={r.id} className="flex items-start justify-between gap-3 py-3 first:pt-0 last:pb-0">
                     <span className="min-w-0 text-[15px] leading-snug">
                       <span className="block text-[13.5px] font-medium text-foreground/70 tabular-nums">
@@ -229,9 +259,9 @@ export function PatientRecordPage() {
                   </li>
                 ))}
               </ul>
-            ) : (
+            ) : !nextDose ? (
               <p className="mt-3 text-[15px] text-foreground/75">No reminders scheduled.</p>
-            )}
+            ) : null}
           </section>
 
           {(d.card.extra_instructions.length > 0 || (d.status !== "draft" && d.status !== "closed")) && (

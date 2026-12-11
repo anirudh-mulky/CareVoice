@@ -13,7 +13,7 @@ export function VoiceServicesProvider({ token, children }: { token?: string; chi
   const server = useServerSpeech();
   const value = useMemo<VoiceServices>(
     () => ({
-      transcribe: server.stt ? transcribeOnServer : undefined,
+      transcribe: server.stt ? transcribeOnServer(token) : undefined,
       speak: server.tts ? speakOnServer(token) : undefined,
     }),
     [server.stt, server.tts, token],

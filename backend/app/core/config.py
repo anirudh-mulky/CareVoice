@@ -63,13 +63,27 @@ class Settings(BaseSettings):
     translate_to_english_with_llm: bool = True
 
     frontend_origin: str = "http://localhost:5173"
+    # Demo-only endpoints: demo doctor sign-in, Reset demo, Simulate next day, demo patient links.
+    # Turn off (DEMO_ENDPOINTS=false) on any deploy that holds real patients.
     demo_endpoints: bool = True
+    # Doctors may create their own account. Turn off once a hospital admin issues accounts.
+    allow_staff_signup: bool = True
+    # Rate limits per client (calls per minute); 0 turns a limit off.
+    voice_rate_per_minute: int = 20
     seed_on_startup: bool = True
 
     # "all" or a comma-separated list, e.g. "templates,discharges,demo".
     enabled_modules: str = "all"
     # Delivery channels, comma-separated: in_app now; whatsapp, sms, ivr later.
     enabled_channels: str = "in_app"
+
+    # Consent the doctor reads out at discharge; bump the version when the wording changes.
+    consent_version: str = "2026-12-v1"
+    # Report recordings are deleted this many days after the care episode closes (text is kept).
+    audio_retention_days: int = 90
+    # Days after the follow-up visit before the dashboard asks the doctor to close the episode.
+    close_prompt_days_after_follow_up: int = 3
+    retention_tick_seconds: int = 6 * 3600  # how often old recordings are purged; 0 = off
 
     # Clinical tuning lives in config so doctors can adjust it without code changes.
     teachback_pass_threshold: float = 0.75
@@ -79,6 +93,10 @@ class Settings(BaseSettings):
     # Reminders: template times are hospital-local (India: UTC+5:30, no daylight saving).
     hospital_utc_offset_minutes: int = 330
     reminder_tick_seconds: int = 60  # how often due reminders are sent; 0 turns the loop off
+    # Alerts nobody opens: tell the other doctors after this long, then the ward phone.
+    alert_escalate_after_minutes: int = 30
+    alert_ward_after_minutes: int = 60
+    escalation_tick_seconds: int = 60  # how often open alerts are checked; 0 turns it off
     # Demo/QA only: make providers fail on purpose ("llm", "translate") to show the fallbacks.
     simulate_failures: str = ""
 

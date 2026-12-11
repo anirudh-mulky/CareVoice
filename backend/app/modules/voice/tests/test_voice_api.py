@@ -7,6 +7,7 @@ from fastapi.testclient import TestClient
 
 from app.modules.voice.service import warm_fixed_phrases
 from app.providers.base import ProviderError, ProviderKind, Transcript
+from tests.support import CONSENT
 
 RAMESH = (
     "Ramesh, 68, cataract right eye, standard template, "
@@ -17,7 +18,10 @@ RAMESH = (
 def patient_token(client: TestClient) -> str:
     card = client.post("/api/v1/discharges/extract", json={"transcript": RAMESH}).json()["card"]
     discharge_id = client.post("/api/v1/discharges", json=card).json()["id"]
-    client.post(f"/api/v1/discharges/{discharge_id}/approve")
+    client.post(
+        f"/api/v1/discharges/{discharge_id}/approve",
+        json=CONSENT,
+    )
     links = client.post(f"/api/v1/delivery/discharges/{discharge_id}/links").json()
     url: str = links[0]["url"]
     return url.removeprefix("/p/")

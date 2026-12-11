@@ -20,9 +20,9 @@ import { LANGUAGES, isLang } from "@/shared/languages";
 import { cn } from "@/shared/lib/utils";
 import { Button } from "@/shared/ui/button";
 import { VoiceInput } from "@/shared/VoiceInput";
-import { approveDischarge, createDraft, dischargeTemplates, extractDischarge, updateDraft } from "./api";
+import { approveDischarge, type Consent, createDraft, dischargeTemplates, extractDischarge, updateDraft } from "./api";
 import { CardPreview } from "./CardPreview";
-import { DischargeCardForm } from "./DischargeCardForm";
+import { DischargeCardForm, type Hints } from "./DischargeCardForm";
 import { DischargeSteps } from "./DischargeSteps";
 import { PatientLinks } from "./PatientLinks";
 
@@ -60,8 +60,12 @@ export function NewDischargePage() {
   const [extracted, setExtracted] = useState<ExtractResponse | null>(null);
   const [card, setCard] = useState<DischargeCard | null>(null);
   const [unclear, setUnclear] = useState<string[]>([]);
+  const [hints, setHints] = useState<Hints>({});
   const [draftId, setDraftId] = useState<string | null>(null);
   const [sent, setSent] = useState<DischargeOut | null>(null);
+  // Consent already on file for this patient: no new answer needed.
+  const [consented, setConsented] = useState(false);
+  const [consent, setConsent] = useState<Partial<Consent>>({});
   const approveKey = useRef(newKey());
   const draftRef = useRef<string | null>(null);
 
@@ -69,6 +73,8 @@ export function NewDischargePage() {
     draftRef.current = out.id;
     setDraftId(out.id);
     setUnclear(out.unclear_fields);
+    setHints(out.hints ?? {});
+    setConsented(out.patient.consented ?? false);
   };
 
   /** Save the card: create the draft once it has a name and template, then update it. */
@@ -96,6 +102,7 @@ export function NewDischargePage() {
       setExtracted(result);
       setCard(result.card);
       setUnclear(result.unclear_fields);
+      setHints(result.hints ?? {});
       setPhase("review");
       setBusy(null);
       draftRef.current = null;
@@ -119,7 +126,8 @@ export function NewDischargePage() {
     setBusy("approving");
     setError(null);
     try {
-      const result = await approveDischarge(draftRef.current, approveKey.current);
+      const given = consent.consent_by && consent.consent_method ? (consent as Consent) : null;
+      const result = await approveDischarge(draftRef.current, approveKey.current, consented ? null : given);
       setSent(result.discharge);
       setPhase("sent");
       void queryClient.invalidateQueries({ queryKey: ["discharges"] });
@@ -137,6 +145,8 @@ export function NewDischargePage() {
     setCard(null);
     setExtracted(null);
     setUnclear([]);
+    setConsent({});
+    setConsented(false);
     setDraftId(null);
     draftRef.current = null;
     setSent(null);
@@ -197,6 +207,7 @@ export function NewDischargePage() {
   }
 
   const blocked = unclear.length > 0;
+  const needsConsent = !consented && !(consent.consent_by && consent.consent_method);
   const ready = !blocked && Boolean(draftId);
   return (
     <div className="flex flex-1 flex-col gap-6">
@@ -289,7 +300,7 @@ export function NewDischargePage() {
                 </Button>
               </div>
             </div>
-            <DischargeCardForm card={card} unclear={unclear} templates={templates.data ?? []} onChange={onEdit} />
+            <DischargeCardForm card={card} unclear={unclear} hints={hints} templates={templates.data ?? []} onChange={onEdit} />
           </section>
 
           <aside className="flex flex-col gap-4 xl:sticky xl:top-6">
@@ -315,16 +326,19 @@ export function NewDischargePage() {
                   <span className="font-medium text-[oklch(0.86_0.1_80)]">
                     {unclear.length === 1 ? "1 field needs" : `${unclear.length} fields need`} checking before you can approve.
                   </span>
+                ) : draftId && needsConsent ? (
+                  <span className="font-medium text-[oklch(0.86_0.1_80)]">Record the patient's consent below, then approve.</span>
                 ) : draftId ? (
                   <span className="text-white/80">Ready. Nothing reaches the patient until you approve.</span>
                 ) : (
                   <span className="text-white/70">Add a name and template to save the draft.</span>
                 )}
               </p>
+              {draftId && !consented && <ConsentStep consent={consent} onChange={setConsent} />}
               <Button
                 size="lg"
                 onClick={() => void approve()}
-                disabled={blocked || !draftId || busy !== null}
+                disabled={blocked || !draftId || needsConsent || busy !== null}
                 className="h-13 rounded-full bg-[oklch(0.86_0.1_80)] text-[16px] font-semibold text-[oklch(0.24_0.04_168)] hover:bg-[oklch(0.89_0.09_80)] disabled:opacity-40"
               >
                 {busy === "approving" ? <Loader2 className="animate-spin" aria-hidden /> : <Send aria-hidden />}
@@ -373,6 +387,68 @@ function Shapes() {
       <span className="animate-float absolute -right-16 -bottom-20 size-56 rounded-full bg-[oklch(0.39_0.065_163)] opacity-[0.12]" />
       <span className="animate-float absolute -top-10 -right-6 size-28 rounded-full bg-[oklch(0.86_0.1_80)] opacity-40 [animation-delay:-4s]" />
       <span className="absolute -bottom-6 -left-8 h-24 w-40 rounded-t-full bg-[oklch(0.72_0.1_40)] opacity-20" />
+    </div>
+  );
+}
+
+/** Consent for health data and voice recordings (DPDP Act 2023), asked once per patient. */
+function ConsentStep({ consent, onChange }: { consent: Partial<Consent>; onChange: (c: Partial<Consent>) => void }) {
+  const pill = (on: boolean) =>
+    cn(
+      "min-h-10 flex-1 rounded-full px-3 text-[14px] font-medium ring-1 transition-colors",
+      on
+        ? "bg-[oklch(0.86_0.1_80)] text-[oklch(0.24_0.04_168)] ring-transparent"
+        : "bg-white/[0.06] text-white ring-white/15 hover:bg-white/10",
+    );
+  return (
+    <div className="flex flex-col gap-3 rounded-2xl bg-white/[0.07] p-4">
+      <p className="text-[13px] font-semibold tracking-wide text-[oklch(0.86_0.1_80)] uppercase">Consent · first time only</p>
+      <p className="text-[14.5px] leading-relaxed text-white/90">
+        Read this out: “The hospital will send your care instructions to your phone. When you speak to the app, your voice and
+        words go to your doctor. They are kept only for your care. Do you agree?”
+      </p>
+      <fieldset className="flex flex-col gap-2">
+        <legend className="mb-1 text-[13px] text-white/70">Who agreed?</legend>
+        <div className="flex gap-2">
+          <button
+            type="button"
+            aria-pressed={consent.consent_by === "patient"}
+            className={pill(consent.consent_by === "patient")}
+            onClick={() => onChange({ ...consent, consent_by: "patient" })}
+          >
+            Patient
+          </button>
+          <button
+            type="button"
+            aria-pressed={consent.consent_by === "carer"}
+            className={pill(consent.consent_by === "carer")}
+            onClick={() => onChange({ ...consent, consent_by: "carer" })}
+          >
+            Carer
+          </button>
+        </div>
+      </fieldset>
+      <fieldset className="flex flex-col gap-2">
+        <legend className="mb-1 text-[13px] text-white/70">How?</legend>
+        <div className="flex gap-2">
+          <button
+            type="button"
+            aria-pressed={consent.consent_method === "spoken"}
+            className={pill(consent.consent_method === "spoken")}
+            onClick={() => onChange({ ...consent, consent_method: "spoken" })}
+          >
+            Said yes
+          </button>
+          <button
+            type="button"
+            aria-pressed={consent.consent_method === "ticked"}
+            className={pill(consent.consent_method === "ticked")}
+            onClick={() => onChange({ ...consent, consent_method: "ticked" })}
+          >
+            Signed or ticked
+          </button>
+        </div>
+      </fieldset>
     </div>
   );
 }

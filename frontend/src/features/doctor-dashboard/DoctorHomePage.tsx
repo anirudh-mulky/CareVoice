@@ -1,9 +1,19 @@
-import { keepPreviousData, useQuery } from "@tanstack/react-query";
+import { keepPreviousData, useQuery, useQueryClient } from "@tanstack/react-query";
 import { FieldMic } from "@/shared/FieldMic";
-import { ArrowUpRight, CheckCircle2, ChevronDown, HeadphoneOff, Link2, Search, UserRound } from "lucide-react";
+import {
+  ArrowUpRight,
+  CalendarCheck,
+  CheckCircle2,
+  ChevronDown,
+  Clock,
+  HeadphoneOff,
+  Link2,
+  Search,
+  UserRound,
+} from "lucide-react";
 import { useState } from "react";
 import { Link } from "react-router-dom";
-import { getSession } from "@/features/auth/session";
+import { useMe } from "@/shared/auth";
 import { PatientLinks } from "@/features/discharge/PatientLinks";
 import { listReports } from "@/features/reports/api";
 import { ReportTypeBadge } from "@/features/reports/ReportTypeBadge";
@@ -11,7 +21,7 @@ import { LANGUAGES, isLang } from "@/shared/languages";
 import { cn } from "@/shared/lib/utils";
 import { Badge } from "@/shared/ui/badge";
 import { Skeleton } from "@/shared/ui/skeleton";
-import { type DischargeFilter, listDischarges } from "./api";
+import { closeEpisode, type DischargeFilter, listDischarges } from "./api";
 import { StatusBadge } from "./StatusBadge";
 
 const FILTERS: { value: DischargeFilter; label: string }[] = [
@@ -121,9 +131,29 @@ function timeAgo(iso: string | null | undefined): string {
   return hours < 24 ? `${hours}h ago` : `${Math.round(hours / 24)}d ago`;
 }
 
+/** "Waiting 25 min" / "Waiting 3 h" / "Waiting 11 days" since the alert came in. */
+function waitingFor(iso: string | null | undefined): string {
+  if (!iso) return "";
+  const minutes = Math.max(1, Math.round((Date.now() - new Date(iso).getTime()) / 60_000));
+  if (minutes < 60) return `Waiting ${minutes} min`;
+  const hours = Math.floor(minutes / 60);
+  if (hours < 24) return `Waiting ${hours} h`;
+  const days = Math.floor(hours / 24);
+  return `Waiting ${days} day${days === 1 ? "" : "s"}`;
+}
+
 function NewReports() {
   const reports = useQuery({ queryKey: ["reports", "new"], queryFn: () => listReports("new"), refetchInterval: REFRESH_MS });
-  const count = reports.data?.length ?? 0;
+  // Open alerts stay here until the doctor marks them handled, opened or not.
+  const alerts = useQuery({
+    queryKey: ["discharges", "alert", ""],
+    queryFn: () => listDischarges("alert", ""),
+    refetchInterval: REFRESH_MS,
+  });
+  const openAlerts = [...(alerts.data ?? [])].sort((a, b) => (a.alert_since ?? "").localeCompare(b.alert_since ?? ""));
+  const alertReportIds = new Set(openAlerts.map((a) => a.alert_report_id));
+  const others = (reports.data ?? []).filter((r) => !alertReportIds.has(r.id));
+  const count = openAlerts.length + others.length;
   return (
     <section
       aria-labelledby="inbox-title"
@@ -135,25 +165,73 @@ function NewReports() {
         </h2>
         {count > 0 && (
           <span className="rounded-full bg-foreground px-2.5 text-[12.5px] leading-6 font-semibold text-background tabular-nums">
-            {count} new
+            {count} open
           </span>
         )}
       </div>
-      {reports.isPending && (
+      {(reports.isPending || alerts.isPending) && (
         <div className="flex flex-col gap-2 px-5 pb-5" aria-hidden>
           <Skeleton className="h-16" />
           <Skeleton className="h-16" />
         </div>
       )}
-      {reports.data && count === 0 && (
+      {reports.data && alerts.data && count === 0 && (
         <p className="flex items-center gap-2 px-5 pb-6 text-[15px] text-muted-foreground">
           <CheckCircle2 className="size-4 shrink-0 text-emerald-600" aria-hidden /> All caught up. New symptom reports appear
           here.
         </p>
       )}
-      {count > 0 && (
+      {openAlerts.length > 0 && (
+        <ul className="flex flex-col gap-2 px-3 pb-2 sm:px-4" aria-label="Open alerts">
+          {openAlerts.map((a) => (
+            <li key={a.id}>
+              <Link
+                to={a.alert_report_id ? `/doctor/reports/${a.alert_report_id}` : `/doctor/patients/${a.id}`}
+                className="group relative flex min-h-[72px] items-start gap-3 rounded-2xl bg-red-50 p-3.5 ring-1 ring-red-300 transition-colors hover:bg-red-100/70"
+              >
+                <span
+                  className="flex size-10 shrink-0 items-center justify-center rounded-full bg-red-600 font-display text-[16px] text-white"
+                  aria-hidden
+                >
+                  {initials(a.patient_name)}
+                </span>
+                <div className="min-w-0 flex-1">
+                  <div className="flex flex-wrap items-center gap-2">
+                    <p className="text-[15px] font-semibold text-red-800">{a.patient_name}</p>
+                    <StatusBadge status="alert" />
+                    {!a.alert_opened && (
+                      <span className="rounded-full bg-red-600 px-2 py-0.5 text-[11.5px] font-semibold text-white">
+                        Not opened yet
+                      </span>
+                    )}
+                    {a.alert_escalated_to && (
+                      <span className="rounded-full bg-red-950 px-2 py-0.5 text-[11.5px] font-semibold text-white">
+                        {a.alert_escalated_to === "ward" ? "Escalated to the ward" : "Escalated to all doctors"}
+                      </span>
+                    )}
+                  </div>
+                  <p className="mt-1.5 flex items-center gap-1.5 text-[14px] font-semibold text-red-800 tabular-nums">
+                    <Clock className="size-3.5" aria-hidden /> {waitingFor(a.alert_since)}
+                  </p>
+                  <p className="mt-1 text-[12.5px] text-foreground/70 tabular-nums">
+                    {a.template_name} · Day {a.recovery_day} ·{" "}
+                    {a.alert_opened ? "Opened, not handled yet" : "Call or open the alert"}
+                  </p>
+                </div>
+                <span
+                  aria-hidden
+                  className="grid size-8 shrink-0 place-items-center rounded-full bg-red-600 text-white transition-colors group-hover:bg-red-700"
+                >
+                  <ArrowUpRight className="size-4" />
+                </span>
+              </Link>
+            </li>
+          ))}
+        </ul>
+      )}
+      {others.length > 0 && (
         <ul className="flex flex-col gap-2 px-3 pb-3 sm:px-4 sm:pb-4" aria-label="New reports">
-          {reports.data?.map((r) => (
+          {others.map((r) => (
             <li key={r.id}>
               <Link
                 to={`/doctor/reports/${r.id}`}
@@ -211,6 +289,7 @@ function NewReports() {
 
 /** Doctor dashboard: numbers at a glance, what needs attention, and every patient. */
 export function DoctorHomePage() {
+  const me = useMe();
   const [filter, setFilter] = useState<DischargeFilter>("all");
   const [search, setSearch] = useState("");
   const discharges = useQuery({
@@ -227,6 +306,13 @@ export function DoctorHomePage() {
   });
   const newReports = useQuery({ queryKey: ["reports", "new"], queryFn: () => listReports("new"), refetchInterval: REFRESH_MS });
   const [openLinks, setOpenLinks] = useState<string | null>(null);
+  const [confirmClose, setConfirmClose] = useState<string | null>(null);
+  const queryClient = useQueryClient();
+  const close = (id: string) =>
+    void closeEpisode(id).then(() => {
+      setConfirmClose(null);
+      void queryClient.invalidateQueries({ queryKey: ["discharges"] });
+    });
 
   const all = everyone.data;
   const count = (pred: (d: NonNullable<typeof all>[number]) => boolean) => all?.filter(pred).length;
@@ -257,9 +343,8 @@ export function DoctorHomePage() {
   const now = new Date();
   const today = new Intl.DateTimeFormat("en-IN", { weekday: "long", day: "numeric", month: "long" }).format(now);
   const greeting = now.getHours() < 12 ? "Good morning" : now.getHours() < 17 ? "Good afternoon" : "Good evening";
-  const session = getSession();
   // Greet by surname, as doctors are addressed ("Dr. Anita Rao" -> "Dr. Rao").
-  const fullName = session?.role === "doctor" && session.name ? session.name : "Dr. Priya";
+  const fullName = me.data?.name || "Doctor";
   const doctorName = `Dr. ${
     fullName
       .replace(/^Dr\.?\s*/i, "")
@@ -449,6 +534,37 @@ export function DoctorHomePage() {
                           </span>
                         )}
                       </div>
+                      {d.ready_to_close && (
+                        <span className="col-start-2 inline-flex flex-wrap items-center gap-2 text-[13px] font-medium text-foreground/75 @xl:col-span-full">
+                          <CalendarCheck className="size-3.5 text-primary" aria-hidden /> Past the follow-up visit, nothing open.
+                          {confirmClose === d.id ? (
+                            <>
+                              <button
+                                type="button"
+                                className="h-9 rounded-full bg-foreground px-3.5 text-[13.5px] font-semibold text-background"
+                                onClick={() => close(d.id)}
+                              >
+                                Yes, close it
+                              </button>
+                              <button
+                                type="button"
+                                className="h-9 rounded-full px-3 text-[13.5px] ring-1 ring-black/10"
+                                onClick={() => setConfirmClose(null)}
+                              >
+                                Not yet
+                              </button>
+                            </>
+                          ) : (
+                            <button
+                              type="button"
+                              className="h-9 rounded-full px-3.5 text-[13.5px] font-semibold text-primary ring-1 ring-primary/30 hover:bg-primary/5"
+                              onClick={() => setConfirmClose(d.id)}
+                            >
+                              Close care episode
+                            </button>
+                          )}
+                        </span>
+                      )}
                       {d.card_unheard && (
                         <span className="col-start-2 inline-flex items-center gap-1 text-[13px] font-medium text-amber-800 @xl:hidden">
                           <HeadphoneOff className="size-3.5" aria-hidden /> Card not heard

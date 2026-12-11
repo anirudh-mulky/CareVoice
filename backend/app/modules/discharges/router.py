@@ -3,11 +3,12 @@ import uuid
 from fastapi import APIRouter, Depends, Header, Query, Request
 from sqlalchemy.orm import Session
 
-from app.core.context import current_doctor
+from app.core.context import current_doctor, require_staff
 from app.core.db import get_session
 from app.core.models import DischargeStatus
 from app.modules.discharges import service
 from app.modules.discharges.schemas import (
+    ApproveIn,
     ApproveResult,
     DischargeCard,
     DischargeListItem,
@@ -17,7 +18,9 @@ from app.modules.discharges.schemas import (
     TemplateOption,
 )
 
-router = APIRouter(prefix="/api/v1/discharges", tags=["discharges"])
+router = APIRouter(
+    prefix="/api/v1/discharges", tags=["discharges"], dependencies=[Depends(require_staff)]
+)
 
 
 @router.post("/extract", response_model=ExtractResponse)
@@ -53,19 +56,35 @@ def approve_discharge(
     request: Request,
     session: Session = Depends(get_session),
     idempotency_key: str | None = Header(default=None, alias="Idempotency-Key", max_length=200),
+    body: ApproveIn | None = None,
 ) -> ApproveResult:
-    """Blocked while unclear fields remain. Repeating it (double tap) never sends twice."""
-    return service.approve(session, current_doctor(session), request.app.state.bus, discharge_id)
+    """Blocked while unclear fields remain, or until the patient's consent is recorded.
+    Repeating it (double tap) never sends twice."""
+    return service.approve(
+        session,
+        current_doctor(session),
+        request.app.state.bus,
+        discharge_id,
+        consent=body or ApproveIn(),
+        consent_version=request.app.state.settings.consent_version,
+    )
 
 
 @router.get("", response_model=list[DischargeListItem])
 def list_discharges(
+    request: Request,
     status: DischargeStatus | None = Query(default=None),
     q: str | None = Query(default=None, max_length=100, description="Search by patient name"),
     session: Session = Depends(get_session),
 ) -> list[DischargeListItem]:
     """Dashboard list: alerts first, filter by status, search by name."""
-    return service.list_discharges(session, current_doctor(session), status, q)
+    return service.list_discharges(
+        session,
+        current_doctor(session),
+        status,
+        q,
+        close_grace_days=request.app.state.settings.close_prompt_days_after_follow_up,
+    )
 
 
 @router.get("/{discharge_id}", response_model=DischargeOut)

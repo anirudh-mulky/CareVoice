@@ -51,6 +51,33 @@
         "title": "ActorType",
         "type": "string"
       },
+      "Adherence": {
+        "description": "Doses sent so far and how many the patient marked taken.",
+        "properties": {
+          "doses_sent": {
+            "title": "Doses Sent",
+            "type": "integer"
+          },
+          "doses_taken": {
+            "title": "Doses Taken",
+            "type": "integer"
+          },
+          "unscheduled": {
+            "items": {
+              "type": "string"
+            },
+            "title": "Unscheduled",
+            "type": "array"
+          }
+        },
+        "required": [
+          "doses_sent",
+          "doses_taken",
+          "unscheduled"
+        ],
+        "title": "Adherence",
+        "type": "object"
+      },
       "AdvanceResult": {
         "properties": {
           "patients": {
@@ -95,6 +122,76 @@
         "title": "AdvancedPatient",
         "type": "object"
       },
+      "AlertHandledIn": {
+        "description": "What the doctor did about the alert: kept in the audit trail (events table).",
+        "properties": {
+          "action": {
+            "enum": [
+              "called_patient",
+              "called_carer",
+              "asked_to_come_in",
+              "sent_to_emergency",
+              "no_action_needed"
+            ],
+            "title": "Action",
+            "type": "string"
+          },
+          "note": {
+            "anyOf": [
+              {
+                "maxLength": 500,
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Note"
+          }
+        },
+        "required": [
+          "action"
+        ],
+        "title": "AlertHandledIn",
+        "type": "object"
+      },
+      "ApproveIn": {
+        "description": "Consent, recorded when the doctor approves (DPDP: clear consent for health data and voice).\n\nNeeded once per patient; later discharges reuse it unless the consent wording changed.",
+        "properties": {
+          "consent_by": {
+            "anyOf": [
+              {
+                "enum": [
+                  "patient",
+                  "carer"
+                ],
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Consent By"
+          },
+          "consent_method": {
+            "anyOf": [
+              {
+                "enum": [
+                  "spoken",
+                  "ticked"
+                ],
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Consent Method"
+          }
+        },
+        "title": "ApproveIn",
+        "type": "object"
+      },
       "ApproveResult": {
         "properties": {
           "discharge": {
@@ -114,6 +211,24 @@
           "discharge"
         ],
         "title": "ApproveResult",
+        "type": "object"
+      },
+      "AuthOptions": {
+        "properties": {
+          "demo_login": {
+            "title": "Demo Login",
+            "type": "boolean"
+          },
+          "signup": {
+            "title": "Signup",
+            "type": "boolean"
+          }
+        },
+        "required": [
+          "demo_login",
+          "signup"
+        ],
+        "title": "AuthOptions",
         "type": "object"
       },
       "CardLabels": {
@@ -535,6 +650,13 @@
             ],
             "title": "Carer Phone"
           },
+          "checked_medicines": {
+            "items": {
+              "type": "string"
+            },
+            "title": "Checked Medicines",
+            "type": "array"
+          },
           "extra_instructions": {
             "items": {
               "type": "string"
@@ -564,6 +686,18 @@
               }
             ],
             "title": "Patient Name"
+          },
+          "patient_phone": {
+            "anyOf": [
+              {
+                "maxLength": 32,
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Patient Phone"
           },
           "side": {
             "anyOf": [
@@ -636,6 +770,13 @@
             ],
             "title": "Carer Phone"
           },
+          "checked_medicines": {
+            "items": {
+              "type": "string"
+            },
+            "title": "Checked Medicines",
+            "type": "array"
+          },
           "extra_instructions": {
             "items": {
               "type": "string"
@@ -665,6 +806,18 @@
               }
             ],
             "title": "Patient Name"
+          },
+          "patient_phone": {
+            "anyOf": [
+              {
+                "maxLength": 32,
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Patient Phone"
           },
           "side": {
             "anyOf": [
@@ -714,7 +867,9 @@
           "side",
           "language",
           "carer_phone",
-          "extra_instructions"
+          "patient_phone",
+          "extra_instructions",
+          "checked_medicines"
         ],
         "title": "DischargeCard",
         "type": "object"
@@ -731,6 +886,46 @@
               }
             ],
             "title": "Age"
+          },
+          "alert_escalated_to": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Alert Escalated To"
+          },
+          "alert_opened": {
+            "default": false,
+            "title": "Alert Opened",
+            "type": "boolean"
+          },
+          "alert_report_id": {
+            "anyOf": [
+              {
+                "format": "uuid",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Alert Report Id"
+          },
+          "alert_since": {
+            "anyOf": [
+              {
+                "format": "date-time",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Alert Since"
           },
           "approved_at": {
             "anyOf": [
@@ -794,6 +989,11 @@
             "title": "Patient Name",
             "type": "string"
           },
+          "ready_to_close": {
+            "default": false,
+            "title": "Ready To Close",
+            "type": "boolean"
+          },
           "recovery_day": {
             "title": "Recovery Day",
             "type": "integer"
@@ -819,7 +1019,12 @@
           "new_reports",
           "latest_report_id",
           "latest_report_type",
-          "card_unheard"
+          "card_unheard",
+          "alert_since",
+          "alert_report_id",
+          "alert_opened",
+          "alert_escalated_to",
+          "ready_to_close"
         ],
         "title": "DischargeListItem",
         "type": "object"
@@ -858,6 +1063,13 @@
             "title": "Discharged On",
             "type": "string"
           },
+          "hints": {
+            "additionalProperties": {
+              "$ref": "#/components/schemas/FieldHint"
+            },
+            "title": "Hints",
+            "type": "object"
+          },
           "id": {
             "format": "uuid",
             "title": "Id",
@@ -890,6 +1102,7 @@
           "status",
           "card",
           "unclear_fields",
+          "hints",
           "patient",
           "template_version",
           "discharged_on",
@@ -933,6 +1146,13 @@
           "card": {
             "$ref": "#/components/schemas/DischargeCard-Output"
           },
+          "hints": {
+            "additionalProperties": {
+              "$ref": "#/components/schemas/FieldHint"
+            },
+            "title": "Hints",
+            "type": "object"
+          },
           "matched_patient": {
             "anyOf": [
               {
@@ -968,10 +1188,67 @@
           "card",
           "unclear_fields",
           "matched_patient",
+          "hints",
           "source",
           "needs_review"
         ],
         "title": "ExtractResponse",
+        "type": "object"
+      },
+      "FieldHint": {
+        "description": "Why a field is unclear, shown under it. can_confirm: the doctor may tick \"Name checked\".",
+        "properties": {
+          "can_confirm": {
+            "default": false,
+            "title": "Can Confirm",
+            "type": "boolean"
+          },
+          "medicine_name": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Medicine Name"
+          },
+          "message": {
+            "title": "Message",
+            "type": "string"
+          },
+          "misheard": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Misheard"
+          },
+          "suggestion": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Suggestion"
+          }
+        },
+        "required": [
+          "message",
+          "suggestion",
+          "misheard",
+          "medicine_name",
+          "can_confirm"
+        ],
+        "title": "FieldHint",
         "type": "object"
       },
       "FlagItem": {
@@ -1099,6 +1376,61 @@
           "language"
         ],
         "title": "LanguageOut",
+        "type": "object"
+      },
+      "LoginIn": {
+        "properties": {
+          "email": {
+            "maxLength": 254,
+            "pattern": "^[^@\\s]+@[^@\\s]+\\.[^@\\s]+$",
+            "title": "Email",
+            "type": "string"
+          },
+          "password": {
+            "maxLength": 200,
+            "minLength": 1,
+            "title": "Password",
+            "type": "string"
+          }
+        },
+        "required": [
+          "email",
+          "password"
+        ],
+        "title": "LoginIn",
+        "type": "object"
+      },
+      "Me": {
+        "properties": {
+          "demo": {
+            "default": false,
+            "title": "Demo",
+            "type": "boolean"
+          },
+          "hospital": {
+            "title": "Hospital",
+            "type": "string"
+          },
+          "id": {
+            "title": "Id",
+            "type": "string"
+          },
+          "name": {
+            "title": "Name",
+            "type": "string"
+          },
+          "role": {
+            "title": "Role",
+            "type": "string"
+          }
+        },
+        "required": [
+          "id",
+          "name",
+          "role",
+          "hospital"
+        ],
+        "title": "Me",
         "type": "object"
       },
       "Medicine-Input": {
@@ -1362,6 +1694,11 @@
             ],
             "title": "Age"
           },
+          "consented": {
+            "default": false,
+            "title": "Consented",
+            "type": "boolean"
+          },
           "id": {
             "format": "uuid",
             "title": "Id",
@@ -1380,7 +1717,8 @@
           "id",
           "name",
           "age",
-          "preferred_language"
+          "preferred_language",
+          "consented"
         ],
         "title": "PatientRef",
         "type": "object"
@@ -2154,6 +2492,11 @@
             "title": "Id",
             "type": "string"
           },
+          "kind": {
+            "default": "reminder",
+            "title": "Kind",
+            "type": "string"
+          },
           "message_id": {
             "anyOf": [
               {
@@ -2169,6 +2512,18 @@
           "status": {
             "$ref": "#/components/schemas/JobStatus"
           },
+          "taken_at": {
+            "anyOf": [
+              {
+                "format": "date-time",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Taken At"
+          },
           "text_en": {
             "title": "Text En",
             "type": "string"
@@ -2180,6 +2535,8 @@
         },
         "required": [
           "id",
+          "kind",
+          "taken_at",
           "day",
           "time",
           "text_en",
@@ -2234,6 +2591,35 @@
           "created_at"
         ],
         "title": "SentMessage",
+        "type": "object"
+      },
+      "SignupIn": {
+        "properties": {
+          "email": {
+            "maxLength": 254,
+            "pattern": "^[^@\\s]+@[^@\\s]+\\.[^@\\s]+$",
+            "title": "Email",
+            "type": "string"
+          },
+          "name": {
+            "maxLength": 200,
+            "minLength": 2,
+            "title": "Name",
+            "type": "string"
+          },
+          "password": {
+            "maxLength": 200,
+            "minLength": 8,
+            "title": "Password",
+            "type": "string"
+          }
+        },
+        "required": [
+          "name",
+          "email",
+          "password"
+        ],
+        "title": "SignupIn",
         "type": "object"
       },
       "SpeakIn": {
@@ -2359,6 +2745,25 @@
           "modules"
         ],
         "title": "SystemStatus",
+        "type": "object"
+      },
+      "TakenResult": {
+        "properties": {
+          "job_id": {
+            "format": "uuid",
+            "title": "Job Id",
+            "type": "string"
+          },
+          "taken": {
+            "title": "Taken",
+            "type": "boolean"
+          }
+        },
+        "required": [
+          "job_id",
+          "taken"
+        ],
+        "title": "TakenResult",
         "type": "object"
       },
       "TeachbackAnswer": {
@@ -3017,6 +3422,23 @@
             "title": "Day",
             "type": "integer"
           },
+          "job_id": {
+            "anyOf": [
+              {
+                "format": "uuid",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Job Id"
+          },
+          "kind": {
+            "default": "reminder",
+            "title": "Kind",
+            "type": "string"
+          },
           "message_id": {
             "anyOf": [
               {
@@ -3036,6 +3458,11 @@
           "state": {
             "$ref": "#/components/schemas/ReminderState"
           },
+          "taken": {
+            "default": false,
+            "title": "Taken",
+            "type": "boolean"
+          },
           "text": {
             "title": "Text",
             "type": "string"
@@ -3046,6 +3473,9 @@
           }
         },
         "required": [
+          "kind",
+          "job_id",
+          "taken",
           "day",
           "time",
           "text",
@@ -3440,6 +3870,165 @@
   },
   "openapi": "3.1.0",
   "paths": {
+    "/api/v1/auth/demo": {
+      "post": {
+        "operationId": "demo_api_v1_auth_demo_post",
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Me"
+                }
+              }
+            },
+            "description": "Successful Response"
+          }
+        },
+        "summary": "Demo",
+        "tags": [
+          "auth"
+        ]
+      }
+    },
+    "/api/v1/auth/login": {
+      "post": {
+        "operationId": "login_api_v1_auth_login_post",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/LoginIn"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Me"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Login",
+        "tags": [
+          "auth"
+        ]
+      }
+    },
+    "/api/v1/auth/logout": {
+      "post": {
+        "operationId": "logout_api_v1_auth_logout_post",
+        "responses": {
+          "204": {
+            "description": "Successful Response"
+          }
+        },
+        "summary": "Logout",
+        "tags": [
+          "auth"
+        ]
+      }
+    },
+    "/api/v1/auth/me": {
+      "get": {
+        "operationId": "me_api_v1_auth_me_get",
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Me"
+                }
+              }
+            },
+            "description": "Successful Response"
+          }
+        },
+        "summary": "Me",
+        "tags": [
+          "auth"
+        ]
+      }
+    },
+    "/api/v1/auth/options": {
+      "get": {
+        "operationId": "options_api_v1_auth_options_get",
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/AuthOptions"
+                }
+              }
+            },
+            "description": "Successful Response"
+          }
+        },
+        "summary": "Options",
+        "tags": [
+          "auth"
+        ]
+      }
+    },
+    "/api/v1/auth/signup": {
+      "post": {
+        "operationId": "signup_api_v1_auth_signup_post",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/SignupIn"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "201": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Me"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Signup",
+        "tags": [
+          "auth"
+        ]
+      }
+    },
     "/api/v1/delivery/demo-links": {
       "get": {
         "description": "Demo only: links for every sent discharge, for the patient picker.",
@@ -3582,7 +4171,7 @@
     },
     "/api/v1/demo/reset": {
       "post": {
-        "description": "Restore the seeded demo data. Only available when DEMO_ENDPOINTS=true.",
+        "description": "Restore the seeded demo data. Signed-in staff only, and only when DEMO_ENDPOINTS=true.\n\nEvery account and session is reseeded too, so the caller is signed in again as the\ndemo doctor.",
         "operationId": "reset_demo_api_v1_demo_reset_post",
         "responses": {
           "200": {
@@ -3878,7 +4467,7 @@
     },
     "/api/v1/discharges/{discharge_id}/alert/handled": {
       "post": {
-        "description": "The doctor has dealt with the alert.",
+        "description": "The doctor has dealt with the alert, and says what they did (kept for audits).",
         "operationId": "alert_handled_api_v1_discharges__discharge_id__alert_handled_post",
         "parameters": [
           {
@@ -3892,6 +4481,16 @@
             }
           }
         ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/AlertHandledIn"
+              }
+            }
+          },
+          "required": true
+        },
         "responses": {
           "200": {
             "content": {
@@ -3922,7 +4521,7 @@
     },
     "/api/v1/discharges/{discharge_id}/approve": {
       "post": {
-        "description": "Blocked while unclear fields remain. Repeating it (double tap) never sends twice.",
+        "description": "Blocked while unclear fields remain, or until the patient's consent is recorded.\nRepeating it (double tap) never sends twice.",
         "operationId": "approve_discharge_api_v1_discharges__discharge_id__approve_post",
         "parameters": [
           {
@@ -3953,6 +4552,23 @@
             }
           }
         ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "anyOf": [
+                  {
+                    "$ref": "#/components/schemas/ApproveIn"
+                  },
+                  {
+                    "type": "null"
+                  }
+                ],
+                "title": "Body"
+              }
+            }
+          }
+        },
         "responses": {
           "200": {
             "content": {
@@ -4282,6 +4898,59 @@
         ]
       }
     },
+    "/api/v1/patient/{token}/reminders/{job_id}/taken": {
+      "post": {
+        "description": "The patient or carer tapped \"Taken\" on a medicine dose.",
+        "operationId": "taken_api_v1_patient__token__reminders__job_id__taken_post",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "token",
+            "required": true,
+            "schema": {
+              "title": "Token",
+              "type": "string"
+            }
+          },
+          {
+            "in": "path",
+            "name": "job_id",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "title": "Job Id",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/TakenResult"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Taken",
+        "tags": [
+          "patient"
+        ]
+      }
+    },
     "/api/v1/patient/{token}/reports": {
       "post": {
         "description": "What the patient said -> the read-back in their language (pending their yes/no).",
@@ -4587,6 +5256,66 @@
         ]
       }
     },
+    "/api/v1/patient/{token}/transcribe": {
+      "post": {
+        "description": "Patient: the same, only through a valid patient link.",
+        "operationId": "patient_transcribe_api_v1_patient__token__transcribe_post",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "token",
+            "required": true,
+            "schema": {
+              "title": "Token",
+              "type": "string"
+            }
+          },
+          {
+            "in": "query",
+            "name": "lang",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "maxLength": 8,
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Lang"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/TranscriptOut"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Patient Transcribe",
+        "tags": [
+          "patient"
+        ]
+      }
+    },
     "/api/v1/reminders/discharges/{discharge_id}": {
       "get": {
         "description": "Every reminder for one care episode: sent, upcoming or cancelled.",
@@ -4630,6 +5359,50 @@
           }
         },
         "summary": "Scheduled",
+        "tags": [
+          "reminders"
+        ]
+      }
+    },
+    "/api/v1/reminders/discharges/{discharge_id}/adherence": {
+      "get": {
+        "description": "Doses sent so far and how many the patient marked taken.",
+        "operationId": "adherence_api_v1_reminders_discharges__discharge_id__adherence_get",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "discharge_id",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "title": "Discharge Id",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Adherence"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Adherence",
         "tags": [
           "reminders"
         ]
@@ -5351,7 +6124,7 @@
     },
     "/api/v1/voice/transcribe": {
       "post": {
-        "description": "Raw audio body (Content-Type: audio/webm, max 2 MB) -> text, language, confidence.\n\nReal mode only; in demo mode this answers 409 browser_speech.",
+        "description": "Staff: raw audio body (audio/webm, max 2 MB) -> text, language, confidence.\n\nSigned-in staff only. Real mode only; in demo mode this answers 409 browser_speech.",
         "operationId": "transcribe_api_v1_voice_transcribe_post",
         "parameters": [
           {

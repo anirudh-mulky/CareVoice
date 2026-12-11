@@ -7,6 +7,7 @@ from fastapi.testclient import TestClient
 from app.core.db import Database
 from app.core.events import DomainEvent
 from app.modules.demo.service import seed_id
+from tests.support import CONSENT
 
 RAMESH = (
     "Ramesh, 68, cataract right eye, standard template, "
@@ -26,7 +27,10 @@ def full_episode(client: TestClient) -> str:
     doctor opens it, replies, handles the alert -> close."""
     card = client.post("/api/v1/discharges/extract", json={"transcript": RAMESH}).json()["card"]
     discharge_id: str = client.post("/api/v1/discharges", json=card).json()["id"]
-    client.post(f"/api/v1/discharges/{discharge_id}/approve")
+    client.post(
+        f"/api/v1/discharges/{discharge_id}/approve",
+        json=CONSENT,
+    )
     links = client.post(f"/api/v1/delivery/discharges/{discharge_id}/links").json()
     token = next(x for x in links if x["recipient_type"] == "patient")["url"].removeprefix("/p/")
 
@@ -47,7 +51,10 @@ def full_episode(client: TestClient) -> str:
     client.post(f"/api/v1/patient/{token}/reports/{rid}/confirm", json={"answer": True})
     client.patch(f"/api/v1/reports/{rid}", json={"status": "seen"})
     client.post(f"/api/v1/reports/{rid}/reply", json={"text": "I will call you in the next hour."})
-    client.post(f"/api/v1/discharges/{discharge_id}/alert/handled")
+    client.post(
+        f"/api/v1/discharges/{discharge_id}/alert/handled",
+        json={"action": "called_carer", "note": "Daughter will bring him in."},
+    )
     client.post(f"/api/v1/discharges/{discharge_id}/close")
     return discharge_id
 
@@ -81,7 +88,7 @@ def test_the_timeline_lists_every_step_with_times(client: TestClient) -> None:
         "Alert raised: dashboard turned red",
         "Doctor opened the report",
         "Doctor replied",
-        "Doctor marked the alert handled (now understood)",
+        "Doctor handled the alert: called the carer (after 1 min)",
         "Care episode closed; patient and carer links stopped working",
     ]
     positions = [titles.index(t) for t in expected_in_order]

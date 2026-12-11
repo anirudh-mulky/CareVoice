@@ -3,11 +3,12 @@ import uuid
 from fastapi import APIRouter, Depends, Header, Request
 from sqlalchemy.orm import Session
 
-from app.core.context import current_doctor
+from app.core.context import current_doctor, require_staff
 from app.core.db import get_session
 from app.modules.outcomes import service
 from app.modules.outcomes.schemas import (
     ActionResult,
+    AlertHandledIn,
     RemedyApproval,
     ReplyIn,
     ReplyPreview,
@@ -15,7 +16,7 @@ from app.modules.outcomes.schemas import (
 )
 
 # Doctor actions on a confirmed report, and on the care episode.
-router = APIRouter(prefix="/api/v1", tags=["outcomes"])
+router = APIRouter(prefix="/api/v1", tags=["outcomes"], dependencies=[Depends(require_staff)])
 
 
 @router.get("/reports/{report_id}/actions", response_model=ReportActions)
@@ -76,12 +77,21 @@ async def reply(
 
 @router.post("/discharges/{discharge_id}/alert/handled", response_model=ActionResult)
 def alert_handled(
-    discharge_id: uuid.UUID, request: Request, session: Session = Depends(get_session)
+    discharge_id: uuid.UUID,
+    body: AlertHandledIn,
+    request: Request,
+    session: Session = Depends(get_session),
 ) -> ActionResult:
-    """The doctor has dealt with the alert."""
+    """The doctor has dealt with the alert, and says what they did (kept for audits)."""
     staff = current_doctor(session)
     return service.handle_alert(
-        session, request.app.state.bus, staff.hospital_id, staff.id, discharge_id
+        session,
+        request.app.state.bus,
+        staff.hospital_id,
+        staff.id,
+        discharge_id,
+        action=body.action,
+        note=(body.note or "").strip() or None,
     )
 
 

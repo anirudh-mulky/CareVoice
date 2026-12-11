@@ -3,12 +3,14 @@ import uuid
 from fastapi import APIRouter, Depends
 from sqlalchemy.orm import Session
 
-from app.core.context import current_doctor
+from app.core.context import current_doctor, require_staff
 from app.core.db import get_session
 from app.modules.timeline import service
 from app.modules.timeline.schemas import Timeline
 
-router = APIRouter(prefix="/api/v1/timeline", tags=["timeline"])
+router = APIRouter(
+    prefix="/api/v1/timeline", tags=["timeline"], dependencies=[Depends(require_staff)]
+)
 
 
 @router.get("/discharges/{discharge_id}", response_model=Timeline)

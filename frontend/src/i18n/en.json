@@ -89,5 +89,8 @@
   "mic.insecure": "The microphone does not work on this link. Please type instead.",
   "patient.partly_translated": "Some lines changed recently and are shown in English until they are translated.",
   "share.message": "Your care card from the hospital: {url}",
-  "chat.sent_in": "Sent in {language}"
+  "chat.sent_in": "Sent in {language}",
+  "patient.care_closed": "Your care at home has finished. If you are worried, call the hospital.",
+  "patient.mark_taken": "I took it",
+  "patient.taken": "Taken"
 }

@@ -51,6 +51,16 @@ function server(viewer = { type: "patient", name: "Ramesh" }, card = CARD) {
       status: 404,
       body: { error: { code: "link_invalid", message: "This link is not valid any more." } },
     }),
+    "GET /api/v1/patient/closed": () => ({
+      status: 410,
+      body: {
+        error: {
+          code: "care_closed",
+          message: "Your care at home has finished.",
+          details: { hospital_phone: "+91 90000 00000", hospital_name: "CareVoice Demo Hospital", language: "kn" },
+        },
+      },
+    }),
   });
 }
 
@@ -147,4 +157,14 @@ test("a card with lines added since translation says some lines are in English",
   server({ type: "patient", name: "Ramesh" }, { ...CARD, translated: true, partly_translated: true } as typeof CARD);
   open("/p/good");
   expect(await screen.findByRole("note")).toHaveTextContent("ಕೆಲವು ಸಾಲುಗಳು ಇತ್ತೀಚೆಗೆ ಬದಲಾಗಿವೆ");
+});
+
+test("a closed care episode shows a calm screen in the patient's language with the hospital's number", async () => {
+  server();
+  open("/p/closed");
+  expect(await screen.findByText("ಮನೆಯಲ್ಲಿನ ನಿಮ್ಮ ಆರೈಕೆ ಮುಗಿದಿದೆ. ನಿಮಗೆ ಚಿಂತೆ ಇದ್ದರೆ, ಆಸ್ಪತ್ರೆಗೆ ಕರೆ ಮಾಡಿ.")).toBeInTheDocument();
+  const call = screen.getAllByRole("link").find((a) => a.getAttribute("href") === "tel:+919000000000");
+  expect(call).toBeDefined();
+  // No "speak now" or care card: nothing to report into.
+  expect(screen.queryByRole("navigation")).not.toBeInTheDocument();
 });

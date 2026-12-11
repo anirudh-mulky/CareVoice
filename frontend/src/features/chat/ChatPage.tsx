@@ -1,5 +1,6 @@
 import { useQuery } from "@tanstack/react-query";
-import { MessageCircle } from "lucide-react";
+import { ArrowRight, MessageCircle } from "lucide-react";
+import { Link } from "react-router-dom";
 import { getMessages, markPlayed } from "@/features/patient-home/api";
 import { usePatient } from "@/features/patient-home/usePatient";
 import { AudioPlayer } from "@/shared/AudioPlayer";
@@ -68,9 +69,21 @@ export function ChatPage() {
                     onPlayed={() => void markPlayed(token, m.id)}
                   />
                 )}
-                <p lang={msgLang} className="text-[17px] leading-snug whitespace-pre-line">
+                {/* The care card is long: a short preview here, the full card one tap away. */}
+                <p
+                  lang={msgLang}
+                  className={cn("text-[17px] leading-snug whitespace-pre-line", m.kind === "instructions" && "line-clamp-3")}
+                >
                   {m.text}
                 </p>
+                {m.kind === "instructions" && (
+                  <Link
+                    to={`/p/${token}`}
+                    className="flex min-h-11 items-center justify-center gap-2 rounded-full bg-primary px-4 text-[16px] font-semibold text-primary-foreground"
+                  >
+                    {t("patient.home")} <ArrowRight className="size-4" aria-hidden />
+                  </Link>
+                )}
                 {!mine && msgLang !== lang && (
                   <p className="text-[13.5px] text-foreground/70">{t("chat.sent_in", { language: LANGUAGES[msgLang].label })}</p>
                 )}
