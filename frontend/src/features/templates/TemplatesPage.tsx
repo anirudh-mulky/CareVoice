@@ -2,6 +2,7 @@ import { useQuery } from "@tanstack/react-query";
 import { ArrowUpRight, ClipboardList, Plus } from "lucide-react";
 import { Link } from "react-router-dom";
 import { LANGUAGES, isLang } from "@/shared/languages";
+import { UncheckedNote } from "@/shared/TranslationCheck";
 import { Badge } from "@/shared/ui/badge";
 import { Button } from "@/shared/ui/button";
 import { listTemplates } from "./api";
@@ -73,6 +74,7 @@ export function TemplatesPage() {
                 </Badge>
               ))}
             </div>
+            <UncheckedNote languages={t.unchecked_languages ?? []} />
           </Link>
         ))}
       </div>

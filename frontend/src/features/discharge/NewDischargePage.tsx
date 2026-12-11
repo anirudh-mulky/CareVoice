@@ -1,3 +1,4 @@
+import { UncheckedNote } from "@/shared/TranslationCheck";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import {
   ArrowLeft,
@@ -334,6 +335,13 @@ export function NewDischargePage() {
                   <span className="text-white/70">Add a name and template to save the draft.</span>
                 )}
               </p>
+              {(() => {
+                const chosen = templates.data?.find((t) => t.id === card.template_id);
+                const lang = card.language;
+                return lang && chosen?.unchecked_languages?.includes(lang) ? (
+                  <UncheckedNote languages={[lang]} className="bg-amber-50/95" />
+                ) : null;
+              })()}
               {draftId && !consented && <ConsentStep consent={consent} onChange={setConsent} />}
               <Button
                 size="lg"

@@ -915,6 +915,26 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/templates/{template_id}/translations/{language}/check": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Mark Translation Checked
+         * @description Record that a native speaker checked this language: who marked it, and when.
+         */
+        post: operations["mark_translation_checked_api_v1_templates__template_id__translations__language__check_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/timeline/discharges/{discharge_id}": {
         parameters: {
             query?: never;
@@ -2100,11 +2120,15 @@ export interface components {
             id: string;
             /** Name */
             name: string;
+            /** Unchecked Languages */
+            unchecked_languages: string[];
             /** Version */
             version: number;
         };
         /** TemplateOut */
         TemplateOut: {
+            /** Checks */
+            checks: components["schemas"]["TranslationCheck"][];
             /** Condition */
             condition: string;
             /**
@@ -2196,6 +2220,8 @@ export interface components {
             name: string;
             /** Red Flags */
             red_flags: number;
+            /** Unchecked Languages */
+            unchecked_languages: string[];
             /** Version */
             version: number;
         };
@@ -2282,6 +2308,18 @@ export interface components {
             language: string;
             /** Text */
             text: string;
+        };
+        /**
+         * TranslationCheck
+         * @description Whether a native speaker has checked one language of a template version.
+         */
+        TranslationCheck: {
+            /** Language */
+            language: string;
+            /** Verified At */
+            verified_at: string | null;
+            /** Verified By */
+            verified_by: string | null;
         };
         /** ValidationError */
         ValidationError: {
@@ -3987,6 +4025,40 @@ export interface operations {
             header?: never;
             path: {
                 template_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["TemplateOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    mark_translation_checked_api_v1_templates__template_id__translations__language__check_post: {
+        parameters: {
+            query?: {
+                version?: number | null;
+            };
+            header?: never;
+            path: {
+                template_id: string;
+                language: string;
             };
             cookie?: never;
         };

@@ -116,6 +116,8 @@ class TemplateOption(Schema):
     version: int
     name: str
     condition: str
+    # Languages whose translation no native speaker has checked yet (shown before approval).
+    unchecked_languages: list[str] = Field(default_factory=list)
 
 
 ApproveOutcome = Literal["approved", "already_approved"]

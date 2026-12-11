@@ -3172,6 +3172,13 @@
             "title": "Name",
             "type": "string"
           },
+          "unchecked_languages": {
+            "items": {
+              "type": "string"
+            },
+            "title": "Unchecked Languages",
+            "type": "array"
+          },
           "version": {
             "title": "Version",
             "type": "integer"
@@ -3181,13 +3188,21 @@
           "id",
           "version",
           "name",
-          "condition"
+          "condition",
+          "unchecked_languages"
         ],
         "title": "TemplateOption",
         "type": "object"
       },
       "TemplateOut": {
         "properties": {
+          "checks": {
+            "items": {
+              "$ref": "#/components/schemas/TranslationCheck"
+            },
+            "title": "Checks",
+            "type": "array"
+          },
           "condition": {
             "maxLength": 200,
             "minLength": 1,
@@ -3307,6 +3322,7 @@
           "versions",
           "languages",
           "translations",
+          "checks",
           "created_at"
         ],
         "title": "TemplateOut",
@@ -3442,6 +3458,13 @@
             "title": "Red Flags",
             "type": "integer"
           },
+          "unchecked_languages": {
+            "items": {
+              "type": "string"
+            },
+            "title": "Unchecked Languages",
+            "type": "array"
+          },
           "version": {
             "title": "Version",
             "type": "integer"
@@ -3456,6 +3479,7 @@
           "red_flags",
           "minor_symptoms",
           "languages",
+          "unchecked_languages",
           "created_at"
         ],
         "title": "TemplateSummary",
@@ -3681,6 +3705,45 @@
           "confidence"
         ],
         "title": "TranscriptOut",
+        "type": "object"
+      },
+      "TranslationCheck": {
+        "description": "Whether a native speaker has checked one language of a template version.",
+        "properties": {
+          "language": {
+            "title": "Language",
+            "type": "string"
+          },
+          "verified_at": {
+            "anyOf": [
+              {
+                "format": "date-time",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Verified At"
+          },
+          "verified_by": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Verified By"
+          }
+        },
+        "required": [
+          "language",
+          "verified_by",
+          "verified_at"
+        ],
+        "title": "TranslationCheck",
         "type": "object"
       },
       "ValidationError": {
@@ -6360,6 +6423,77 @@
           }
         },
         "summary": "Get Template",
+        "tags": [
+          "templates"
+        ]
+      }
+    },
+    "/api/v1/templates/{template_id}/translations/{language}/check": {
+      "post": {
+        "description": "Record that a native speaker checked this language: who marked it, and when.",
+        "operationId": "mark_translation_checked_api_v1_templates__template_id__translations__language__check_post",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "template_id",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "title": "Template Id",
+              "type": "string"
+            }
+          },
+          {
+            "in": "path",
+            "name": "language",
+            "required": true,
+            "schema": {
+              "pattern": "^(kn|hi|ta)$",
+              "title": "Language",
+              "type": "string"
+            }
+          },
+          {
+            "in": "query",
+            "name": "version",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "minimum": 1,
+                  "type": "integer"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Version"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/TemplateOut"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Mark Translation Checked",
         "tags": [
           "templates"
         ]

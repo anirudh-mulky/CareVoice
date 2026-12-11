@@ -83,8 +83,8 @@ const CARD: DischargeCard = {
   extra_instructions: [],
 };
 const TEMPLATES = [
-  { id: "t-cat", version: 1, name: "Cataract surgery", condition: "cataract" },
-  { id: "t-cs", version: 1, name: "C-section", condition: "c-section" },
+  { id: "t-cat", version: 1, name: "Cataract surgery", condition: "cataract", unchecked_languages: [] },
+  { id: "t-cs", version: 1, name: "C-section", condition: "c-section", unchecked_languages: [] },
 ];
 
 test("the discharge card's dropdowns and numbers can be spoken", async () => {
