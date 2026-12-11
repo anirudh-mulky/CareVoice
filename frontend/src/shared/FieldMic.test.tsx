@@ -73,6 +73,8 @@ test("a spelled-out email is written as an address", async () => {
 });
 
 const CARD: DischargeCard = {
+  source: "dictation",
+  allergy_checked: false,
   patient_name: "Ramesh",
   age: 68,
   template_id: "t-cat",

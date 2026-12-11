@@ -28,7 +28,12 @@ export const staffLogin = (email: string, password: string) =>
   call<Me>("POST", "/api/v1/auth/login", { email, password });
 export const staffSignup = (name: string, email: string, password: string) =>
   call<Me>("POST", "/api/v1/auth/signup", { name, email, password });
-export const demoLogin = () => call<Me>("POST", "/api/v1/auth/demo");
+/** The demo doctor, or the demo nurse (who discharges and runs teach-back; remedies stay with doctors). */
+export const demoLogin = (role: "doctor" | "nurse" = "doctor") =>
+  call<Me>("POST", `/api/v1/auth/demo${role === "nurse" ? "?role=nurse" : ""}`);
+
+/** Remedies, replies to patients and closing care are doctors' decisions. */
+export const isDoctor = (me: Me | null | undefined) => !me || me.role === "doctor";
 export const staffLogout = () => call<void>("POST", "/api/v1/auth/logout");
 
 /** The signed-in staff member, or null when nobody is signed in. */

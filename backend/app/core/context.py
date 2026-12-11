@@ -145,10 +145,18 @@ def current_doctor(session: Session) -> Staff:
     return staff
 
 
-def demo_doctor(session: Session) -> User:
+def require_doctor(staff: Staff) -> Staff:
+    """Clinical decisions (a remedy, a reply, closing care) stay with doctors; nurses discharge,
+    check teach-back and handle alerts."""
+    if staff.role is not Role.doctor:
+        raise AppError(403, "doctor_only", "Only a doctor can do this. Ask the doctor on duty.")
+    return staff
+
+
+def demo_doctor(session: Session, role: Role = Role.doctor) -> User:
     user = session.scalars(
-        select(User).where(User.role == Role.doctor).order_by(User.created_at, User.name)
+        select(User).where(User.role == role).order_by(User.created_at, User.name)
     ).first()
     if user is None:
-        raise AppError(503, "no_staff", "No doctor is set up. Reset the demo data.")
+        raise AppError(503, "no_staff", f"No {role.value} is set up. Reset the demo data.")
     return user

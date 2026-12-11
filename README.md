@@ -94,7 +94,22 @@ How to trigger every error case on purpose is in [docs/error-handling.md](docs/e
 | Speech to text | Browser Web Speech API (Chrome) | Sarvam AI, on the server |
 | Spoken voice | Browser speech synthesis | Sarvam AI, stored as audio |
 | Translation | Pre-translated templates and demo phrases | Sarvam AI, or the LLM |
-| Understanding dictation and reports | Rule engine with Kannada, Hindi, Tamil and English word lists | Groq, with the rule engine as fallback |
+| Understanding dictation and reports | Rule engine with word lists for 11 languages | Groq, with the rule engine as fallback |
+
+### Languages
+
+Patients can choose English or any of India's 22 scheduled languages. Support comes in two tiers:
+
+| | Languages | What works |
+|---|---|---|
+| Spoken | Hindi, Bengali, Telugu, Marathi, Tamil, Gujarati, Kannada, Malayalam, Odia, Punjabi | Screens, phrases, spoken voice (Sarvam) and the rule engine's red-flag word lists |
+| Text | Urdu, Assamese, Maithili, Santali, Kashmiri, Nepali, Sindhi, Dogri, Konkani, Manipuri, Bodo, Sanskrit | Screens and phrases in the language; the phone's own voice, where it has one. In real mode, Sarvam speech-to-text and translation. Red flags are found after translation to English, so **real mode is needed** to catch them in these languages |
+
+Kannada, Tamil and Hindi were there first. Every other language was drafted by the team and **no
+native speaker has checked it yet**: the screen text, the patient phrases and the red-flag word
+lists. A template's medical content (red flags, medicines) reaches a patient only through
+translations a person has checked. Until a language has them, the patient sees that content in
+English, marked as not yet translated.
 
 Demo mode starts with no setup. To see real mode without any keys, open the live link above. To use
 real mode on your own machine:
@@ -161,9 +176,11 @@ make reset     # restore the demo data in the local database
 
 CI runs the lint, type checks, tests, a secret scan (gitleaks) and a Docker build on every push.
 
-Test counts today: **468 backend tests** (pytest) and **158 frontend tests** (Vitest). The backend
-count includes a safety eval of **54 spoken symptom phrases** (13 Kannada, 14 Hindi, 13 Tamil,
-14 English) that must each land on the right red flag, minor symptom or "escalate".
+Test counts today: **622 backend tests** (pytest) and **197 frontend tests** (Vitest). The backend
+count includes a safety eval of **111 spoken symptom phrases** in 11 languages (13 Kannada,
+14 Hindi, 13 Tamil, 14 English, 9 Bengali, and 8 each in Telugu, Marathi, Gujarati, Malayalam,
+Odia and Punjabi) that must each land on the right red flag, minor symptom or "escalate". The
+team wrote all of them; no native speaker has checked the 57 in the newer languages.
 
 ## Deploying
 

@@ -31,8 +31,16 @@ def analyse_symptom(data: AnalyseSymptomInput, lexicon: Lexicon | None = None) -
     text = " . ".join(t for t in (data.transcript_native, data.transcript_en) if t)
     clauses = clauses_of(text, lex.clause_breakers)
 
+    # Another language's keyword that is an everyday word in the patient's own language
+    # (romanised Bengali "ache" = "there is", not the English "ache") is not a symptom.
+    false_friends = pack.words("false_friends")
+
+    def false_friend(h: Hit) -> bool:
+        said = " ".join(clauses[h.clause][h.start : h.end])
+        return h.keyword.language != pack.code and said in false_friends
+
     def live(hits: list[Hit]) -> list[Hit]:
-        return [h for h in hits if not h.negated]
+        return [h for h in hits if not h.negated and not false_friend(h)]
 
     flag_hits: dict[str, list[Hit]] = {}
     for flag in data.red_flags:
@@ -108,6 +116,9 @@ def analyse_symptom(data: AnalyseSymptomInput, lexicon: Lexicon | None = None) -
     remedies = {m.id: m.remedy_en for m in data.minor_symptoms}
     matched_minors = list(minor_hits)
 
+    # A language without its own word list has no symptom names to read back in: a general
+    # read-back in its own words beats one made of English labels.
+    has_labels = pack.code == "en" or any(pack.code in c.labels for c in lex.concepts.values())
     if symptoms:
         names = ", ".join(s.name_en for s in symptoms)
         summary = f"Patient reports {names}"
@@ -118,7 +129,11 @@ def analyse_symptom(data: AnalyseSymptomInput, lexicon: Lexicon | None = None) -
             summary += f" on recovery day {data.recovery_day}"
         summary += "."
         joiner = f" {pack.text('joiner', 'and')} "
-        read_back = pack.text("read_back").format(items=joiner.join(native_items))
+        read_back = (
+            pack.text("read_back").format(items=joiner.join(native_items))
+            if has_labels
+            else pack.text("read_back_general")
+        )
     else:
         quoted = (data.transcript_en or data.transcript_native).strip()
         summary = f'Patient says: "{quoted}". No listed symptom was recognised.'

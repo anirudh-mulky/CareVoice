@@ -1,0 +1,15 @@
+# Kashmiri: a light pack. Drafted, not yet checked by a native speaker.
+# No red-flag keywords and no negation or clause words on purpose: a red flag in Kashmiri is
+# caught from Sarvam's English translation (real mode), and nothing here can change how
+# another language is read. Holds what the app says back and the yes/no words only.
+language: ks
+label: "کٲشُر"
+names: ["kashmiri", "koshur", "کٲشُر"]
+
+"yes": ["aa", "آ"]
+"no": ["na", "نہ"]
+
+read_back: "تۄہیہ ووٚنِو: {items}۔ کیا یہ چھُ ٹھیک؟"
+read_back_general: "تۄہنٛز کتھ سوزنہٕ یِیہِ تۄہنٛدِس ڈاکٹرس۔ ٹھیک چھا؟"
+joiner: "تہٕ"
+very: "سیٹھا"

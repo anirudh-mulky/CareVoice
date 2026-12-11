@@ -1,7 +1,7 @@
 import { Check } from "lucide-react";
 import { cn } from "@/shared/lib/utils";
 
-const STEPS = ["Dictate", "Check", "Approve", "Share"] as const;
+const STEPS = ["Capture", "Check", "Approve", "Share"] as const;
 
 /** Where the doctor is in the discharge: Dictate -> Check -> Approve -> Share. */
 export function DischargeSteps({ current }: { current: number }) {

@@ -16,6 +16,6 @@ class Discharge(BaseModel):
     template_name: str | None = None
     side: Literal["right", "left", "both"] | None = None
     extra_instructions: list[str] = Field(default_factory=list)
-    language: str | None = None  # code: kn, hi, ta, en
+    language: str | None = None  # a code from app/rules/languages.py, e.g. kn, hi, or
     carer_phone: str | None = None
     unclear_fields: list[str] = Field(default_factory=list)

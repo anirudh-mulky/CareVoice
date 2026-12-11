@@ -86,6 +86,26 @@ def test_spoken_audio_is_made_once_and_cached(client: TestClient) -> None:
     assert len(tts.calls) == 2
 
 
+class VoicedTTS(FakeTTS):
+    """A server voice that, like Sarvam's, speaks only some languages."""
+
+    def can_speak(self, lang: str) -> bool:
+        return lang in {"kn", "hi"}
+
+
+def test_a_language_with_no_server_voice_is_read_by_the_phone(client: TestClient) -> None:
+    token = patient_token(client)
+    tts = VoicedTTS()
+    install(client, ProviderKind.tts, tts)
+    res = client.post(
+        f"/api/v1/patient/{token}/speak", json={"text": "آج ہی آئیں", "language": "ur"}
+    )
+    assert res.status_code == 409 and res.json()["error"]["code"] == "browser_speech"
+    ok = client.post(f"/api/v1/patient/{token}/speak", json={"text": "ನಮಸ್ಕಾರ", "language": "kn"})
+    assert ok.status_code == 200
+    assert tts.calls == [("ನಮಸ್ಕಾರ", "kn")]
+
+
 def test_speech_needs_a_valid_patient_link(client: TestClient) -> None:
     install(client, ProviderKind.tts, FakeTTS())
     res = client.post(

@@ -231,6 +231,36 @@
         "title": "AuthOptions",
         "type": "object"
       },
+      "BriefLine": {
+        "properties": {
+          "label": {
+            "title": "Label",
+            "type": "string"
+          },
+          "text": {
+            "title": "Text",
+            "type": "string"
+          },
+          "tone": {
+            "default": "info",
+            "enum": [
+              "alert",
+              "warn",
+              "ok",
+              "info"
+            ],
+            "title": "Tone",
+            "type": "string"
+          }
+        },
+        "required": [
+          "label",
+          "text",
+          "tone"
+        ],
+        "title": "BriefLine",
+        "type": "object"
+      },
       "CardLabels": {
         "properties": {
           "do": {
@@ -638,6 +668,25 @@
             ],
             "title": "Age"
           },
+          "allergies": {
+            "anyOf": [
+              {
+                "items": {
+                  "type": "string"
+                },
+                "type": "array"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Allergies"
+          },
+          "allergy_checked": {
+            "default": false,
+            "title": "Allergy Checked",
+            "type": "boolean"
+          },
           "carer_phone": {
             "anyOf": [
               {
@@ -656,6 +705,25 @@
             },
             "title": "Checked Medicines",
             "type": "array"
+          },
+          "conditions": {
+            "items": {
+              "type": "string"
+            },
+            "title": "Conditions",
+            "type": "array"
+          },
+          "diagnosis": {
+            "anyOf": [
+              {
+                "maxLength": 500,
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Diagnosis"
           },
           "extra_instructions": {
             "items": {
@@ -714,6 +782,27 @@
               }
             ],
             "title": "Side"
+          },
+          "source": {
+            "default": "dictation",
+            "enum": [
+              "dictation",
+              "summary"
+            ],
+            "title": "Source",
+            "type": "string"
+          },
+          "summary_text": {
+            "anyOf": [
+              {
+                "maxLength": 20000,
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Summary Text"
           },
           "template_id": {
             "anyOf": [
@@ -758,6 +847,25 @@
             ],
             "title": "Age"
           },
+          "allergies": {
+            "anyOf": [
+              {
+                "items": {
+                  "type": "string"
+                },
+                "type": "array"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Allergies"
+          },
+          "allergy_checked": {
+            "default": false,
+            "title": "Allergy Checked",
+            "type": "boolean"
+          },
           "carer_phone": {
             "anyOf": [
               {
@@ -776,6 +884,25 @@
             },
             "title": "Checked Medicines",
             "type": "array"
+          },
+          "conditions": {
+            "items": {
+              "type": "string"
+            },
+            "title": "Conditions",
+            "type": "array"
+          },
+          "diagnosis": {
+            "anyOf": [
+              {
+                "maxLength": 500,
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Diagnosis"
           },
           "extra_instructions": {
             "items": {
@@ -835,6 +962,27 @@
             ],
             "title": "Side"
           },
+          "source": {
+            "default": "dictation",
+            "enum": [
+              "dictation",
+              "summary"
+            ],
+            "title": "Source",
+            "type": "string"
+          },
+          "summary_text": {
+            "anyOf": [
+              {
+                "maxLength": 20000,
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Summary Text"
+          },
           "template_id": {
             "anyOf": [
               {
@@ -869,7 +1017,13 @@
           "carer_phone",
           "patient_phone",
           "extra_instructions",
-          "checked_medicines"
+          "checked_medicines",
+          "source",
+          "diagnosis",
+          "allergies",
+          "conditions",
+          "allergy_checked",
+          "summary_text"
         ],
         "title": "DischargeCard",
         "type": "object"
@@ -1167,6 +1321,24 @@
             "title": "Needs Review",
             "type": "boolean"
           },
+          "notes": {
+            "items": {
+              "type": "string"
+            },
+            "title": "Notes",
+            "type": "array"
+          },
+          "read_via": {
+            "default": "dictation",
+            "enum": [
+              "dictation",
+              "text",
+              "pdf_text",
+              "photo"
+            ],
+            "title": "Read Via",
+            "type": "string"
+          },
           "source": {
             "title": "Source",
             "type": "string"
@@ -1190,7 +1362,9 @@
           "matched_patient",
           "hints",
           "source",
-          "needs_review"
+          "needs_review",
+          "read_via",
+          "notes"
         ],
         "title": "ExtractResponse",
         "type": "object"
@@ -1914,6 +2088,47 @@
           "suggested_language"
         ],
         "title": "ReadBack",
+        "type": "object"
+      },
+      "RecoveryBrief": {
+        "properties": {
+          "discharge_id": {
+            "format": "uuid",
+            "title": "Discharge Id",
+            "type": "string"
+          },
+          "generated_at": {
+            "format": "date-time",
+            "title": "Generated At",
+            "type": "string"
+          },
+          "lines": {
+            "items": {
+              "$ref": "#/components/schemas/BriefLine"
+            },
+            "title": "Lines",
+            "type": "array"
+          },
+          "open_items": {
+            "items": {
+              "type": "string"
+            },
+            "title": "Open Items",
+            "type": "array"
+          },
+          "text": {
+            "title": "Text",
+            "type": "string"
+          }
+        },
+        "required": [
+          "discharge_id",
+          "generated_at",
+          "text",
+          "lines",
+          "open_items"
+        ],
+        "title": "RecoveryBrief",
         "type": "object"
       },
       "RedFlag-Input": {
@@ -4077,6 +4292,22 @@
     "/api/v1/auth/demo": {
       "post": {
         "operationId": "demo_api_v1_auth_demo_post",
+        "parameters": [
+          {
+            "in": "query",
+            "name": "role",
+            "required": false,
+            "schema": {
+              "default": "doctor",
+              "enum": [
+                "doctor",
+                "nurse"
+              ],
+              "title": "Role",
+              "type": "string"
+            }
+          }
+        ],
         "responses": {
           "200": {
             "content": {
@@ -4087,6 +4318,16 @@
               }
             },
             "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
           }
         },
         "summary": "Demo",
@@ -4604,6 +4845,84 @@
         ]
       }
     },
+    "/api/v1/discharges/summary": {
+      "post": {
+        "description": "The signed discharge summary -> a draft card. Send a photo (JPEG, PNG), a PDF or the\nsummary's text as the raw request body. Nothing is saved; staff check and approve.",
+        "operationId": "extract_from_summary_api_v1_discharges_summary_post",
+        "requestBody": {
+          "content": {
+            "application/pdf": {
+              "schema": {
+                "format": "binary",
+                "type": "string"
+              }
+            },
+            "image/jpeg": {
+              "schema": {
+                "format": "binary",
+                "type": "string"
+              }
+            },
+            "image/png": {
+              "schema": {
+                "format": "binary",
+                "type": "string"
+              }
+            },
+            "image/webp": {
+              "schema": {
+                "format": "binary",
+                "type": "string"
+              }
+            },
+            "text/plain": {
+              "schema": {
+                "type": "string"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ExtractResponse"
+                }
+              }
+            },
+            "description": "Successful Response"
+          }
+        },
+        "summary": "Extract From Summary",
+        "tags": [
+          "discharges"
+        ]
+      }
+    },
+    "/api/v1/discharges/summary/sample": {
+      "get": {
+        "description": "A synthetic printed discharge summary to print and photograph, or to read as text.",
+        "operationId": "sample_summary_api_v1_discharges_summary_sample_get",
+        "responses": {
+          "200": {
+            "content": {
+              "text/plain": {
+                "schema": {
+                  "type": "string"
+                }
+              }
+            },
+            "description": "Successful Response"
+          }
+        },
+        "summary": "Sample Summary",
+        "tags": [
+          "discharges"
+        ]
+      }
+    },
     "/api/v1/discharges/templates": {
       "get": {
         "description": "Templates the card's template picker offers (latest version of each).",
@@ -4851,6 +5170,50 @@
           }
         },
         "summary": "Approve Discharge",
+        "tags": [
+          "discharges"
+        ]
+      }
+    },
+    "/api/v1/discharges/{discharge_id}/brief": {
+      "get": {
+        "description": "What happened at home, in English, for the doctor at the follow-up visit (about 30 s\nread aloud). Built from the record only, never by an LLM.",
+        "operationId": "recovery_brief_api_v1_discharges__discharge_id__brief_get",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "discharge_id",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "title": "Discharge Id",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/RecoveryBrief"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Recovery Brief",
         "tags": [
           "discharges"
         ]

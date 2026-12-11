@@ -11,6 +11,7 @@ import { Badge } from "@/shared/ui/badge";
 import { getAdherence, getDischarge, getEpisodeReports, getReminders, getTimeline } from "./api";
 import { PageSkeleton } from "@/shared/ui/skeleton";
 import { CallButtons } from "@/shared/CallButtons";
+import { RecoveryBrief } from "./RecoveryBrief";
 
 const REFRESH_MS = 10_000;
 const when = new Intl.DateTimeFormat("en-IN", { day: "numeric", month: "short", hour: "numeric", minute: "2-digit" });
@@ -20,7 +21,7 @@ const TONE: Record<string, string> = {
   danger: "bg-red-600",
   neutral: "bg-black/25",
 };
-const ACTOR: Record<string, string> = { patient: "Patient", carer: "Carer", doctor: "Doctor", system: "CareVoice" };
+const ACTOR: Record<string, string> = { patient: "Patient", carer: "Carer", doctor: "Doctor", nurse: "Nurse", system: "CareVoice" };
 const REMINDER_STATUS: Record<string, string> = {
   pending: "Upcoming",
   done: "Sent",
@@ -141,6 +142,20 @@ export function PatientRecordPage() {
                 {d.card.template_name}
                 {d.card.side && ` (${d.card.side} side)`} · day {d.recovery_day} · {langLabel}
               </p>
+              {(d.card.allergies?.length || d.card.conditions?.length) ? (
+                <p className="mt-1 flex flex-wrap gap-1.5 text-[13px] font-medium">
+                  {d.card.allergies?.map((a) => (
+                    <span key={a} className="rounded-full bg-red-50 px-2.5 py-0.5 text-red-900 ring-1 ring-red-200">
+                      Allergy: {a}
+                    </span>
+                  ))}
+                  {d.card.conditions?.map((c) => (
+                    <span key={c} className="rounded-full bg-black/[0.05] px-2.5 py-0.5 text-foreground/80">
+                      {c}
+                    </span>
+                  ))}
+                </p>
+              ) : null}
             </div>
           </div>
           <StatusBadge status={d.status} />
@@ -149,6 +164,7 @@ export function PatientRecordPage() {
 
       <div className="grid items-start gap-6 xl:grid-cols-[minmax(0,1fr)_24rem]">
         <div className="order-3 flex min-w-0 flex-col gap-6 xl:order-none">
+          {d.status !== "draft" && <RecoveryBrief dischargeId={d.id} />}
           <section aria-labelledby="reports-title" className={cn(CARD, "p-5 sm:p-6")}>
             <h2 id="reports-title" className="flex items-center gap-2 text-[18px] font-semibold">
               <FileText className="size-5 text-foreground/70" aria-hidden /> Reports

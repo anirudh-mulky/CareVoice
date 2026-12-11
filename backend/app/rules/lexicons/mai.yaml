@@ -1,0 +1,15 @@
+# Maithili: a light pack. Drafted, not yet checked by a native speaker.
+# No red-flag keywords and no negation or clause words on purpose: a red flag in Maithili is
+# caught from Sarvam's English translation (real mode), and nothing here can change how
+# another language is read. Holds what the app says back and the yes/no words only.
+language: mai
+label: "मैथिली"
+names: ["maithili", "मैथिली"]
+
+"yes": ["han", "हँ", "thik", "ठीक"]
+"no": ["nahi", "नहि", "galat", "गलत"]
+
+read_back: "अहाँ कहलहुँ: {items}। की ई ठीक अछि?"
+read_back_general: "अहाँक बात अहाँक डाक्टर लग पठाओल जाएत। ठीक अछि?"
+joiner: "आ"
+very: "बहुत"

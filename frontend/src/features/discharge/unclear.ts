@@ -9,6 +9,7 @@ export function unclearReason(field: string): string {
       language: "Choose the patient's language.",
       carer_phone: "Check the phone number (10 digits).",
       patient_phone: "Check the phone number (10 digits).",
+      allergies: "Record the allergies, or tick No known allergies.",
     }[field] ?? "Please check this."
   );
 }

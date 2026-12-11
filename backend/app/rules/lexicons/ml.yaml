@@ -1,0 +1,85 @@
+# Malayalam lexicon: Malayalam script and romanised (Manglish). Drafted, not yet checked by a
+# native speaker. Negation and clause words join a list shared by every language: add only
+# words that cannot mean anything else in another language. Romanised "pani" (fever) is left
+# out on purpose: in Hinglish it is water.
+language: ml
+label: മലയാളം
+names: [malayalam, മലയാളം]
+
+concepts:
+  pain:
+    label: വേദന
+    keywords: [vedana, വേദന, vedanikkunnu, വേദനിക്കുന്നു]
+  redness:
+    label: ചുവപ്പ്
+    keywords: [chuvappu, ചുവപ്പ്, chuvannu, ചുവന്നു]
+  vision_loss:
+    label: കാഴ്ച ഇല്ലാതാകൽ
+    keywords: [kaanunnilla, കാണുന്നില്ല, kazhcha poyi, കാഴ്ച പോയി, iruttu, ഇരുട്ട്]
+  blur:
+    label: മങ്ങിയ കാഴ്ച
+    keywords: [mangal, മങ്ങൽ, mangiya, മങ്ങിയ, mangunnu, മങ്ങുന്നു]
+  pus:
+    label: പഴുപ്പ്
+    keywords: [pazhuppu, പഴുപ്പ്, chalam, ചലം]
+  discharge:
+    label: ഒട്ടുന്ന സ്രവം
+    keywords: [ottal, ഒട്ടൽ, ottunnu, ഒട്ടുന്നു, sravam, സ്രവം]
+  flashes:
+    label: മിന്നൽ അല്ലെങ്കിൽ കറുത്ത പുള്ളികൾ
+    keywords: [minnal, മിന്നൽ, karutha pulli, കറുത്ത പുള്ളി, thirasheela, തിരശ്ശീല]
+  vomiting:
+    label: ഛർദ്ദി
+    keywords: [chardi, ഛർദ്ദി, chhardi]
+  nausea:
+    label: ഓക്കാനം
+    keywords: [okkanam, ഓക്കാനം]
+  bleeding:
+    label: രക്തസ്രാവം
+    keywords: [raktham, രക്തം, chora, ചോര, rakthasraavam, രക്തസ്രാവം]
+  fever:
+    label: പനി
+    keywords: [പനി, panikkunnu, പനിക്കുന്നു, pani undu, virayal, വിറയൽ]
+  swelling:
+    label: നീര്
+    keywords: [neerkettu, നീർക്കെട്ട്, നീര്, veekkam, വീക്കം]
+  wound_problem:
+    label: തുന്നൽ അഴിയൽ
+    keywords: [thunnal azhinju, തുന്നൽ അഴിഞ്ഞു, murivu thurannu, മുറിവ് തുറന്നു]
+  breathless:
+    label: ശ്വാസംമുട്ടൽ അല്ലെങ്കിൽ നെഞ്ചുവേദന
+    keywords: [shwasam muttal, ശ്വാസം മുട്ടൽ, swasam muttal, ശ്വാസംമുട്ടൽ, nenjuvedana, നെഞ്ചുവേദന, nenju vedana]
+  itching:
+    label: ചൊറിച്ചിൽ
+    keywords: [chorichil, ചൊറിച്ചിൽ]
+  watering:
+    label: കണ്ണിൽ നിന്ന് വെള്ളം വരൽ
+    keywords: [vellam varunnu, വെള്ളം വരുന്നു, kanneer, കണ്ണീർ]
+  glare:
+    label: വെളിച്ചം സഹിക്കാൻ പ്രയാസം
+    keywords: [velicham sahikkan, വെളിച്ചം സഹിക്കാൻ, kannu manjalikkunnu, കണ്ണ് മഞ്ഞളിക്കുന്നു]
+  constipation:
+    label: മലബന്ധം
+    keywords: [malabandham, മലബന്ധം]
+
+negation_before: []
+# "vedana illa" = no pain.
+negation_after: [illa, ഇല്ല, alla, അല്ല]
+# "vedanayilla" = no pain, written as one word.
+negation_suffixes: [illa, ില്ല]
+# "vedana kuravilla" = the pain is NOT less: no listed negation word, so it escalates.
+negation_blockers: [kuravu, കുറവ്, kuranju, കുറഞ്ഞു]
+clause_breakers: [pakshe, പക്ഷേ, pinne, പിന്നെ]
+
+intensifiers: [valare, വളരെ, kooduthal, കൂടുതൽ, bhayankara, ഭയങ്കര]
+mild: [kurachu, കുറച്ച്, cheriya, ചെറിയ]
+onset_words: [innale, ഇന്നലെ, innu, ഇന്ന്, raavile, രാവിലെ, raathri, രാത്രി]
+duration_units: [divasam, ദിവസം, manikkoor, മണിക്കൂർ]
+
+"yes": [athe, അതെ, sheri, ശരി, shari]
+"no": [alla, അല്ല, illa, ഇല്ല, thettu, തെറ്റ്]
+
+read_back: "നിങ്ങൾ പറഞ്ഞത്: {items}. ഇത് ശരിയാണോ?"
+read_back_general: "നിങ്ങൾ പറഞ്ഞത് നിങ്ങളുടെ ഡോക്ടർക്ക് അയയ്ക്കാം. ശരിയാണോ?"
+joiner: ഒപ്പം
+very: വളരെ

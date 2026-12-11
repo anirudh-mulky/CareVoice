@@ -13,7 +13,7 @@ import {
 } from "lucide-react";
 import { useState } from "react";
 import { Link } from "react-router-dom";
-import { useMe } from "@/shared/auth";
+import { isDoctor, useMe } from "@/shared/auth";
 import { PatientLinks } from "@/features/discharge/PatientLinks";
 import { listReports } from "@/features/reports/api";
 import { ReportTypeBadge } from "@/features/reports/ReportTypeBadge";
@@ -537,7 +537,7 @@ export function DoctorHomePage() {
                       {d.ready_to_close && (
                         <span className="col-start-2 inline-flex flex-wrap items-center gap-2 text-[13px] font-medium text-foreground/75 @xl:col-span-full">
                           <CalendarCheck className="size-3.5 text-primary" aria-hidden /> Past the follow-up visit, nothing open.
-                          {confirmClose === d.id ? (
+                          {!isDoctor(me.data) ? null : confirmClose === d.id ? (
                             <>
                               <button
                                 type="button"

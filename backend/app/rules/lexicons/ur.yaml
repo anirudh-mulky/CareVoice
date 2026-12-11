@@ -1,0 +1,15 @@
+# Urdu: a light pack. Drafted, not yet checked by a native speaker.
+# No red-flag keywords and no negation or clause words on purpose: a red flag in Urdu is
+# caught from Sarvam's English translation (real mode), and nothing here can change how
+# another language is read. Holds what the app says back and the yes/no words only.
+language: ur
+label: "اردو"
+names: ["urdu", "اردو"]
+
+"yes": ["haan", "ہاں", "ji", "جی", "sahi", "صحیح"]
+"no": ["nahin", "نہیں", "galat", "غلط"]
+
+read_back: "آپ نے بتایا: {items}۔ کیا یہ صحیح ہے؟"
+read_back_general: "آپ کی بات آپ کے ڈاکٹر کو بھیجی جائے گی۔ ٹھیک ہے؟"
+joiner: "اور"
+very: "بہت"

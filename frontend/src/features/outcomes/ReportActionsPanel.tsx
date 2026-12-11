@@ -2,6 +2,7 @@ import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { CheckCircle2, Loader2, Lock, MessageSquareReply, Send, ShieldCheck } from "lucide-react";
 import { useRef, useState } from "react";
 import { ApiError, type ReplyPreview, type ReportActions } from "@/shared/api/client";
+import { isDoctor, useMe } from "@/shared/auth";
 import { useDebouncedCallback } from "@/shared/hooks/useDebouncedCallback";
 import { LANGUAGES, isLang } from "@/shared/languages";
 import { Badge } from "@/shared/ui/badge";
@@ -264,6 +265,8 @@ function HandleAlert({ onHandle }: { onHandle: (action: AlertAction, note: strin
 
 export function ReportActionsPanel({ reportId }: { reportId: string }) {
   const queryClient = useQueryClient();
+  // Nurses handle alerts; remedies, replies and closing care stay with doctors.
+  const doctor = isDoctor(useMe().data);
   const actions = useQuery({ queryKey: ["report-actions", reportId], queryFn: () => getActions(reportId) });
   const [confirmClose, setConfirmClose] = useState(false);
   const [error, setError] = useState<string | null>(null);
@@ -293,13 +296,18 @@ export function ReportActionsPanel({ reportId }: { reportId: string }) {
         <HandleAlert onHandle={(action, note) => run(() => alertHandled(data.discharge_id, action, note))} />
       )}
 
-      {data.can_send_remedy && <RemedyPicker data={data} onDone={refresh} />}
-      {data.report_type === "alert" && !closed && (
+      {doctor && data.can_send_remedy && <RemedyPicker data={data} onDone={refresh} />}
+      {doctor && data.report_type === "alert" && !closed && (
         <p className="px-1 text-[14.5px] text-foreground/75">
           Remedies are not offered for alerts: please call the patient. You can still send a reply.
         </p>
       )}
-      {!closed && <ReplyBox data={data} onDone={refresh} />}
+      {doctor && !closed && <ReplyBox data={data} onDone={refresh} />}
+      {!doctor && !closed && (
+        <p className="rounded-2xl bg-sky-50 px-4 py-3 text-[14.5px] text-sky-950 ring-1 ring-sky-200">
+          A doctor approves remedies and replies to the patient. If this is an alert, call the patient and mark it handled.
+        </p>
+      )}
 
       {data.sent.length > 0 && (
         <Card className="rounded-[22px] border-0 bg-white py-5 shadow-[0_1px_2px_rgb(0_0_0/0.04)] ring-0">
@@ -338,11 +346,11 @@ export function ReportActionsPanel({ reportId }: { reportId: string }) {
               Cancel
             </Button>
           </>
-        ) : (
+        ) : doctor ? (
           <Button variant="outline" className="rounded-full bg-white" onClick={() => setConfirmClose(true)}>
             <Lock aria-hidden /> Close care episode
           </Button>
-        )}
+        ) : null}
       </div>
       {error && (
         <p role="alert" className="text-destructive">

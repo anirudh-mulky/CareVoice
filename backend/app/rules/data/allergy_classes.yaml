@@ -1,0 +1,23 @@
+# Allergy words -> the medicine names (from medicines.yaml) that belong to them. A card line
+# that names one of these for a patient allergic to the class blocks approval until staff
+# check it with the doctor. A starter list for the demo wards: the hospital pharmacy should
+# own and extend it. It only ever adds caution; it never clears a medicine.
+classes:
+  sulfa: [sulfamethoxazole, cotrimoxazole, acetazolamide, dorzolamide, brinzolamide]
+  sulpha: [sulfamethoxazole, cotrimoxazole, acetazolamide, dorzolamide, brinzolamide]
+  sulfonamide: [sulfamethoxazole, cotrimoxazole, acetazolamide, dorzolamide, brinzolamide]
+  penicillin: [amoxicillin, amoxiclav, ampicillin, cloxacillin, piperacillin]
+  beta lactam: [amoxicillin, amoxiclav, ampicillin, cefuroxime, cefixime, cefalexin, cephalexin]
+  cephalosporin: [cefuroxime, cefixime, cefalexin, cephalexin, ceftriaxone]
+  quinolone: [moxifloxacin, gatifloxacin, ofloxacin, ciprofloxacin, levofloxacin]
+  fluoroquinolone: [moxifloxacin, gatifloxacin, ofloxacin, ciprofloxacin, levofloxacin]
+  nsaid: [ibuprofen, diclofenac, aceclofenac, aspirin, ketorolac, nepafenac, bromfenac]
+  painkiller: [ibuprofen, diclofenac, aceclofenac, aspirin, ketorolac]
+  aspirin: [aspirin]
+  steroid: [prednisolone, dexamethasone, loteprednol, fluorometholone, difluprednate]
+  iodine: [povidone iodine, betadine]
+  latex: []
+# Words in an allergy line that say nothing about the allergen itself.
+ignore: [allergy, allergic, allergies, drug, drugs, medicine, medicines, tablets, rash, itching,
+  reaction, severe, mild, known, group, to, the, and, or, of, with, causes, caused, hives,
+  swelling, eye, drops]

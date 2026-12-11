@@ -64,12 +64,12 @@ export function LoginPage() {
     }
   };
 
-  const demo = async () => {
+  const demo = async (staffRole: "doctor" | "nurse" = "doctor") => {
     if (role === "patient") return finish("patient", "", "Pick a demo patient to open their link.");
     try {
-      staffSignedIn(await demoLogin(), "Signed in as the demo doctor.");
+      staffSignedIn(await demoLogin(staffRole), `Signed in as the demo ${staffRole}.`);
     } catch {
-      setError("The demo doctor is not available on this server.");
+      setError(`The demo ${staffRole} is not available on this server.`);
     }
   };
 
@@ -165,10 +165,17 @@ export function LoginPage() {
         )}
 
         {canDemo && (
-          <button type="button" className={`${authSoft} mt-3`} onClick={demo}>
+          <button type="button" className={`${authSoft} mt-3`} onClick={() => void demo()}>
             <Sparkles className="size-4 text-primary" aria-hidden />
             Continue as demo {role === "doctor" ? "doctor" : "patient"}
             <span className="hidden font-normal text-muted-foreground min-[420px]:inline">· no account needed</span>
+          </button>
+        )}
+        {canDemo && role === "doctor" && (
+          <button type="button" className={`${authSoft} mt-2`} onClick={() => void demo("nurse")}>
+            <Sparkles className="size-4 text-primary" aria-hidden />
+            Continue as demo nurse
+            <span className="hidden font-normal text-muted-foreground min-[420px]:inline">· snaps the summary, sends the card</span>
           </button>
         )}
 

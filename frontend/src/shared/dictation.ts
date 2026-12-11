@@ -1,3 +1,5 @@
+import type { Lang } from "./languages";
+
 /**
  * Turns what someone said into what a form field expects: digits for a phone or code, a number
  * for an age, "priya at hospital dot in" for an email, "8 pm" for a time, or one option of a
@@ -169,10 +171,30 @@ export function matchOption(spoken: string, options: SpokenOption[]): string | n
   return partial.size === 1 ? [...partial][0]! : null;
 }
 
-/** Ways people name each language, in every script the app listens in. */
-export const LANGUAGE_NAMES: Record<"en" | "kn" | "hi" | "ta", string[]> = {
+/** Ways people name each language: in English, in its own script, and as staff say it in
+ * Hindi, Kannada or Tamil (the label in its own script is matched as well). */
+export const LANGUAGE_NAMES: Record<Lang, string[]> = {
   en: ["english", "angrezi", "ಇಂಗ್ಲಿಷ್", "अंग्रेजी", "अंग्रेज़ी", "इंग्लिश", "ஆங்கிலம்"],
-  kn: ["kannada", "ಕನ್ನಡ", "कन्नड़", "कन्नड", "கன்னடம்"],
   hi: ["hindi", "हिंदी", "हिन्दी", "ಹಿಂದಿ", "இந்தி", "ஹிந்தி"],
+  bn: ["bengali", "bangla", "বাংলা", "बंगाली", "बांग्ला", "ಬಂಗಾಳಿ", "வங்காளம்"],
+  te: ["telugu", "తెలుగు", "तेलुगु", "ತೆಲುಗು", "தெலுங்கு"],
+  mr: ["marathi", "मराठी", "ಮರಾಠಿ", "மராத்தி"],
   ta: ["tamil", "தமிழ்", "तमिल", "ತಮಿಳು"],
+  gu: ["gujarati", "ગુજરાતી", "गुजराती", "ಗುಜರಾತಿ", "குஜராத்தி"],
+  kn: ["kannada", "ಕನ್ನಡ", "कन्नड़", "कन्नड", "கன்னடம்"],
+  ml: ["malayalam", "മലയാളം", "मलयालम", "ಮಲಯಾಳಂ", "மலையாளம்"],
+  or: ["odia", "oriya", "ଓଡ଼ିଆ", "ओड़िया", "उड़िया", "ಒಡಿಯಾ", "ஒடியா"],
+  pa: ["punjabi", "panjabi", "ਪੰਜਾਬੀ", "पंजाबी", "ಪಂಜಾಬಿ", "பஞ்சாபி"],
+  ur: ["urdu", "اردو", "उर्दू", "ಉರ್ದು", "உருது"],
+  as: ["assamese", "asamiya", "অসমীয়া", "असमिया", "ಅಸ್ಸಾಮಿ", "அசாமி"],
+  mai: ["maithili", "मैथिली", "ಮೈಥಿಲಿ", "மைதிலி"],
+  sat: ["santali", "santhali", "ᱥᱟᱱᱛᱟᱲᱤ", "संथाली", "ಸಂತಾಲಿ", "சந்தாலி"],
+  ks: ["kashmiri", "koshur", "کٲشُر", "कश्मीरी", "ಕಾಶ್ಮೀರಿ", "காஷ்மீரி"],
+  ne: ["nepali", "नेपाली", "ನೇಪಾಳಿ", "நேபாளி"],
+  sd: ["sindhi", "سنڌي", "सिंधी", "ಸಿಂಧಿ", "சிந்தி"],
+  doi: ["dogri", "डोगरी", "ಡೋಗ್ರಿ", "டோக்ரி"],
+  kok: ["konkani", "कोंकणी", "ಕೊಂಕಣಿ", "கொங்கணி"],
+  mni: ["manipuri", "meitei", "meiteilon", "মৈতৈলোন্", "ꯃꯤꯇꯩꯂꯣꯟ", "मणिपुरी", "ಮಣಿಪುರಿ", "மணிப்புரி"],
+  brx: ["bodo", "boro", "बर'", "बोडो", "ಬೋಡೋ", "போடோ"],
+  sa: ["sanskrit", "संस्कृतम्", "संस्कृत", "ಸಂಸ್ಕೃತ", "சமஸ்கிருதம்"],
 };

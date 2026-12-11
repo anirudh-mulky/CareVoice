@@ -71,6 +71,9 @@ async def speak(
         raise AppError(422, "unknown_language", "Unsupported language.")
     text = text.strip()
     tts = providers.tts
+    can_speak = getattr(tts, "can_speak", None)
+    if can_speak is not None and not can_speak(lang):
+        raise browser_speech()  # no server voice for it: the phone's own voice reads it
     path = cache_path(settings, getattr(tts, "voice_id", tts.name), lang, text)
     if path.exists():
         return path.read_bytes(), True
@@ -109,12 +112,17 @@ async def ensure_audio(
         return False
 
 
+def has_server_voice(providers: ProviderRegistry, lang: str) -> bool:
+    can_speak = getattr(providers.tts, "can_speak", None)
+    return can_speak is None or bool(can_speak(lang))
+
+
 def pregenerate(providers: ProviderRegistry, settings: Settings, text: str, lang: str) -> None:
     """Make a message's audio in the background, so the patient's first tap plays at once.
 
     Never blocks or fails the request that sent the message; each job runs in its own loop.
     """
-    if not server_tts(providers) or not text.strip():
+    if not server_tts(providers) or not text.strip() or not has_server_voice(providers, lang):
         return
     _pool.submit(asyncio.run, ensure_audio(providers, settings, text, lang))
 
@@ -127,5 +135,6 @@ async def warm_fixed_phrases(providers: ProviderRegistry, settings: Settings) ->
     ready = 0
     for phrase_id in WARM_PHRASES:
         for lang, text in providers.demo_translator.texts(phrase_id).items():
-            ready += await ensure_audio(providers, settings, text, lang)
+            if has_server_voice(providers, lang):
+                ready += await ensure_audio(providers, settings, text, lang)
     return ready
