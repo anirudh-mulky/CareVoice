@@ -17,10 +17,12 @@ function FlagList({ title, items, tone }: { title: string; items: { id: string; 
   const ok = tone === "ok";
   return (
     <section
-      className={ok ? "rounded-2xl border bg-emerald-50 p-5" : "rounded-2xl border-2 border-amber-300 bg-amber-50 p-5"}
+      className={
+        ok ? "rounded-[22px] bg-emerald-50 p-5 ring-1 ring-emerald-200" : "rounded-[22px] bg-amber-50 p-5 ring-2 ring-amber-300"
+      }
     >
       <h2 className={ok ? "mb-3 font-semibold text-emerald-900" : "mb-3 font-semibold text-amber-900"}>{title}</h2>
-      <ul className="space-y-2" data-tone={tone}>
+      <ul className="space-y-2.5 text-[16px] leading-snug" data-tone={tone}>
         {items.map((f) => (
           <li key={f.id} className="flex gap-3">
             {ok ? (
@@ -60,7 +62,11 @@ export function TeachbackPage() {
     setSaid(text);
     try {
       setResult(await answerTeachback(token, text, lang));
-      for (const key of [["teachback", token], ["patient", token], ["patient-messages", token]]) {
+      for (const key of [
+        ["teachback", token],
+        ["patient", token],
+        ["patient-messages", token],
+      ]) {
         void queryClient.invalidateQueries({ queryKey: key });
       }
     } catch {
@@ -78,11 +84,11 @@ export function TeachbackPage() {
 
   return (
     <>
-      <h1 className="font-display text-[32px] leading-tight font-medium tracking-tight">{t("teachback.title")}</h1>
+      <h1 className="px-1 pt-2 font-display text-[36px] leading-[1.05] font-medium tracking-[-0.02em]">{t("teachback.title")}</h1>
 
       {said && (
-        <p className="rounded-2xl bg-secondary p-4">
-          <span className="block text-sm text-muted-foreground">{t("teachback.you_said")}</span>“{said}”
+        <p className="rounded-[22px] rounded-br-md bg-white p-4 text-[17px] shadow-[0_1px_2px_rgb(0_0_0/0.04)]">
+          <span className="block text-[14px] font-semibold text-foreground/75">{t("teachback.you_said")}</span>“{said}”
         </p>
       )}
 
@@ -90,29 +96,45 @@ export function TeachbackPage() {
         <>
           <FlagList title={t("teachback.named")} items={shown.mentioned} tone="ok" />
           <FlagList title={t("teachback.missed")} items={shown.missed} tone="missed" />
-          <div className="glass-strong rounded-3xl p-5">
-            <p className="mb-3">{shown.reply}</p>
+          <div className="rounded-[22px] bg-white p-5 shadow-[0_1px_2px_rgb(0_0_0/0.04)]">
+            <p className="mb-3 text-[17px] leading-snug">{shown.reply}</p>
             <AudioPlayer key={`${shown.try_number}-${shown.outcome}`} text={shown.reply} lang={lang} autoPlay={!!result} />
           </div>
         </>
       )}
 
       {!done && (
-        <section className="flex flex-col items-center gap-4 glass-strong rounded-3xl p-6 text-center">
-          <p className="text-sm font-medium text-muted-foreground">
+        <section className="relative flex min-h-[420px] flex-1 flex-col items-center justify-center gap-5 overflow-hidden rounded-[28px] bg-[oklch(0.93_0.03_150)] px-5 py-10 text-center">
+          <span
+            aria-hidden
+            className="animate-float pointer-events-none absolute -top-12 -right-10 size-40 rounded-full bg-[oklch(0.86_0.1_80)] opacity-50"
+          />
+          <span
+            aria-hidden
+            className="pointer-events-none absolute -bottom-24 -left-16 size-56 rounded-full bg-[oklch(0.39_0.065_163)] opacity-[0.12]"
+          />
+          <p className="relative rounded-full bg-white/70 px-3 py-1 text-[14px] font-semibold text-foreground/80">
             {t("teachback.try", { n: tryNumber, max: data.max_tries })}
           </p>
-          <h2 className="text-xl font-semibold">{shown ? t("teachback.try_again") : data.question}</h2>
-          {!shown && <AudioPlayer text={data.question} lang={lang} autoPlay />}
+          <h2 className="relative max-w-[28ch] text-[21px] leading-snug font-semibold">
+            {shown ? t("teachback.try_again") : data.question}
+          </h2>
+          {!shown && (
+            <div className="relative">
+              <AudioPlayer text={data.question} lang={lang} autoPlay />
+            </div>
+          )}
           {busy ? (
             <p className="flex items-center gap-2 py-10">
               <Loader2 className="size-5 animate-spin" aria-hidden /> {t("teachback.checking")}
             </p>
           ) : (
-            <VoiceInput key={tryNumber} lang={lang} minConfidence={LOW_CONFIDENCE} onText={(text) => void submit(text)} />
+            <div className="relative w-full [&>div>div:first-child>button]:size-32 [&>div>div:first-child>button]:shadow-[0_0_0_12px_rgb(255_255_255/0.55),0_0_0_26px_rgb(255_255_255/0.25)] [&>div>div:first-child>button_svg]:size-12 [&>div>div:first-child>span]:size-32">
+              <VoiceInput key={tryNumber} lang={lang} minConfidence={LOW_CONFIDENCE} onText={(text) => void submit(text)} />
+            </div>
           )}
           {error && (
-            <p role="alert" className="rounded-md bg-amber-50 px-4 py-3 text-amber-900">
+            <p role="alert" className="relative rounded-2xl bg-amber-50 px-4 py-3 text-amber-900 ring-1 ring-amber-200">
               {t("teachback.error")}
             </p>
           )}
@@ -120,16 +142,16 @@ export function TeachbackPage() {
       )}
 
       {done && (
-        <section className="flex flex-col items-center gap-4 glass-strong rounded-3xl p-6 text-center">
+        <section className="flex flex-1 flex-col items-center justify-center gap-4 rounded-[28px] bg-[oklch(0.93_0.03_150)] px-5 py-10 text-center">
           {understood ? (
             <CheckCircle2 className="size-14 text-emerald-600" aria-hidden />
           ) : (
             <PhoneCall className="size-14 text-amber-600" aria-hidden />
           )}
-          <p role="status" className="text-xl font-semibold">
+          <p role="status" className="max-w-[28ch] font-display text-[26px] leading-tight font-medium">
             {understood ? t("teachback.understood") : t("teachback.followup")}
           </p>
-          <Button asChild size="lg">
+          <Button asChild size="lg" className="min-h-14 w-full text-lg sm:w-auto">
             <Link to={`/p/${token}`}>{t("teachback.back")}</Link>
           </Button>
         </section>

@@ -22,49 +22,66 @@ export function ChatPage() {
   if (messages.isPending) return <PageSkeleton label={t("patient.loading")} blocks={2} />;
   if (!messages.data?.length)
     return (
-      <div className="flex flex-col items-center gap-3 rounded-2xl border border-dashed px-6 py-12 text-center text-muted-foreground">
-        <MessageCircle className="size-10 text-primary/60" aria-hidden />
-        <p>{t("chat.empty")}</p>
+      <div className="flex flex-1 flex-col items-center justify-center gap-4 rounded-[28px] bg-[oklch(0.93_0.03_150)] px-6 py-16 text-center">
+        <span className="flex size-16 items-center justify-center rounded-full bg-white shadow-[0_0_0_10px_rgb(255_255_255/0.5)]">
+          <MessageCircle className="size-8 text-primary" aria-hidden />
+        </span>
+        <p className="max-w-[28ch] text-[17px] text-foreground/80">{t("chat.empty")}</p>
       </div>
     );
 
   return (
-    <ol className="flex flex-col gap-4 rounded-2xl bg-[#efeae2] p-3" aria-label={t("patient.messages")}>
-      {messages.data.map((m) => {
-        const mine = m.direction === "to_doctor";
-        const msgLang = isLang(m.language) ? m.language : lang;
-        return (
-          <li key={m.id} className={cn("flex", mine ? "justify-end" : "justify-start")}>
-            <div
-              className={cn(
-                "flex max-w-[85%] flex-col gap-3 rounded-2xl px-4 py-3 shadow-sm",
-                mine ? "rounded-br-sm bg-[#d9fdd3]" : "rounded-bl-sm bg-white",
-                m.kind === "safety" && "border-2 border-red-400",
-              )}
-            >
-              <p className="text-sm font-semibold text-primary">{mine ? t("chat.you") : t("chat.care_team")}</p>
-              {!mine && (
-                <AudioPlayer
-                  text={m.text}
-                  lang={msgLang}
-                  labelLang={lang}
-                  src={m.audio_url}
-                  onPlayed={() => void markPlayed(token, m.id)}
-                />
-              )}
-              <p lang={msgLang} className="whitespace-pre-line">
-                {m.text}
-              </p>
-              {!mine && msgLang !== lang && (
-                <p className="text-xs text-muted-foreground">
-                  {t("chat.sent_in", { language: LANGUAGES[msgLang].label })}
+    <>
+      <h1 className="px-1 pt-2 font-display text-[36px] leading-[1.05] font-medium tracking-[-0.02em]">
+        {t("patient.messages")}
+      </h1>
+      <ol className="flex flex-col gap-3" aria-label={t("patient.messages")}>
+        {messages.data.map((m) => {
+          const mine = m.direction === "to_doctor";
+          const msgLang = isLang(m.language) ? m.language : lang;
+          return (
+            <li key={m.id} className={cn("flex", mine ? "justify-end" : "justify-start")}>
+              <div
+                className={cn(
+                  "flex max-w-[88%] flex-col gap-3 rounded-[22px] px-4 py-3.5",
+                  mine
+                    ? "rounded-br-md bg-[oklch(0.3_0.05_166)] text-white"
+                    : "rounded-bl-md bg-white shadow-[0_1px_2px_rgb(0_0_0/0.04)]",
+                  m.kind === "safety" && "ring-2 ring-red-400",
+                )}
+              >
+                <p
+                  className={cn(
+                    "flex items-center gap-2 text-[14px] font-semibold",
+                    mine ? "text-[oklch(0.86_0.1_80)]" : "text-primary",
+                  )}
+                >
+                  {!mine && <span aria-hidden className="size-2 rounded-full bg-primary" />}
+                  {mine ? t("chat.you") : t("chat.care_team")}
                 </p>
-              )}
-              <p className="self-end text-xs text-muted-foreground">{time.format(new Date(m.created_at))}</p>
-            </div>
-          </li>
-        );
-      })}
-    </ol>
+                {!mine && (
+                  <AudioPlayer
+                    text={m.text}
+                    lang={msgLang}
+                    labelLang={lang}
+                    src={m.audio_url}
+                    onPlayed={() => void markPlayed(token, m.id)}
+                  />
+                )}
+                <p lang={msgLang} className="text-[17px] leading-snug whitespace-pre-line">
+                  {m.text}
+                </p>
+                {!mine && msgLang !== lang && (
+                  <p className="text-[13.5px] text-foreground/70">{t("chat.sent_in", { language: LANGUAGES[msgLang].label })}</p>
+                )}
+                <p className={cn("self-end text-[13px] tabular-nums", mine ? "text-white/75" : "text-foreground/65")}>
+                  {time.format(new Date(m.created_at))}
+                </p>
+              </div>
+            </li>
+          );
+        })}
+      </ol>
+    </>
   );
 }

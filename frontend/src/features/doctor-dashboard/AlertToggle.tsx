@@ -15,7 +15,9 @@ export function AlertToggle() {
   }
   if (permission === "denied") {
     return (
-      <p className="px-2 text-[12.5px] text-muted-foreground">Notifications are blocked in this browser. New alerts still chime.</p>
+      <p className="px-2 text-[12.5px] text-muted-foreground">
+        Notifications are blocked in this browser. New alerts still chime.
+      </p>
     );
   }
   return (

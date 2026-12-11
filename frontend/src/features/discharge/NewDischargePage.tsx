@@ -1,13 +1,24 @@
 import { useQuery, useQueryClient } from "@tanstack/react-query";
-import { CheckCircle2, ClipboardCheck, Loader2, MessageCircleQuestion, Mic, RotateCcw, Send, Sparkles, Volume2 } from "lucide-react";
-import { useRef, useState } from "react";
+import {
+  ArrowLeft,
+  CheckCircle2,
+  ClipboardCheck,
+  Loader2,
+  MessageCircleQuestion,
+  Mic,
+  RotateCcw,
+  Send,
+  ShieldCheck,
+  Sparkles,
+  Volume2,
+} from "lucide-react";
+import { type ReactNode, useRef, useState } from "react";
 import { Link } from "react-router-dom";
 import { ApiError, type DischargeCard, type DischargeOut, type ExtractResponse } from "@/shared/api/client";
 import { useDebouncedCallback } from "@/shared/hooks/useDebouncedCallback";
 import { LANGUAGES, isLang } from "@/shared/languages";
-import { Badge } from "@/shared/ui/badge";
+import { cn } from "@/shared/lib/utils";
 import { Button } from "@/shared/ui/button";
-import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/shared/ui/card";
 import { VoiceInput } from "@/shared/VoiceInput";
 import { approveDischarge, createDraft, dischargeTemplates, extractDischarge, updateDraft } from "./api";
 import { CardPreview } from "./CardPreview";
@@ -135,140 +146,233 @@ export function NewDischargePage() {
   if (phase === "sent" && sent) {
     const lang = sent.patient.preferred_language;
     return (
-      <div className="flex flex-col gap-6">
-        <DischargeSteps current={3} />
-        <div className="grid items-start gap-6 lg:grid-cols-[minmax(0,1fr)_20rem]">
-          <Card>
-            <CardContent className="flex flex-col items-center gap-4 py-6 text-center">
-              <span className="flex size-16 items-center justify-center rounded-full bg-emerald-100">
-                <CheckCircle2 className="size-9 text-emerald-700" aria-hidden />
-              </span>
-              <h1 className="font-display text-3xl font-medium tracking-tight">Discharge approved</h1>
-              <p className="max-w-md text-muted-foreground">
-                {sent.patient.name}'s care card was sent in {isLang(lang) ? LANGUAGES[lang].label : lang} to the patient
-                and their carer. In a hospital these links go out by WhatsApp or SMS.
-              </p>
+      <div className="flex flex-1 flex-col gap-6">
+        <PageHeader steps={<DischargeSteps current={3} />} />
+        <div className="grid flex-1 items-start gap-6 xl:grid-cols-[minmax(0,1fr)_24rem]">
+          <section className="relative flex flex-col items-center gap-5 overflow-hidden rounded-[26px] bg-white px-5 py-10 text-center shadow-[0_1px_2px_rgb(0_0_0/0.04)] sm:px-10">
+            <Shapes />
+            <span className="relative flex size-20 items-center justify-center rounded-full bg-emerald-100 ring-8 ring-emerald-50">
+              <CheckCircle2 className="size-10 text-emerald-700" aria-hidden />
+            </span>
+            <h1 className="relative font-display text-[34px] leading-tight font-medium tracking-[-0.02em] sm:text-[44px]">
+              Discharge approved
+            </h1>
+            <p className="relative max-w-md text-[16px] text-foreground/70">
+              {sent.patient.name}'s care card was sent in {isLang(lang) ? LANGUAGES[lang].label : lang} to the patient and their
+              carer. In a hospital these links go out by WhatsApp or SMS.
+            </p>
+            <div className="relative w-full max-w-xl text-left">
               <PatientLinks dischargeId={sent.id} />
-              <div className="flex flex-wrap justify-center gap-2 pt-2">
-                <Button onClick={restart} size="lg">
-                  <Mic /> Discharge another patient
-                </Button>
-                <Button asChild variant="outline" size="lg">
-                  <Link to="/doctor">Back to patients</Link>
-                </Button>
-              </div>
-            </CardContent>
-          </Card>
-          <Card className="gap-3">
-            <CardHeader>
-              <CardTitle className="text-base">What happens next</CardTitle>
-            </CardHeader>
-            <CardContent>
-              <ul className="flex flex-col gap-3 text-sm">
-                {NEXT.map(({ icon: Icon, text }) => (
-                  <li key={text} className="flex gap-3">
-                    <Icon className="mt-0.5 size-4 shrink-0 text-primary" aria-hidden /> {text}
-                  </li>
-                ))}
-              </ul>
-            </CardContent>
-          </Card>
+            </div>
+            <div className="relative flex w-full flex-col justify-center gap-2 pt-2 sm:w-auto sm:flex-row">
+              <Button onClick={restart} size="lg" className="h-12 rounded-full px-6">
+                <Mic /> Discharge another patient
+              </Button>
+              <Button asChild variant="outline" size="lg" className="h-12 rounded-full bg-white px-6">
+                <Link to="/doctor">Back to patients</Link>
+              </Button>
+            </div>
+          </section>
+          <section className="rounded-[26px] bg-[oklch(0.24_0.04_168)] p-6 text-white">
+            <h2 className="text-[17px] font-semibold">What happens next</h2>
+            <ol className="mt-5 flex flex-col gap-5">
+              {NEXT.map(({ icon: Icon, text }, i) => (
+                <li key={text} className="flex gap-3.5">
+                  <span className="flex size-9 shrink-0 items-center justify-center rounded-full bg-white/10 text-[oklch(0.86_0.1_80)]">
+                    <Icon className="size-[18px]" aria-hidden />
+                  </span>
+                  <span className="text-[14.5px] leading-snug text-white/80">
+                    <span className="block text-[12px] font-semibold tracking-[0.12em] text-white/45 uppercase">
+                      Step {i + 1}
+                    </span>
+                    {text}
+                  </span>
+                </li>
+              ))}
+            </ol>
+          </section>
         </div>
       </div>
     );
   }
 
   const blocked = unclear.length > 0;
+  const ready = !blocked && Boolean(draftId);
   return (
-    <div className="flex flex-col gap-6">
-      <div className="flex flex-col gap-4">
-        <div>
-          <h1 className="font-display text-4xl font-medium tracking-tight">New discharge</h1>
-          <p className="text-muted-foreground">Say one sentence. Check the card. Approve.</p>
-        </div>
-        <DischargeSteps current={phase === "dictate" ? 0 : blocked || !draftId ? 1 : 2} />
-      </div>
+    <div className="flex flex-1 flex-col gap-6">
+      <PageHeader steps={<DischargeSteps current={phase === "dictate" ? 0 : blocked || !draftId ? 1 : 2} />} />
 
       {phase === "dictate" && (
-        <Card className="py-8">
-          <CardHeader className="text-center">
-            <CardTitle className="text-xl">Tap the mic and dictate</CardTitle>
-            <CardDescription className="mx-auto max-w-lg">For example: “{EXAMPLE}”</CardDescription>
-            <ul aria-label="What to say" className="mx-auto flex max-w-lg flex-wrap justify-center gap-2 pt-2">
-              {SAY.map((item) => (
-                <li key={item} className="rounded-full bg-secondary px-3 py-1 text-[13px] font-medium text-secondary-foreground">
+        <section className="grid flex-1 overflow-hidden rounded-[26px] bg-white shadow-[0_1px_2px_rgb(0_0_0/0.04)] lg:grid-cols-[minmax(0,1fr)_minmax(0,1.1fr)]">
+          <div className="relative order-2 flex flex-col gap-6 overflow-hidden bg-[oklch(0.93_0.03_150)] p-6 sm:p-9 lg:order-1">
+            <Shapes />
+            <div className="relative">
+              <p className="text-[12px] font-semibold tracking-[0.14em] text-primary uppercase">One sentence is enough</p>
+              <h2 className="mt-2 font-display text-[30px] leading-[1.1] font-medium tracking-[-0.02em] sm:text-[36px]">
+                Say it the way you'd tell a nurse.
+              </h2>
+            </div>
+            <ol aria-label="What to say" className="relative flex flex-col gap-2">
+              {SAY.map((item, i) => (
+                <li
+                  key={item}
+                  className="flex items-center gap-3 rounded-2xl bg-white/70 px-3.5 py-2.5 text-[15px] font-medium backdrop-blur"
+                >
+                  <span className="flex size-7 shrink-0 items-center justify-center rounded-full bg-[oklch(0.24_0.04_168)] text-[12.5px] text-white tabular-nums">
+                    {i + 1}
+                  </span>
                   {item}
                 </li>
               ))}
-            </ul>
-          </CardHeader>
-          <CardContent className="flex flex-col items-center gap-4">
+            </ol>
+            <figure className="relative mt-auto rounded-2xl bg-[oklch(0.24_0.04_168)] p-4 text-white">
+              <figcaption className="text-[12px] font-semibold tracking-[0.12em] text-white/50 uppercase">For example</figcaption>
+              <blockquote className="mt-1.5 font-display text-[18px] leading-snug">“{EXAMPLE}”</blockquote>
+            </figure>
+          </div>
+
+          <div className="order-1 flex flex-col items-center justify-center gap-5 px-5 py-10 text-center sm:px-10 lg:order-2">
             {busy === "extracting" ? (
               <p role="status" className="flex items-center gap-2 py-12 text-lg">
                 <Loader2 className="size-5 animate-spin" aria-hidden /> Reading your dictation…
               </p>
             ) : (
               <>
-                <VoiceInput lang="en" onText={(text) => void onDictated(text)} />
-                <Button variant="link" size="sm" onClick={() => void onDictated(EXAMPLE)}>
+                <div>
+                  <h2 className="text-[22px] font-semibold tracking-tight">Tap the mic and dictate</h2>
+                  <p className="mt-1 text-[15px] text-muted-foreground">
+                    English is fine. The patient gets it in their language.
+                  </p>
+                </div>
+                <div className="relative">
+                  <span
+                    aria-hidden
+                    className="absolute inset-[-28px] -z-0 rounded-full bg-[radial-gradient(circle,oklch(0.86_0.1_80/0.45),transparent_70%)]"
+                  />
+                  <div className="relative">
+                    <VoiceInput lang="en" onText={(text) => void onDictated(text)} />
+                  </div>
+                </div>
+                <Button variant="outline" className="rounded-full bg-white" onClick={() => void onDictated(EXAMPLE)}>
                   <Sparkles aria-hidden /> Use the example sentence
                 </Button>
               </>
             )}
-          </CardContent>
-        </Card>
+          </div>
+        </section>
       )}
 
       {phase === "review" && card && (
-        <Card>
-          <CardHeader>
+        <div className="grid flex-1 items-start gap-6 xl:grid-cols-[minmax(0,1fr)_26rem]">
+          <section className="flex flex-col gap-5 rounded-[26px] bg-white p-4 shadow-[0_1px_2px_rgb(0_0_0/0.04)] sm:p-6">
             <div className="flex flex-wrap items-start justify-between gap-3">
-              <div>
-                <CardTitle>Discharge card</CardTitle>
-                <CardDescription className="mt-1 italic">“{extracted?.transcript}”</CardDescription>
+              <div className="min-w-0">
+                <h2 className="text-[20px] font-semibold tracking-tight">Discharge card</h2>
+                <p className="mt-1 text-[13px] font-medium text-muted-foreground">You said</p>
+                <p className="mt-0.5 font-display text-[18px] leading-snug text-foreground/80 italic">
+                  “{extracted?.transcript}”
+                </p>
               </div>
-              <div className="flex flex-wrap gap-2">
-                {extracted?.matched_patient && <Badge variant="secondary">Existing patient</Badge>}
-                {extracted?.needs_review && <Badge variant="destructive">Needs review</Badge>}
-                <Button variant="outline" size="sm" onClick={restart}>
+              <div className="flex flex-wrap items-center gap-2">
+                {extracted?.matched_patient && (
+                  <span className="rounded-full bg-sky-50 px-3 py-1 text-[12.5px] font-semibold text-sky-800 ring-1 ring-sky-200">
+                    Existing patient
+                  </span>
+                )}
+                {extracted?.needs_review && (
+                  <span className="rounded-full bg-red-50 px-3 py-1 text-[12.5px] font-semibold text-red-800 ring-1 ring-red-200">
+                    Needs review
+                  </span>
+                )}
+                <Button variant="outline" size="sm" className="rounded-full" onClick={restart}>
                   <RotateCcw /> Dictate again
                 </Button>
               </div>
             </div>
-          </CardHeader>
-          <CardContent className="flex flex-col gap-5">
             <DischargeCardForm card={card} unclear={unclear} templates={templates.data ?? []} onChange={onEdit} />
-            <CardPreview draftId={draftId} card={card} beforeLoad={() => debouncedSave.flush()} />
+          </section>
 
-            <div className="flex flex-col items-start gap-2 border-t pt-4 sm:flex-row sm:items-center sm:justify-between">
-              <p role="status" aria-live="polite" className="text-sm">
+          <aside className="flex flex-col gap-4 xl:sticky xl:top-6">
+            <section
+              className={cn(
+                "flex flex-col gap-4 rounded-[26px] p-5 text-white transition-colors",
+                ready ? "bg-[oklch(0.24_0.04_168)]" : "bg-[oklch(0.33_0.03_168)]",
+              )}
+            >
+              <div className="flex items-center gap-3">
+                <span className="flex size-10 items-center justify-center rounded-full bg-white/10">
+                  <ShieldCheck className="size-5 text-[oklch(0.86_0.1_80)]" aria-hidden />
+                </span>
+                <div>
+                  <p className="text-[16px] font-semibold">Your approval</p>
+                  <p className="text-[13px] text-white/60">Nothing reaches the patient before this.</p>
+                </div>
+              </div>
+              <p role="status" aria-live="polite" className="rounded-2xl bg-white/[0.07] px-4 py-3 text-[14px]">
                 {busy === "saving" ? (
-                  <span className="text-muted-foreground">Saving…</span>
+                  <span className="text-white/70">Saving…</span>
                 ) : blocked ? (
-                  <span className="font-medium text-amber-900">
-                    {unclear.length === 1 ? "1 field needs" : `${unclear.length} fields need`} checking before you can
-                    approve.
+                  <span className="font-medium text-[oklch(0.86_0.1_80)]">
+                    {unclear.length === 1 ? "1 field needs" : `${unclear.length} fields need`} checking before you can approve.
                   </span>
                 ) : draftId ? (
-                  <span className="text-muted-foreground">Ready. Nothing reaches the patient until you approve.</span>
+                  <span className="text-white/80">Ready. Nothing reaches the patient until you approve.</span>
                 ) : (
-                  <span className="text-muted-foreground">Add a name and template to save the draft.</span>
+                  <span className="text-white/70">Add a name and template to save the draft.</span>
                 )}
               </p>
-              <Button size="lg" onClick={() => void approve()} disabled={blocked || !draftId || busy !== null}>
+              <Button
+                size="lg"
+                onClick={() => void approve()}
+                disabled={blocked || !draftId || busy !== null}
+                className="h-13 rounded-full bg-[oklch(0.86_0.1_80)] text-[16px] font-semibold text-[oklch(0.24_0.04_168)] hover:bg-[oklch(0.89_0.09_80)] disabled:opacity-40"
+              >
                 {busy === "approving" ? <Loader2 className="animate-spin" aria-hidden /> : <Send aria-hidden />}
                 Approve and send
               </Button>
-            </div>
-          </CardContent>
-        </Card>
+            </section>
+            <CardPreview draftId={draftId} card={card} beforeLoad={() => debouncedSave.flush()} />
+          </aside>
+        </div>
       )}
 
       {error && (
-        <p role="alert" className="rounded-md bg-red-50 px-4 py-3 text-red-900">
+        <p role="alert" className="rounded-2xl bg-red-50 px-4 py-3 text-red-900 ring-1 ring-red-200">
           {error}
         </p>
       )}
+    </div>
+  );
+}
+
+/** Title, a way back, and where the doctor is in the flow. */
+function PageHeader({ steps }: { steps: ReactNode }) {
+  return (
+    <header className="flex flex-col gap-4 xl:flex-row xl:items-end xl:justify-between">
+      <div>
+        <Link
+          to="/doctor"
+          className="inline-flex items-center gap-1.5 text-[13.5px] font-medium text-foreground/55 hover:text-foreground"
+        >
+          <ArrowLeft className="size-4" aria-hidden /> Patients
+        </Link>
+        <h1 className="mt-1.5 font-display text-[34px] leading-[1.08] font-medium tracking-[-0.02em] sm:text-[46px]">
+          New discharge
+        </h1>
+        <p className="mt-1 text-[16px] text-foreground/60">Say one sentence. Check the card. Approve.</p>
+      </div>
+      {steps}
+    </header>
+  );
+}
+
+/** The landing page's shapes, quietly, in a corner. */
+function Shapes() {
+  return (
+    <div aria-hidden className="pointer-events-none absolute inset-0">
+      <span className="animate-float absolute -right-16 -bottom-20 size-56 rounded-full bg-[oklch(0.39_0.065_163)] opacity-[0.12]" />
+      <span className="animate-float absolute -top-10 -right-6 size-28 rounded-full bg-[oklch(0.86_0.1_80)] opacity-40 [animation-delay:-4s]" />
+      <span className="absolute -bottom-6 -left-8 h-24 w-40 rounded-t-full bg-[oklch(0.72_0.1_40)] opacity-20" />
     </div>
   );
 }

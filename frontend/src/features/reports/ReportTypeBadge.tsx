@@ -2,7 +2,7 @@ import type { ReportListItem } from "@/shared/api/client";
 import { cn } from "@/shared/lib/utils";
 
 const STYLES: Record<ReportListItem["type"], { label: string; className: string; dot: string }> = {
-  alert: { label: "Alert", className: "bg-red-50 text-red-800 ring-red-300", dot: "bg-red-600" },
+  alert: { label: "Alert", className: "bg-red-600 text-white ring-white/60", dot: "bg-white animate-pulse" },
   minor: { label: "Minor", className: "bg-amber-50 text-amber-900 ring-amber-200", dot: "bg-amber-500" },
   general: { label: "Question", className: "bg-sky-50 text-sky-900 ring-sky-200", dot: "bg-sky-500" },
 };

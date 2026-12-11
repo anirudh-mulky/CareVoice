@@ -30,10 +30,17 @@ function spokenPhone(spoken: string): string | null {
 }
 
 const input =
-  "h-11 w-full rounded-md border bg-background px-3 text-base outline-none focus-visible:ring-[3px] focus-visible:ring-ring/50";
+  "h-12 w-full rounded-xl border border-transparent bg-[oklch(0.965_0.004_90)] px-3.5 text-base outline-none transition-colors focus-visible:border-primary/40 focus-visible:bg-white focus-visible:ring-[3px] focus-visible:ring-ring/20";
 
 /** One field; yellow with a reason when the server says it is unclear. */
-function Field({ id, label, field, unclear, children, className }: {
+function Field({
+  id,
+  label,
+  field,
+  unclear,
+  children,
+  className,
+}: {
   id: string;
   label: string;
   field: string;
@@ -45,9 +52,9 @@ function Field({ id, label, field, unclear, children, className }: {
   return (
     <div
       data-unclear={flagged || undefined}
-      className={cn("flex flex-col gap-1.5 rounded-lg p-2", flagged && "bg-amber-100 ring-2 ring-amber-400", className)}
+      className={cn("flex flex-col gap-1.5 rounded-2xl p-2", flagged && "bg-amber-50 ring-2 ring-amber-300", className)}
     >
-      <label htmlFor={id} className="text-sm font-medium">
+      <label htmlFor={id} className="px-0.5 text-[13.5px] font-medium text-foreground/70">
         {label}
       </label>
       {children}
@@ -64,7 +71,11 @@ function Field({ id, label, field, unclear, children, className }: {
 export function DischargeCardForm({ card, unclear, templates, onChange }: Props) {
   const set = <K extends keyof DischargeCard>(key: K, value: DischargeCard[K]) => onChange({ ...card, [key]: value });
   const extras = card.extra_instructions ?? [];
-  const setExtra = (i: number, value: string) => set("extra_instructions", extras.map((e, j) => (j === i ? value : e)));
+  const setExtra = (i: number, value: string) =>
+    set(
+      "extra_instructions",
+      extras.map((e, j) => (j === i ? value : e)),
+    );
 
   return (
     <div className="grid gap-2 sm:grid-cols-6">
@@ -105,7 +116,12 @@ export function DischargeCardForm({ card, unclear, templates, onChange }: Props)
       <Field id="template" label="Template" field="template_name" unclear={unclear} className="sm:col-span-3">
         <WithMic
           label="Say the template"
-          parse={(spoken) => matchOption(spoken, templates.map((t) => ({ value: t.id, labels: [t.name] })))}
+          parse={(spoken) =>
+            matchOption(
+              spoken,
+              templates.map((t) => ({ value: t.id, labels: [t.name] })),
+            )
+          }
           hint={`Say one of: ${templates.map((t) => t.name).join(", ")}.`}
           onValue={(id) => {
             const t = templates.find((o) => o.id === id);
@@ -198,17 +214,11 @@ export function DischargeCardForm({ card, unclear, templates, onChange }: Props)
         </WithMic>
       </Field>
 
-      <div className="flex flex-col gap-2 sm:col-span-6">
-        <p className="px-2 text-sm font-medium">Extra instructions for this patient</p>
+      <div className="mt-2 flex flex-col gap-2 border-t border-black/[0.06] pt-4 sm:col-span-6">
+        <p className="px-2 text-[15px] font-semibold">Extra instructions for this patient</p>
         {extras.length === 0 && <p className="px-2 text-sm text-muted-foreground">None: the template covers it.</p>}
         {extras.map((extra, i) => (
-          <Field
-            key={i}
-            id={`extra-${i}`}
-            label={`Instruction ${i + 1}`}
-            field={`extra_instructions[${i}]`}
-            unclear={unclear}
-          >
+          <Field key={i} id={`extra-${i}`} label={`Instruction ${i + 1}`} field={`extra_instructions[${i}]`} unclear={unclear}>
             <div className="flex gap-2">
               <WithMic className="flex-1" label={`Speak instruction ${i + 1}`} onValue={(v) => setExtra(i, v)}>
                 <input
@@ -224,7 +234,12 @@ export function DischargeCardForm({ card, unclear, templates, onChange }: Props)
                 variant="ghost"
                 size="icon"
                 aria-label={`Remove instruction ${i + 1}`}
-                onClick={() => set("extra_instructions", extras.filter((_, j) => j !== i))}
+                onClick={() =>
+                  set(
+                    "extra_instructions",
+                    extras.filter((_, j) => j !== i),
+                  )
+                }
               >
                 <X />
               </Button>
@@ -235,7 +250,7 @@ export function DischargeCardForm({ card, unclear, templates, onChange }: Props)
           type="button"
           variant="outline"
           size="sm"
-          className="ml-2 w-fit"
+          className="ml-2 w-fit rounded-full"
           onClick={() => set("extra_instructions", [...extras, ""])}
         >
           <Plus /> Add instruction

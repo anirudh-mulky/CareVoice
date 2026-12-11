@@ -1,7 +1,6 @@
 import { useQuery } from "@tanstack/react-query";
 import { Phone, RotateCcw, WifiOff } from "lucide-react";
 import { Outlet, useParams } from "react-router-dom";
-import { Ambient } from "@/shared/Ambient";
 import { ApiError, getSystemStatus } from "@/shared/api/client";
 import { ErrorBoundary } from "@/shared/ErrorBoundary";
 import { useI18n } from "@/shared/i18n";
@@ -37,8 +36,8 @@ export function PatientLayout() {
   return (
     <VoiceServicesProvider token={token}>
       <div lang={lang} className="relative mx-auto flex min-h-svh w-full max-w-xl flex-col text-lg">
-        <Ambient variant="patient" />
-        <header className="glass sticky top-0 z-20 flex items-center gap-2 rounded-none border-x-0 border-t-0 px-4 py-2.5">
+        <div aria-hidden className="fixed inset-0 -z-10 bg-[oklch(0.955_0.005_90)]" />
+        <header className="sticky top-0 z-20 flex items-center gap-2 bg-[oklch(0.955_0.005_90)]/90 px-4 py-2.5 backdrop-blur-xl">
           <img src="/favicon.svg" alt="" className="size-8 shrink-0" />
           <span className="min-w-0 flex-1 truncate text-[15px] font-medium leading-tight">
             {home.data?.hospital.name ?? "CareVoice"}
@@ -61,7 +60,7 @@ export function PatientLayout() {
           </p>
         )}
 
-        <main className="flex flex-1 flex-col gap-5 px-4 pt-5 pb-8">
+        <main className="flex flex-1 flex-col gap-4 px-4 pt-4 pb-8">
           {home.isPending && <PageSkeleton label={t("patient.loading")} />}
           {home.isError && !home.data && (
             <div role="alert" className="flex flex-col items-start gap-3 rounded-2xl bg-amber-50 p-5 text-amber-900">
@@ -86,7 +85,13 @@ export function PatientLayout() {
           )}
         </main>
 
-        <footer className={home.data ? "px-4 pb-32 text-center text-sm text-muted-foreground" : "px-4 pb-6 text-center text-sm text-muted-foreground"}>
+        <footer
+          className={
+            home.data
+              ? "px-4 pb-32 text-center text-sm text-muted-foreground"
+              : "px-4 pb-6 text-center text-sm text-muted-foreground"
+          }
+        >
           {t("common.disclaimer")}
         </footer>
         {home.data && <PatientNav token={token} lang={lang} />}

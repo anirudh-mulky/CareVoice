@@ -1,10 +1,9 @@
 import { ArrowRight, Loader2 } from "lucide-react";
 import { type FormEvent, useState } from "react";
-import { toDigits } from "@/shared/dictation";
-import { WithMic } from "@/shared/FieldMic";
+import { cn } from "@/shared/lib/utils";
 import { Button } from "@/shared/ui/button";
-import { FieldLabel } from "./AuthLayout";
-import { authInput } from "./styles";
+import { FieldLabel, FormError } from "./AuthLayout";
+import { authInput, authPrimary } from "./styles";
 
 const MOBILE = /^[6-9]\d{9}$/;
 
@@ -18,6 +17,7 @@ export function PhoneCode({ onVerified, submitLabel }: { onVerified: (phone: str
   const [step, setStep] = useState<"phone" | "code">("phone");
   const [error, setError] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
+  const [focused, setFocused] = useState(false);
 
   const sendCode = (e: FormEvent) => {
     e.preventDefault();
@@ -45,36 +45,25 @@ export function PhoneCode({ onVerified, submitLabel }: { onVerified: (phone: str
       <form onSubmit={sendCode} className="flex flex-col gap-4" noValidate>
         <div className="flex flex-col gap-1.5">
           <FieldLabel htmlFor="phone">Mobile number</FieldLabel>
-          <div className="flex gap-2">
-            <span className="flex h-11 items-center rounded-xl border border-black/10 bg-white/70 px-3 text-[15px] text-muted-foreground">
+          <div className="relative">
+            <span className="pointer-events-none absolute inset-y-0 left-0 flex items-center gap-2 pl-4 text-[15px] font-medium text-foreground/70">
               +91
+              <span className="h-5 w-px bg-black/10" />
             </span>
-            <WithMic
-              className="flex-1"
-              label="Speak your mobile number"
-              parse={(spoken) => toDigits(spoken)?.replace(/^(91|0)(?=\d{10}$)/, "").slice(0, 10) ?? null}
-              hint="Say the 10 digits of your mobile number."
-              onValue={setPhone}
-            >
-              <input
-                id="phone"
-                inputMode="numeric"
-                autoComplete="tel-national"
-                placeholder="98450 12345"
-                className={authInput}
-                value={phone}
-                aria-invalid={error ? true : undefined}
-                onChange={(e) => setPhone(e.target.value.replace(/\D/g, "").slice(0, 10))}
-              />
-            </WithMic>
+            <input
+              id="phone"
+              inputMode="numeric"
+              autoComplete="tel-national"
+              placeholder="98450 12345"
+              className={`${authInput} pl-[4.4rem] tracking-wide`}
+              value={phone}
+              aria-invalid={error ? true : undefined}
+              onChange={(e) => setPhone(e.target.value.replace(/\D/g, "").slice(0, 10))}
+            />
           </div>
         </div>
-        {error && (
-          <p role="alert" className="text-[14px] text-red-700">
-            {error}
-          </p>
-        )}
-        <Button type="submit" size="lg" className="min-h-12 rounded-full text-[15px]">
+        {error && <FormError>{error}</FormError>}
+        <Button type="submit" className={`${authPrimary} mt-1`}>
           Send code <ArrowRight aria-hidden />
         </Button>
       </form>
@@ -82,43 +71,58 @@ export function PhoneCode({ onVerified, submitLabel }: { onVerified: (phone: str
   }
 
   return (
-    <form onSubmit={verify} className="flex flex-col gap-4" noValidate>
-      <div className="flex flex-col gap-1.5">
+    <form onSubmit={verify} className="animate-rise flex flex-col gap-4" noValidate>
+      <div className="flex flex-col gap-2">
         <FieldLabel
           htmlFor="code"
           hint={
-            <button type="button" className="underline underline-offset-4" onClick={() => { setStep("phone"); setCode(""); }}>
+            <button
+              type="button"
+              className="font-medium text-primary hover:underline underline-offset-4"
+              onClick={() => { setStep("phone"); setCode(""); setError(null); }}
+            >
               Change number
             </button>
           }
         >
           Code sent to +91 {phone.slice(0, 5)} {phone.slice(5)}
         </FieldLabel>
-        <WithMic
-          label="Speak the 6-digit code"
-          parse={(spoken) => toDigits(spoken)?.slice(0, 6) ?? null}
-          hint="Say the 6 digits of the code."
-          onValue={setCode}
-        >
+        {/* Six boxes drawn over one real input, so typing, pasting and SMS autofill all work. */}
+        <div className="relative">
+          <div aria-hidden className="grid grid-cols-6 gap-2">
+            {Array.from({ length: 6 }, (_, i) => {
+              const active = focused && (i === code.length || (i === 5 && code.length === 6));
+              return (
+                <span
+                  key={i}
+                  className={cn(
+                    "flex h-12 items-center justify-center rounded-xl border bg-white font-mono text-[20px] font-semibold shadow-[0_1px_2px_rgb(41_37_30/0.04)] transition-[border-color,box-shadow]",
+                    active ? "border-primary/60 ring-4 ring-primary/12" : code[i] ? "border-foreground/25" : "border-black/[0.09]",
+                    error && "border-red-400",
+                  )}
+                >
+                  {code[i] ?? (active ? <span className="h-6 w-px animate-pulse bg-foreground/60" /> : "")}
+                </span>
+              );
+            })}
+          </div>
           <input
             id="code"
             inputMode="numeric"
             autoComplete="one-time-code"
-            placeholder="••••••"
-            className={`${authInput} text-center font-mono text-2xl tracking-[0.5em]`}
+            className="absolute inset-0 size-full cursor-text opacity-0"
             value={code}
+            maxLength={6}
             aria-invalid={error ? true : undefined}
+            onFocus={() => setFocused(true)}
+            onBlur={() => setFocused(false)}
             onChange={(e) => setCode(e.target.value.replace(/\D/g, "").slice(0, 6))}
           />
-        </WithMic>
+        </div>
         <p className="text-[13px] text-muted-foreground">Demo: no SMS is sent. Any 6 digits work.</p>
       </div>
-      {error && (
-        <p role="alert" className="text-[14px] text-red-700">
-          {error}
-        </p>
-      )}
-      <Button type="submit" size="lg" className="min-h-12 rounded-full text-[15px]" disabled={busy}>
+      {error && <FormError>{error}</FormError>}
+      <Button type="submit" className={`${authPrimary} mt-1`} disabled={busy}>
         {busy && <Loader2 className="animate-spin" aria-hidden />} {submitLabel}
       </Button>
     </form>

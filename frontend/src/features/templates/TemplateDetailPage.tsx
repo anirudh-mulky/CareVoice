@@ -7,30 +7,51 @@ import { Link, useParams, useSearchParams } from "react-router-dom";
 import { LANGUAGES, isLang } from "@/shared/languages";
 import { Badge } from "@/shared/ui/badge";
 import { Button } from "@/shared/ui/button";
-import { Card, CardContent, CardHeader, CardTitle } from "@/shared/ui/card";
+import { cn } from "@/shared/lib/utils";
 import { getTemplate } from "./api";
 import { PageSkeleton } from "@/shared/ui/skeleton";
 
-function Section({ title, children, tone }: { title: string; children: ReactNode; tone?: "danger" }) {
+function Section({
+  title,
+  children,
+  tone,
+  className,
+}: {
+  title: string;
+  children: ReactNode;
+  tone?: "danger";
+  className?: string;
+}) {
   return (
-    <Card className={tone === "danger" ? "border-red-200 bg-red-50/40" : undefined}>
-      <CardHeader>
-        <CardTitle className={tone === "danger" ? "flex items-center gap-2 text-red-800" : undefined}>
-          {tone === "danger" && <AlertTriangle className="size-5" aria-hidden />}
-          {title}
-        </CardTitle>
-      </CardHeader>
-      <CardContent>{children}</CardContent>
-    </Card>
+    <section
+      className={cn(
+        "rounded-[22px] bg-white p-5 shadow-[0_1px_2px_rgb(0_0_0/0.04)] sm:p-6",
+        tone === "danger" && "ring-1 ring-red-200",
+        className,
+      )}
+    >
+      <h2 className={cn("mb-4 flex items-center gap-2 text-[18px] font-semibold", tone === "danger" && "text-red-800")}>
+        {tone === "danger" && (
+          <span className="flex size-8 items-center justify-center rounded-full bg-red-600 text-white">
+            <AlertTriangle className="size-4" aria-hidden />
+          </span>
+        )}
+        {title}
+      </h2>
+      {children}
+    </section>
   );
 }
 
-function Bullets({ items }: { items: string[] }) {
-  if (!items.length) return <p className="text-muted-foreground">None</p>;
+function Bullets({ items, mark }: { items: string[]; mark: string }) {
+  if (!items.length) return <p className="text-foreground/75">None</p>;
   return (
-    <ul className="list-disc space-y-1 pl-5">
+    <ul className="flex flex-col gap-2.5 text-[15.5px] leading-snug">
       {items.map((i) => (
-        <li key={i}>{i}</li>
+        <li key={i} className="flex gap-3">
+          <span aria-hidden className={cn("mt-1.5 size-2 shrink-0 rounded-full", mark)} />
+          {i}
+        </li>
       ))}
     </ul>
   );
@@ -50,16 +71,17 @@ export function TemplateDetailPage() {
   const reminders = t.reminders ?? [];
 
   return (
-    <div className="flex flex-col gap-5">
-      <Button asChild variant="ghost" size="sm" className="w-fit">
-        <Link to="/doctor/templates">
-          <ArrowLeft /> All templates
-        </Link>
-      </Button>
+    <div className="flex flex-col gap-6">
+      <Link
+        to="/doctor/templates"
+        className="inline-flex w-fit items-center gap-1.5 text-[13.5px] font-medium text-foreground/65 hover:text-foreground"
+      >
+        <ArrowLeft className="size-4" aria-hidden /> All templates
+      </Link>
       <div className="flex flex-wrap items-end justify-between gap-3">
         <div>
-          <h1 className="font-display text-4xl font-medium tracking-tight">{t.name}</h1>
-          <p className="text-muted-foreground">
+          <h1 className="font-display text-[34px] leading-[1.08] font-medium tracking-[-0.02em] sm:text-[46px]">{t.name}</h1>
+          <p className="mt-1 text-[16px] text-foreground/75">
             {t.condition} · follow-up on day {t.follow_up_day ?? "—"}
           </p>
         </div>
@@ -86,7 +108,7 @@ export function TemplateDetailPage() {
               aria-label="Version"
               value={t.version}
               onChange={(e) => setParams({ version: e.target.value })}
-              className="h-8 rounded-md border bg-background px-2 text-sm"
+              className="h-10 rounded-full border border-black/10 bg-white px-3 text-[14px]"
             >
               {t.versions.map((v) => (
                 <option key={v} value={v}>
@@ -96,80 +118,78 @@ export function TemplateDetailPage() {
             </select>
           )}
           {t.version === Math.max(...t.versions) ? (
-            <Button asChild size="lg" className="rounded-full px-5">
+            <Button asChild size="lg">
               <Link to={`/doctor/templates/${t.id}/edit`}>
                 <Pencil aria-hidden /> Edit template
               </Link>
             </Button>
           ) : (
-            <span className="text-[13px] text-muted-foreground">Older version (read-only)</span>
+            <span className="text-[14px] text-foreground/70">Older version (read-only)</span>
           )}
         </div>
       </div>
 
-      <Section title="Red flags: come to hospital today" tone="danger">
-        <Bullets items={t.red_flags.map((f) => f.label_en)} />
-      </Section>
+      <div className="grid items-start gap-6 xl:grid-cols-2">
+        <div className="flex flex-col gap-6">
+          <Section title="Red flags: come to hospital today" tone="danger">
+            <Bullets items={t.red_flags.map((f) => f.label_en)} mark="bg-red-600" />
+          </Section>
 
-      <Section title="Medicines">
-        {medicines.length ? (
-          <table className="w-full text-left text-sm">
-            <thead className="text-muted-foreground">
-              <tr>
-                <th className="py-1 font-medium">Medicine</th>
-                <th className="py-1 font-medium">Dose</th>
-                <th className="py-1 font-medium">How often</th>
-                <th className="py-1 font-medium">Days</th>
-              </tr>
-            </thead>
-            <tbody className="divide-y">
-              {medicines.map((m) => (
-                <tr key={m.name}>
-                  <td className="py-2 pr-3 font-medium">{m.name}</td>
-                  <td className="py-2 pr-3">{m.dose ?? "—"}</td>
-                  <td className="py-2 pr-3">{m.frequency ?? "—"}</td>
-                  <td className="py-2">{m.duration_days ?? "—"}</td>
-                </tr>
+          <Section title="Medicines">
+            {medicines.length ? (
+              <ul className="flex flex-col divide-y divide-black/[0.06]">
+                {medicines.map((m) => (
+                  <li key={m.name} className="flex flex-col gap-1 py-3 first:pt-0 last:pb-0">
+                    <span className="text-[15.5px] font-semibold">{m.name}</span>
+                    <span className="text-[14.5px] text-foreground/75">
+                      {[m.dose, m.frequency, m.duration_days != null ? `${m.duration_days} days` : null]
+                        .filter(Boolean)
+                        .join(" · ") || "—"}
+                    </span>
+                  </li>
+                ))}
+              </ul>
+            ) : (
+              <p className="text-foreground/75">None</p>
+            )}
+          </Section>
+
+          <div className="grid gap-6 sm:grid-cols-2">
+            <Section title="Do">
+              <Bullets items={t.dos ?? []} mark="bg-emerald-600" />
+            </Section>
+            <Section title="Don't">
+              <Bullets items={t.donts ?? []} mark="bg-red-500" />
+            </Section>
+          </div>
+        </div>
+
+        <div className="flex flex-col gap-6">
+          <Section title="Minor symptoms and your remedies">
+            <dl className="flex flex-col gap-2">
+              {minors.map((m) => (
+                <div key={m.id} className="rounded-2xl bg-[oklch(0.965_0.004_90)] p-3.5">
+                  <dt className="text-[15px] font-semibold">{m.symptom_en}</dt>
+                  <dd className="mt-0.5 text-[14.5px] text-foreground/75">{m.remedy_en}</dd>
+                </div>
               ))}
-            </tbody>
-          </table>
-        ) : (
-          <p className="text-muted-foreground">None</p>
-        )}
-      </Section>
+            </dl>
+          </Section>
 
-      <div className="grid gap-5 sm:grid-cols-2">
-        <Section title="Do">
-          <Bullets items={t.dos ?? []} />
-        </Section>
-        <Section title="Don't">
-          <Bullets items={t.donts ?? []} />
-        </Section>
+          <Section title="Reminders">
+            <ul className="flex flex-col divide-y divide-black/[0.06]">
+              {reminders.map((r) => (
+                <li key={`${r.day}-${r.time}`} className="flex gap-3 py-3 first:pt-0 last:pb-0">
+                  <span className="shrink-0 rounded-full bg-[oklch(0.93_0.03_150)] px-2.5 py-1 text-[13px] font-semibold text-primary tabular-nums">
+                    Day {r.day}, {r.time}
+                  </span>
+                  <span className="text-[15px] leading-snug">{r.message_en}</span>
+                </li>
+              ))}
+            </ul>
+          </Section>
+        </div>
       </div>
-
-      <Section title="Minor symptoms and your remedies">
-        <dl className="space-y-3">
-          {minors.map((m) => (
-            <div key={m.id}>
-              <dt className="font-medium">{m.symptom_en}</dt>
-              <dd className="text-muted-foreground">{m.remedy_en}</dd>
-            </div>
-          ))}
-        </dl>
-      </Section>
-
-      <Section title="Reminders">
-        <ul className="space-y-1">
-          {reminders.map((r) => (
-            <li key={`${r.day}-${r.time}`}>
-              <span className="font-medium">
-                Day {r.day}, {r.time}:
-              </span>{" "}
-              {r.message_en}
-            </li>
-          ))}
-        </ul>
-      </Section>
     </div>
   );
 }

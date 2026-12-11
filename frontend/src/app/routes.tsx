@@ -12,14 +12,21 @@ import { RouteError } from "@/shared/RouteError";
 import { RouteLoading } from "@/shared/RouteLoading";
 import { NotBuiltYetPage } from "@/shared/NotBuiltYetPage";
 
-/** Each feature exports its routes. The main screen loads at once; other screens load on demand. */
-const featureRoutes: RouteObject[] = [...rolePickerRoutes, ...patientPickerRoutes, ...walkthroughRoutes, ...devVoiceRoutes];
+/** Each feature exports its routes. Other screens load on demand. */
+const featureRoutes: RouteObject[] = [...patientPickerRoutes, ...walkthroughRoutes, ...devVoiceRoutes];
 
 export const routes: RouteObject[] = [
   // The patient link and the doctor app have their own full-screen shells.
   ...patientLinkRoutes,
   ...doctorRoutes,
   ...authRoutes,
+  // The main screen is a full-width product page with its own header.
+  ...rolePickerRoutes(
+    <>
+      <WalkthroughLink />
+      <ResetDemoButton />
+    </>,
+  ).map((route) => ({ ...route, errorElement: <RouteError /> })),
   {
     path: "/",
     element: (

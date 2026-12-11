@@ -64,7 +64,11 @@ function fromExtracted(t: ExtractedTemplate): Draft {
     red_flags: (t.red_flags ?? []).length
       ? (t.red_flags ?? []).map((f) => ({ id: f.id, label_en: cap(f.label_en) }))
       : EMPTY.red_flags,
-    minor_symptoms: (t.minor_symptoms ?? []).map((m) => ({ id: m.id, symptom_en: cap(m.symptom_en), remedy_en: cap(m.remedy_en) })),
+    minor_symptoms: (t.minor_symptoms ?? []).map((m) => ({
+      id: m.id,
+      symptom_en: cap(m.symptom_en),
+      remedy_en: cap(m.remedy_en),
+    })),
     dos: (t.dos ?? []).map(cap),
     donts: (t.donts ?? []).map(cap),
     reminders: (t.reminders ?? []).map((r) => ({ day: String(r.day), time: r.time, message_en: cap(r.message_en) })),
@@ -99,7 +103,13 @@ function keep(item: Keywords & { original?: string }, english: string): Keywords
 }
 
 function slug(text: string): string {
-  return text.toLowerCase().replace(/[^a-z0-9]+/g, "_").replace(/^_|_$/g, "").slice(0, 40) || "item";
+  return (
+    text
+      .toLowerCase()
+      .replace(/[^a-z0-9]+/g, "_")
+      .replace(/^_|_$/g, "")
+      .slice(0, 40) || "item"
+  );
 }
 
 /** Stable, unique ids for warning signs and minor symptoms (kept from dictation when present). */
@@ -163,9 +173,16 @@ function toSave(d: Draft, id?: string): TemplateSave {
 }
 
 const input =
-  "h-10 w-full rounded-lg border border-input bg-white px-3 text-[15px] outline-none placeholder:text-muted-foreground/70 focus-visible:border-primary/50 focus-visible:ring-[3px] focus-visible:ring-ring/20";
+  "h-11 w-full rounded-xl border border-transparent bg-[oklch(0.965_0.004_90)] px-3.5 text-[15px] outline-none placeholder:text-foreground/50 focus-visible:border-primary/40 focus-visible:bg-white focus-visible:ring-[3px] focus-visible:ring-ring/20";
 
-function Section({ title, hint, children, onAdd, addLabel, tone }: {
+function Section({
+  title,
+  hint,
+  children,
+  onAdd,
+  addLabel,
+  tone,
+}: {
   title: string;
   hint?: string;
   children: ReactNode;
@@ -177,11 +194,11 @@ function Section({ title, hint, children, onAdd, addLabel, tone }: {
     <section className="flex flex-col gap-3 border-t border-black/[0.07] pt-5">
       <div className="flex flex-wrap items-end justify-between gap-2">
         <div>
-          <h2 className={cn("flex items-center gap-2 text-[16px] font-semibold", tone === "danger" && "text-red-800")}>
+          <h2 className={cn("flex items-center gap-2 text-[17px] font-semibold", tone === "danger" && "text-red-800")}>
             {tone === "danger" && <AlertTriangle className="size-4" aria-hidden />}
             {title}
           </h2>
-          {hint && <p className="text-[14px] text-muted-foreground">{hint}</p>}
+          {hint && <p className="text-[14.5px] text-foreground/75">{hint}</p>}
         </div>
         {onAdd && (
           <Button type="button" variant="outline" size="sm" className="rounded-full" onClick={onAdd}>
@@ -220,7 +237,10 @@ function Lines({ items, label, onChange }: { items: string[]; label: string; onC
               onChange={(e) => onChange(items.map((x, j) => (j === i ? e.target.value : x)))}
             />
           </WithMic>
-          <RemoveButton label={`Remove ${label.toLowerCase()} ${i + 1}`} onClick={() => onChange(items.filter((_, j) => j !== i))} />
+          <RemoveButton
+            label={`Remove ${label.toLowerCase()} ${i + 1}`}
+            onClick={() => onChange(items.filter((_, j) => j !== i))}
+          />
         </div>
       ))}
     </div>
@@ -299,14 +319,14 @@ function TemplateEditor({ existing }: { existing?: TemplateOut }) {
       <div>
         <Link
           to={existing ? `/doctor/templates/${existing.id}` : "/doctor/templates"}
-          className="text-[14px] text-muted-foreground hover:text-foreground"
+          className="text-[13.5px] font-medium text-foreground/65 hover:text-foreground"
         >
           ← {existing ? existing.name : "Templates"}
         </Link>
-        <h1 className="mt-2 font-display text-4xl font-medium tracking-tight">
+        <h1 className="mt-1.5 font-display text-[34px] leading-[1.08] font-medium tracking-[-0.02em] sm:text-[46px]">
           {existing ? `Edit ${existing.name}` : "New template"}
         </h1>
-        <p className="mt-1 text-[15px] text-muted-foreground">
+        <p className="mt-1 max-w-2xl text-[16px] text-foreground/75">
           {existing
             ? `Version ${existing.version}. Saving creates version ${existing.version + 1}; patients already discharged keep the version they were given.`
             : "Say your standard instructions once. Every discharge for this procedure starts from them."}
@@ -318,8 +338,8 @@ function TemplateEditor({ existing }: { existing?: TemplateOut }) {
           <CardHeader className="text-center">
             <CardTitle className="text-xl">Dictate the template</CardTitle>
             <CardDescription className="mx-auto max-w-xl">
-              Name it, then say the medicines with doses, what to do and not do, when to come back, what to do for minor
-              symptoms, reminders and the check-up day.
+              Name it, then say the medicines with doses, what to do and not do, when to come back, what to do for minor symptoms,
+              reminders and the check-up day.
             </CardDescription>
           </CardHeader>
           <CardContent className="flex flex-col items-center gap-4">
@@ -357,7 +377,15 @@ function TemplateEditor({ existing }: { existing?: TemplateOut }) {
                   <RotateCcw aria-hidden /> Undo changes
                 </Button>
               ) : (
-                <Button variant="outline" size="sm" className="rounded-full" onClick={() => { setDraft(null); setShowProblems(false); }}>
+                <Button
+                  variant="outline"
+                  size="sm"
+                  className="rounded-full"
+                  onClick={() => {
+                    setDraft(null);
+                    setShowProblems(false);
+                  }}
+                >
                   <RotateCcw aria-hidden /> Start again
                 </Button>
               )}
@@ -379,7 +407,12 @@ function TemplateEditor({ existing }: { existing?: TemplateOut }) {
               </label>
               <label className="flex flex-col gap-1.5 text-[14px] font-medium">
                 Check-up day
-                <WithMic label="Speak the check-up day" parse={toNumber} hint='Say a day, like "7".' onValue={(v) => set("follow_up_day", v)}>
+                <WithMic
+                  label="Speak the check-up day"
+                  parse={toNumber}
+                  hint='Say a day, like "7".'
+                  onValue={(v) => set("follow_up_day", v)}
+                >
                   <input
                     className={input}
                     inputMode="numeric"
@@ -403,7 +436,12 @@ function TemplateEditor({ existing }: { existing?: TemplateOut }) {
                   <WithMic
                     className="flex-1"
                     label={`Speak warning sign ${i + 1}`}
-                    onValue={(v) => set("red_flags", draft.red_flags.map((x, j) => (j === i ? { ...x, label_en: v } : x)))}
+                    onValue={(v) =>
+                      set(
+                        "red_flags",
+                        draft.red_flags.map((x, j) => (j === i ? { ...x, label_en: v } : x)),
+                      )
+                    }
                   >
                     <input
                       aria-label={`Warning sign ${i + 1}`}
@@ -411,14 +449,22 @@ function TemplateEditor({ existing }: { existing?: TemplateOut }) {
                       placeholder="e.g. Fever above 38°C"
                       value={f.label_en}
                       onChange={(e) =>
-                        set("red_flags", draft.red_flags.map((x, j) => (j === i ? { ...x, label_en: e.target.value } : x)))
+                        set(
+                          "red_flags",
+                          draft.red_flags.map((x, j) => (j === i ? { ...x, label_en: e.target.value } : x)),
+                        )
                       }
                     />
                   </WithMic>
                   {draft.red_flags.length > 1 && (
                     <RemoveButton
                       label={`Remove warning sign ${i + 1}`}
-                      onClick={() => set("red_flags", draft.red_flags.filter((_, j) => j !== i))}
+                      onClick={() =>
+                        set(
+                          "red_flags",
+                          draft.red_flags.filter((_, j) => j !== i),
+                        )
+                      }
                     />
                   )}
                 </div>
@@ -434,7 +480,10 @@ function TemplateEditor({ existing }: { existing?: TemplateOut }) {
               {draft.medicines.map((m, i) => {
                 const missing = m.name.trim() && (!m.dose.trim() || !m.frequency.trim());
                 const update = (patch: Partial<Medicine>) =>
-                  set("medicines", draft.medicines.map((x, j) => (j === i ? { ...x, ...patch } : x)));
+                  set(
+                    "medicines",
+                    draft.medicines.map((x, j) => (j === i ? { ...x, ...patch } : x)),
+                  );
                 return (
                   <div
                     key={i}
@@ -445,15 +494,38 @@ function TemplateEditor({ existing }: { existing?: TemplateOut }) {
                     )}
                   >
                     <WithMic label={`Speak medicine ${i + 1} name`} onValue={(v) => update({ name: v })}>
-                      <input aria-label={`Medicine ${i + 1} name`} className={input} placeholder="Medicine" value={m.name} onChange={(e) => update({ name: e.target.value })} />
+                      <input
+                        aria-label={`Medicine ${i + 1} name`}
+                        className={input}
+                        placeholder="Medicine"
+                        value={m.name}
+                        onChange={(e) => update({ name: e.target.value })}
+                      />
                     </WithMic>
                     <WithMic label={`Speak medicine ${i + 1} dose`} onValue={(v) => update({ dose: v })}>
-                      <input aria-label={`Medicine ${i + 1} dose`} className={input} placeholder="Dose" value={m.dose} onChange={(e) => update({ dose: e.target.value })} />
+                      <input
+                        aria-label={`Medicine ${i + 1} dose`}
+                        className={input}
+                        placeholder="Dose"
+                        value={m.dose}
+                        onChange={(e) => update({ dose: e.target.value })}
+                      />
                     </WithMic>
                     <WithMic label={`Speak how often to take medicine ${i + 1}`} onValue={(v) => update({ frequency: v })}>
-                      <input aria-label={`Medicine ${i + 1} how often`} className={input} placeholder="How often" value={m.frequency} onChange={(e) => update({ frequency: e.target.value })} />
+                      <input
+                        aria-label={`Medicine ${i + 1} how often`}
+                        className={input}
+                        placeholder="How often"
+                        value={m.frequency}
+                        onChange={(e) => update({ frequency: e.target.value })}
+                      />
                     </WithMic>
-                    <WithMic label={`Speak medicine ${i + 1} days`} parse={toNumber} hint='Say the number of days, like "5".' onValue={(v) => update({ duration_days: v })}>
+                    <WithMic
+                      label={`Speak medicine ${i + 1} days`}
+                      parse={toNumber}
+                      hint='Say the number of days, like "5".'
+                      onValue={(v) => update({ duration_days: v })}
+                    >
                       <input
                         aria-label={`Medicine ${i + 1} days`}
                         className={input}
@@ -463,7 +535,15 @@ function TemplateEditor({ existing }: { existing?: TemplateOut }) {
                         onChange={(e) => update({ duration_days: e.target.value.replace(/\D/g, "") })}
                       />
                     </WithMic>
-                    <RemoveButton label={`Remove medicine ${i + 1}`} onClick={() => set("medicines", draft.medicines.filter((_, j) => j !== i))} />
+                    <RemoveButton
+                      label={`Remove medicine ${i + 1}`}
+                      onClick={() =>
+                        set(
+                          "medicines",
+                          draft.medicines.filter((_, j) => j !== i),
+                        )
+                      }
+                    />
                   </div>
                 );
               })}
@@ -477,16 +557,39 @@ function TemplateEditor({ existing }: { existing?: TemplateOut }) {
             >
               {draft.minor_symptoms.map((m, i) => {
                 const update = (patch: Partial<Minor>) =>
-                  set("minor_symptoms", draft.minor_symptoms.map((x, j) => (j === i ? { ...x, ...patch } : x)));
+                  set(
+                    "minor_symptoms",
+                    draft.minor_symptoms.map((x, j) => (j === i ? { ...x, ...patch } : x)),
+                  );
                 return (
                   <div key={i} className="grid items-center gap-2 sm:grid-cols-[minmax(0,1fr)_minmax(0,1.6fr)_auto]">
                     <WithMic label={`Speak minor symptom ${i + 1}`} onValue={(v) => update({ symptom_en: v })}>
-                      <input aria-label={`Minor symptom ${i + 1}`} className={input} placeholder="Symptom" value={m.symptom_en} onChange={(e) => update({ symptom_en: e.target.value })} />
+                      <input
+                        aria-label={`Minor symptom ${i + 1}`}
+                        className={input}
+                        placeholder="Symptom"
+                        value={m.symptom_en}
+                        onChange={(e) => update({ symptom_en: e.target.value })}
+                      />
                     </WithMic>
                     <WithMic label={`Speak what to do for minor symptom ${i + 1}`} onValue={(v) => update({ remedy_en: v })}>
-                      <input aria-label={`Minor symptom ${i + 1} remedy`} className={input} placeholder="What to do" value={m.remedy_en} onChange={(e) => update({ remedy_en: e.target.value })} />
+                      <input
+                        aria-label={`Minor symptom ${i + 1} remedy`}
+                        className={input}
+                        placeholder="What to do"
+                        value={m.remedy_en}
+                        onChange={(e) => update({ remedy_en: e.target.value })}
+                      />
                     </WithMic>
-                    <RemoveButton label={`Remove minor symptom ${i + 1}`} onClick={() => set("minor_symptoms", draft.minor_symptoms.filter((_, j) => j !== i))} />
+                    <RemoveButton
+                      label={`Remove minor symptom ${i + 1}`}
+                      onClick={() =>
+                        set(
+                          "minor_symptoms",
+                          draft.minor_symptoms.filter((_, j) => j !== i),
+                        )
+                      }
+                    />
                   </div>
                 );
               })}
@@ -509,19 +612,59 @@ function TemplateEditor({ existing }: { existing?: TemplateOut }) {
             >
               {draft.reminders.map((r, i) => {
                 const update = (patch: Partial<Reminder>) =>
-                  set("reminders", draft.reminders.map((x, j) => (j === i ? { ...x, ...patch } : x)));
+                  set(
+                    "reminders",
+                    draft.reminders.map((x, j) => (j === i ? { ...x, ...patch } : x)),
+                  );
                 return (
                   <div key={i} className="grid items-center gap-2 sm:grid-cols-[7.5rem_10rem_minmax(0,1fr)_auto]">
-                    <WithMic label={`Speak reminder ${i + 1} day`} parse={toNumber} hint='Say a day, like "3".' onValue={(v) => update({ day: v })}>
-                      <input aria-label={`Reminder ${i + 1} day`} className={input} inputMode="numeric" placeholder="Day" value={r.day} onChange={(e) => update({ day: e.target.value.replace(/\D/g, "") })} />
+                    <WithMic
+                      label={`Speak reminder ${i + 1} day`}
+                      parse={toNumber}
+                      hint='Say a day, like "3".'
+                      onValue={(v) => update({ day: v })}
+                    >
+                      <input
+                        aria-label={`Reminder ${i + 1} day`}
+                        className={input}
+                        inputMode="numeric"
+                        placeholder="Day"
+                        value={r.day}
+                        onChange={(e) => update({ day: e.target.value.replace(/\D/g, "") })}
+                      />
                     </WithMic>
-                    <WithMic label={`Speak reminder ${i + 1} time`} parse={toTime} hint='Say a time, like "8 pm".' onValue={(v) => update({ time: v })}>
-                      <input aria-label={`Reminder ${i + 1} time`} className={input} type="time" value={r.time} onChange={(e) => update({ time: e.target.value })} />
+                    <WithMic
+                      label={`Speak reminder ${i + 1} time`}
+                      parse={toTime}
+                      hint='Say a time, like "8 pm".'
+                      onValue={(v) => update({ time: v })}
+                    >
+                      <input
+                        aria-label={`Reminder ${i + 1} time`}
+                        className={input}
+                        type="time"
+                        value={r.time}
+                        onChange={(e) => update({ time: e.target.value })}
+                      />
                     </WithMic>
                     <WithMic label={`Speak reminder ${i + 1} message`} onValue={(v) => update({ message_en: v })}>
-                      <input aria-label={`Reminder ${i + 1} message`} className={input} placeholder="Message" value={r.message_en} onChange={(e) => update({ message_en: e.target.value })} />
+                      <input
+                        aria-label={`Reminder ${i + 1} message`}
+                        className={input}
+                        placeholder="Message"
+                        value={r.message_en}
+                        onChange={(e) => update({ message_en: e.target.value })}
+                      />
                     </WithMic>
-                    <RemoveButton label={`Remove reminder ${i + 1}`} onClick={() => set("reminders", draft.reminders.filter((_, j) => j !== i))} />
+                    <RemoveButton
+                      label={`Remove reminder ${i + 1}`}
+                      onClick={() =>
+                        set(
+                          "reminders",
+                          draft.reminders.filter((_, j) => j !== i),
+                        )
+                      }
+                    />
                   </div>
                 );
               })}
