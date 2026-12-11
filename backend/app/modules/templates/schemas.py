@@ -58,6 +58,14 @@ class TemplateSave(TemplateBody):
     id: uuid.UUID | None = None
 
 
+class TranslationCheck(Schema):
+    """Whether a native speaker has checked one language of a template version."""
+
+    language: str
+    verified_by: str | None = None
+    verified_at: datetime | None = None
+
+
 class TemplateSummary(Schema):
     id: uuid.UUID
     version: int
@@ -67,6 +75,7 @@ class TemplateSummary(Schema):
     red_flags: int
     minor_symptoms: int
     languages: list[str]
+    unchecked_languages: list[str] = Field(default_factory=list)
     created_at: datetime
 
 
@@ -76,6 +85,7 @@ class TemplateOut(TemplateBody):
     versions: list[int]
     languages: list[str]
     translations: dict[str, dict[str, Any]] = Field(default_factory=dict)
+    checks: list[TranslationCheck] = Field(default_factory=list)
     created_at: datetime
 
 

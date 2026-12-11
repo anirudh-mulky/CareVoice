@@ -1,14 +1,15 @@
-import { useQuery } from "@tanstack/react-query";
+import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { FieldMic } from "@/shared/FieldMic";
 import { toNumber } from "@/shared/dictation";
-import { AlertTriangle, ArrowLeft, Pencil } from "lucide-react";
+import { AlertTriangle, ArrowLeft, Check, Pencil, ShieldAlert } from "lucide-react";
 import type { ReactNode } from "react";
 import { Link, useParams, useSearchParams } from "react-router-dom";
 import { LANGUAGES, isLang } from "@/shared/languages";
 import { Badge } from "@/shared/ui/badge";
 import { Button } from "@/shared/ui/button";
 import { cn } from "@/shared/lib/utils";
-import { getTemplate } from "./api";
+import { NOT_CHECKED } from "@/shared/TranslationCheck";
+import { getTemplate, markTranslationChecked } from "./api";
 import { PageSkeleton } from "@/shared/ui/skeleton";
 
 function Section({
@@ -54,6 +55,56 @@ function Bullets({ items, mark }: { items: string[]; mark: string }) {
         </li>
       ))}
     </ul>
+  );
+}
+
+type Check = { language: string; verified_by?: string | null; verified_at?: string | null };
+
+/** Each translation, checked or not; a doctor can mark one checked once a native speaker read it. */
+function Translations({ id, version, checks }: { id: string; version: number; checks: Check[] }) {
+  const queryClient = useQueryClient();
+  const mark = useMutation({
+    mutationFn: (lang: "kn" | "hi" | "ta") => markTranslationChecked(id, lang, version),
+    onSuccess: () => {
+      void queryClient.invalidateQueries({ queryKey: ["template", id] });
+      void queryClient.invalidateQueries({ queryKey: ["templates"] });
+      void queryClient.invalidateQueries({ queryKey: ["discharge-templates"] });
+    },
+  });
+  if (!checks.length) return null;
+  return (
+    <Section title="Translations">
+      <ul className="flex flex-col divide-y divide-black/[0.06]">
+        {checks.map((c) => (
+          <li key={c.language} className="flex flex-wrap items-center justify-between gap-3 py-3 first:pt-0 last:pb-0">
+            <div className="min-w-0">
+              <p className="text-[15.5px] font-semibold">{isLang(c.language) ? LANGUAGES[c.language].label : c.language}</p>
+              {c.verified_by ? (
+                <p className="mt-0.5 flex items-center gap-1.5 text-[14px] text-primary">
+                  <Check className="size-4" aria-hidden /> Checked · marked by {c.verified_by}
+                  {c.verified_at && ` on ${new Date(c.verified_at).toLocaleDateString()}`}
+                </p>
+              ) : (
+                <p className="mt-0.5 flex items-center gap-1.5 text-[14px] text-amber-800">
+                  <ShieldAlert className="size-4" aria-hidden /> {NOT_CHECKED}
+                </p>
+              )}
+            </div>
+            {!c.verified_by && (c.language === "kn" || c.language === "hi" || c.language === "ta") && (
+              <Button
+                variant="outline"
+                size="sm"
+                disabled={mark.isPending}
+                onClick={() => mark.mutate(c.language as "kn" | "hi" | "ta")}
+              >
+                Mark as checked
+              </Button>
+            )}
+          </li>
+        ))}
+      </ul>
+      {mark.isError && <p className="mt-3 text-[14px] text-red-800">Could not save. Please try again.</p>}
+    </Section>
   );
 }
 
@@ -131,6 +182,7 @@ export function TemplateDetailPage() {
 
       <div className="grid items-start gap-6 xl:grid-cols-2">
         <div className="flex flex-col gap-6">
+          <Translations id={t.id} version={t.version} checks={t.checks ?? []} />
           <Section title="Red flags: come to hospital today" tone="danger">
             <Bullets items={t.red_flags.map((f) => f.label_en)} mark="bg-red-600" />
           </Section>

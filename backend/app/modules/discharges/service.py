@@ -39,6 +39,7 @@ from app.core.models import (
     ReportStatus,
     ReportType,
     Template,
+    TemplateTranslation,
 )
 from app.modules.discharges.schemas import (
     ApproveIn,
@@ -102,8 +103,27 @@ def template_options(session: Session, hospital_id: uuid.UUID) -> list[TemplateO
             latest, (Template.id == latest.c.id) & (Template.version == latest.c.version)
         )
     )
+    unchecked: dict[tuple[uuid.UUID, int], list[str]] = {}
+    for tid, version, lang in session.execute(
+        select(
+            TemplateTranslation.template_id,
+            TemplateTranslation.version,
+            TemplateTranslation.language,
+        ).where(
+            TemplateTranslation.hospital_id == hospital_id,
+            TemplateTranslation.verified_by.is_(None),
+        )
+    ):
+        unchecked.setdefault((tid, version), []).append(lang)
     return [
-        TemplateOption(id=t.id, version=t.version, name=t.name, condition=t.condition) for t in rows
+        TemplateOption(
+            id=t.id,
+            version=t.version,
+            name=t.name,
+            condition=t.condition,
+            unchecked_languages=sorted(unchecked.get((t.id, t.version), [])),
+        )
+        for t in rows
     ]
 
 

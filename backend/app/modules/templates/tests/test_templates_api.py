@@ -135,3 +135,33 @@ def test_an_unchanged_save_keeps_every_translation(client: TestClient) -> None:
     current: dict[str, Any] = client.get(f"/api/v1/templates/{CATARACT}").json()
     saved = client.post("/api/v1/templates", json=_body(current) | {"id": CATARACT}).json()
     assert saved["translations"] == current["translations"]
+
+
+# ---- Which translations a native speaker has checked ----
+
+CATARACT_ID = str(seed_id("template:cataract"))
+
+
+def test_every_seeded_language_starts_unchecked(client: TestClient) -> None:
+    cataract = next(t for t in client.get("/api/v1/templates").json() if t["id"] == CATARACT_ID)
+    assert cataract["unchecked_languages"] == [x for x in cataract["languages"] if x != "en"]
+    assert cataract["unchecked_languages"]
+    checks = client.get(f"/api/v1/templates/{CATARACT_ID}").json()["checks"]
+    assert checks and all(c["verified_by"] is None for c in checks)
+
+
+def test_a_doctor_marks_a_language_checked(client: TestClient) -> None:
+    language = client.get("/api/v1/templates").json()[0]
+    tid, lang = language["id"], language["unchecked_languages"][0]
+    res = client.post(f"/api/v1/templates/{tid}/translations/{lang}/check")
+    assert res.status_code == 200
+    check = next(c for c in res.json()["checks"] if c["language"] == lang)
+    assert check["verified_by"] and check["verified_at"]
+    listed = next(t for t in client.get("/api/v1/templates").json() if t["id"] == tid)
+    assert lang not in listed["unchecked_languages"]
+
+
+def test_marking_needs_a_real_translation_and_a_sign_in(client: TestClient) -> None:
+    assert client.post(f"/api/v1/templates/{CATARACT_ID}/translations/en/check").status_code == 422
+    client.post("/api/v1/auth/logout")
+    assert client.post(f"/api/v1/templates/{CATARACT_ID}/translations/kn/check").status_code == 401

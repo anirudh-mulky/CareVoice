@@ -36,6 +36,7 @@ REMINDERS_SCHEDULED: Final = "reminders.scheduled"
 PATIENT_LANGUAGE_CHANGED: Final = "patient.language_changed"
 DEMO_DAY_ADVANCED: Final = "demo.day_advanced"  # "Simulate next day"
 REMEDY_APPROVED: Final = "remedy.approved"
+TRANSLATION_CHECKED: Final = "translation.checked"  # a doctor marked a template language checked
 DOCTOR_REPLIED: Final = "doctor.replied"
 REMINDER_DUE: Final = "reminder.due"
 PUSH_SUBSCRIBED: Final = "push.subscribed"  # a phone turned on reminders (web push)

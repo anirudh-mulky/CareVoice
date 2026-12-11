@@ -1,6 +1,6 @@
 import uuid
 
-from fastapi import APIRouter, Depends, Query, Request
+from fastapi import APIRouter, Depends, Path, Query, Request
 from sqlalchemy.orm import Session
 
 from app.ai.registry import run_task
@@ -46,6 +46,20 @@ def get_template(
     session: Session = Depends(get_session),
 ) -> TemplateOut:
     return service.get_template(session, current_doctor(session), template_id, version)
+
+
+@router.post("/{template_id}/translations/{language}/check", response_model=TemplateOut)
+def mark_translation_checked(
+    template_id: uuid.UUID,
+    request: Request,
+    language: str = Path(pattern=r"^(kn|hi|ta)$"),
+    version: int | None = Query(default=None, ge=1),
+    session: Session = Depends(get_session),
+) -> TemplateOut:
+    """Record that a native speaker checked this language: who marked it, and when."""
+    return service.mark_checked(
+        session, request.app.state.bus, current_doctor(session), template_id, language, version
+    )
 
 
 @router.post("", response_model=TemplateOut, status_code=201)
