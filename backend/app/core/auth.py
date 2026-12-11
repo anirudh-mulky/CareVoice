@@ -1,8 +1,9 @@
 """Staff sign-in: POST /api/v1/auth/{login,signup,demo,logout}, GET /api/v1/auth/{me,options}."""
 
 from datetime import UTC, datetime
+from typing import Literal
 
-from fastapi import APIRouter, Depends, Request, Response
+from fastapi import APIRouter, Depends, Query, Request, Response
 from pydantic import BaseModel, Field
 from sqlalchemy import func, select, update
 from sqlalchemy.orm import Session
@@ -130,10 +131,15 @@ def build_auth_router() -> APIRouter:
         return _me(session, user.id)
 
     @router.post("/demo", response_model=Me)
-    def demo(request: Request, response: Response, session: Session = Depends(get_session)) -> Me:
+    def demo(
+        request: Request,
+        response: Response,
+        role: Literal["doctor", "nurse"] = Query(default="doctor"),
+        session: Session = Depends(get_session),
+    ) -> Me:
         if not request.app.state.settings.demo_endpoints:
             raise AppError(404, "not_found", "Not found")
-        user = demo_doctor(session)
+        user = demo_doctor(session, Role(role))
         start_session(session, user, request, response)
         return _me(session, user.id, demo=True)
 

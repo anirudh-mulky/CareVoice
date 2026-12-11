@@ -77,6 +77,11 @@ _FREQ = re.compile(
 )
 _DURATION = re.compile(r"\bfor\s+(\d+|one|two|three|four|six)\s*(days?|weeks?|months?)\b")
 _FILLER = re.compile(r"\b(add|start|give|use|put|apply|take|and|also|then|of|the|plus)\b")
+# When and where, not what: "after food", "in the right eye" stay out of the medicine's name.
+_WHEN = re.compile(
+    r"\b(?:after|before|with) (?:food|meals?)\b|\bon an? empty stomach\b|\bempty stomach\b"
+    r"|\bin (?:the )?(?:right|left|both|operated) eyes?\b|\byour usual medicine\b"
+)
 _FORMS = re.compile(r"\b(eye|ear|nasal)?\s*(drops?|tablets?|tabs?|capsules?|syrup|ointment|gel)\b")
 
 
@@ -106,6 +111,7 @@ def parse(text: str) -> dict[str, Any] | None:
     for found in (dose, freq, duration):
         if found:
             name = name.replace(found.group(0), " ")
+    name = _WHEN.sub(" ", name)
     name = _FILLER.sub(" ", name)
     name = re.sub(r"[^\w%.' -]", " ", name)
     name = re.sub(r"\s+", " ", name).strip(" .")

@@ -116,6 +116,44 @@ async def test_sarvam_translate(tmp_path: Path) -> None:
     assert len(calls) == 1
 
 
+async def test_sarvam_translates_languages_mayura_does_not_know_with_sarvam_translate(
+    tmp_path: Path,
+) -> None:
+    calls: list[dict[str, Any]] = []
+
+    def handler(request: httpx2.Request) -> httpx2.Response:
+        calls.append(json.loads(request.content))
+        return httpx2.Response(200, json={"translated_text": "translated"})
+
+    translator = SarvamTranslator(sarvam(tmp_path, handler))
+    await translator.translate("Check sugar daily", "en", "ur")
+    await translator.translate("ᱟᱢᱟᱜ", "sat", "en")
+    await translator.translate("Come today", "en", "or")
+    assert [(c["model"], c["source_language_code"], c["target_language_code"]) for c in calls] == [
+        ("sarvam-translate:v1", "en-IN", "ur-IN"),
+        ("sarvam-translate:v1", "sat-IN", "en-IN"),
+        ("mayura:v1", "en-IN", "od-IN"),  # Odia is "od" at Sarvam, "or" here
+    ]
+
+
+async def test_sarvam_has_no_voice_for_most_new_languages(tmp_path: Path) -> None:
+    def handler(request: httpx2.Request) -> httpx2.Response:
+        raise AssertionError("no request: there is no voice to ask for")
+
+    tts = SarvamTTS(sarvam(tmp_path, handler))
+    assert tts.can_speak("te") and tts.can_speak("or-IN") and not tts.can_speak("ur")
+    with pytest.raises(ProviderError):
+        await tts.speak("آج ہسپتال آئیں", "ur")
+
+
+async def test_sarvam_stt_reads_odia_back_as_our_code(tmp_path: Path) -> None:
+    def handler(request: httpx2.Request) -> httpx2.Response:
+        return httpx2.Response(200, json={"transcript": "ଆଖି ନାଲି", "language_code": "od-IN"})
+
+    result = await SarvamSTT(sarvam(tmp_path, handler)).transcribe(b"webm", None, "audio/webm")
+    assert result.language == "or"
+
+
 async def test_sarvam_errors_become_provider_errors_without_the_key(tmp_path: Path) -> None:
     def handler(request: httpx2.Request) -> httpx2.Response:
         return httpx2.Response(

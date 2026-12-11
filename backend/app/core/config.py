@@ -53,11 +53,15 @@ class Settings(BaseSettings):
     llm_provider: str = ""
     llm_model: str = ""
     llm_api_key: SecretStr = SecretStr("")
+    # The model that reads a photo of a discharge summary. Empty = the provider's default
+    # (groq: qwen/qwen3.8-27b; anthropic: LLM_MODEL, which reads images and PDFs itself).
+    llm_vision_model: str = ""
     # Real providers (Part 12). Keys come only from the environment, never from the repo.
     sarvam_stt_model: str = "saaras:v4"
     sarvam_tts_model: str = "bulbul:v3"
     sarvam_tts_speaker: str = "shubh"  # must be a bulbul:v3 speaker
-    sarvam_translate_model: str = "mayura:v1"
+    sarvam_translate_model: str = "mayura:v1"  # English <-> the 10 languages it knows
+    sarvam_translate_wide_model: str = "sarvam-translate:v1"  # every other language
     provider_timeout_seconds: float = 20.0
     # Translate the patient's words into English with the real LLM (keeps symptoms exact).
     translate_to_english_with_llm: bool = True

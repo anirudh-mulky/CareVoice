@@ -498,6 +498,7 @@ def handle_alert(
     discharge_id: uuid.UUID,
     action: str = "no_action_needed",
     note: str | None = None,
+    actor_type: ActorType = ActorType.doctor,
 ) -> ActionResult:
     """The doctor has dealt with the alert: return to where the episode was before it.
 
@@ -531,7 +532,7 @@ def handle_alert(
             type=ALERT_HANDLED,
             hospital_id=discharge.hospital_id,
             discharge_id=discharge.id,
-            actor_type=ActorType.doctor,
+            actor_type=actor_type,
             actor_id=doctor_id,
             payload={
                 "action": action,

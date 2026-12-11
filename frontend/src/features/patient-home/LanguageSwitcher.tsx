@@ -7,7 +7,7 @@ import { Button } from "@/shared/ui/button";
 import { FieldMic } from "@/shared/FieldMic";
 import { changeLanguage } from "./api";
 
-/** Wrong language? Tap yours, or say it ("Kannada", "ಕನ್ನಡ", "Hindi"…). */
+/** Wrong language? Tap yours (23: English and India's 22 scheduled languages), or say it. */
 export function LanguageSwitcher({ token, lang }: { token: string; lang: Lang }) {
   const { t } = useI18n(lang);
   const queryClient = useQueryClient();
@@ -39,8 +39,8 @@ export function LanguageSwitcher({ token, lang }: { token: string; lang: Lang })
         <Languages className="size-5" aria-hidden /> <span className="sr-only sm:not-sr-only">{t("language.switch")}</span>
       </Button>
       {open && (
-        <div className="absolute inset-x-0 top-full z-20 flex flex-col gap-4 border-b bg-background p-4 shadow-lg">
-          <div role="group" aria-label={t("language.switch")} className="grid grid-cols-2 gap-2">
+        <div className="absolute inset-x-0 top-full z-20 flex max-h-[75svh] flex-col gap-4 overflow-y-auto border-b bg-background p-4 shadow-lg">
+          <div role="group" aria-label={t("language.switch")} className="grid grid-cols-2 gap-2 sm:grid-cols-3">
             {LANG_CODES.map((code) => (
               <Button
                 key={code}

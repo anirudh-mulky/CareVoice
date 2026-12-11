@@ -28,6 +28,7 @@ def normalise(text: str) -> str:
     text = _JOINERS.sub(" ", text)
     text = text.replace("़", "")  # Devanagari nukta: ज़ == ज
     text = text.replace("ँ", "ं")  # chandrabindu == anusvara: हाँ == हां
+    text = text.replace("\u0a3c", "")  # Gurmukhi nukta: ਜ਼ == ਜ
     return re.sub(r"\s+", " ", text).strip()
 
 

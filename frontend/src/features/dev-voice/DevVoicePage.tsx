@@ -13,7 +13,8 @@ import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/sha
 import type { CaptureResult } from "@/shared/useVoiceCapture";
 import { VoiceInput } from "@/shared/VoiceInput";
 
-const SAMPLES: Record<Lang, string> = {
+/** A sample line per language; the others start from their own "is that right?". */
+const SAMPLES: Partial<Record<Lang, string>> = {
   en: "Please put your eye drops now. If your eye is red or painful, tap the mic and tell me.",
   kn: "ಕಣ್ಣಿನ ಹನಿ ಹಾಕುವ ಸಮಯ. ನಿಮ್ಮ ಕಣ್ಣು ಕೆಂಪಾಗಿದೆಯೇ ಅಥವಾ ನೋವಿದೆಯೇ? ಮೈಕ್ ಒತ್ತಿ ಹೇಳಿ.",
   hi: "आपके टांके कैसे हैं? अगर लाल हैं, रिस रहे हैं या बहुत दर्द है, तो माइक दबाकर बताएँ।",
@@ -36,7 +37,7 @@ function Check({ ok, children }: { ok: boolean; children: ReactNode }) {
 }
 
 function SpeakBack({ lang }: { lang: Lang }) {
-  const [sample, setSample] = useState(SAMPLES[lang]);
+  const [sample, setSample] = useState(SAMPLES[lang] ?? LANGUAGES[lang].label);
   return (
     <div className="flex flex-col gap-3">
       <textarea

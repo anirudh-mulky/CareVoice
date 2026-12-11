@@ -8,14 +8,21 @@ first result and publishes discharge.approved exactly once.
 import re
 import uuid
 from datetime import UTC, date, datetime
+from pathlib import Path
 from typing import Any, cast
 
 from sqlalchemy import CursorResult, func, select, update
 from sqlalchemy.orm import Session
 
+from app.ai.document import summary_text
 from app.ai.registry import Source, run_task
 from app.ai.tasks.common import TemplateRef
 from app.ai.tasks.extract_discharge.schema import ExtractDischargeInput
+from app.ai.tasks.extract_summary.schema import (
+    DischargeSummary,
+    ExtractSummaryInput,
+    SummaryMedicine,
+)
 from app.core.contacts import contacts_for
 from app.core.context import Staff
 from app.core.errors import AppError, not_found
@@ -38,8 +45,10 @@ from app.core.models import (
     Report,
     ReportStatus,
     ReportType,
+    Role,
     Template,
     TemplateTranslation,
+    User,
 )
 from app.modules.discharges.schemas import (
     ApproveIn,
@@ -53,6 +62,7 @@ from app.modules.discharges.schemas import (
     TemplateOption,
 )
 from app.providers.registry import ProviderRegistry
+from app.rules.allergies import conflicts as allergy_conflicts
 from app.rules.extractors import extract_discharge as rule_extract
 from app.rules.extractors import find_phone, is_phone_fragment, medicine_issue, mentions_medicine
 from app.rules.lexicon import get_lexicon
@@ -67,6 +77,8 @@ from app.rules.medicines import (
 from app.rules.text import normalise
 
 REQUIRED = ("patient_name", "age", "template_name", "language")
+# A synthetic printed summary (no real patient) for the demo: print it, photograph it.
+SAMPLE_SUMMARY = Path(__file__).parents[2] / "seed" / "sample_summary.txt"
 PHONE = re.compile(r"^\+91[6-9]\d{9}$")
 # Dashboard order: alerts first, then patients who need follow-up.
 STATUS_ORDER = {
@@ -174,10 +186,50 @@ def medicine_hint(extra: str, checked: list[str]) -> FieldHint | None:
     )
 
 
+ALLERGY_LINE = "You are allergic to"
+
+
+def allergy_line(allergies: list[str]) -> str:
+    return (
+        f"{ALLERGY_LINE}: {', '.join(allergies)}. Tell every doctor and chemist before you "
+        "take any new medicine"
+    )
+
+
+def _template_lines(template: Template | None) -> list[str]:
+    """What the template itself will tell the patient to take or do."""
+    if template is None:
+        return []
+    lines = [str(m.get("name", "")) for m in template.medicines]
+    lines += [str(m.get("remedy_en", "")) for m in template.minor_symptoms]
+    return [line for line in lines if line]
+
+
+def allergy_review(card: DischargeCard, template: Template | None) -> FieldHint | None:
+    """Why the allergies block approval, or None when they do not."""
+    if card.allergies is None:
+        if card.source != "summary":
+            return None  # dictation does not ask for allergies (yet)
+        return FieldHint(
+            message="The summary has no allergy line. Ask the patient, then type their "
+            'allergies, or tick "No known allergies".'
+        )
+    lines = [e for e in card.extra_instructions if not e.startswith(ALLERGY_LINE)]
+    found = allergy_conflicts(card.allergies, [*_template_lines(template), *lines])
+    if not found or card.allergy_checked:
+        return None
+    named = "; ".join(f'"{line}" ({allergy})' for allergy, line in found[:3])
+    return FieldHint(
+        message=f"The patient is allergic, and this card names it: {named}. Check with the "
+        "doctor, change the line, or confirm it is safe.",
+        can_confirm=True,
+    )
+
+
 def review(
-    card: DischargeCard, options: list[TemplateOption]
+    card: DischargeCard, options: list[TemplateOption], template: Template | None = None
 ) -> tuple[list[str], dict[str, FieldHint]]:
-    """Unclear fields and, for dictated medicines, why."""
+    """Unclear fields and, for dictated medicines and allergies, why."""
     out: list[str] = []
     hints: dict[str, FieldHint] = {}
     if not (card.patient_name or "").strip():
@@ -200,6 +252,9 @@ def review(
         elif hint := medicine_hint(extra, card.checked_medicines):
             out.append(field)
             hints[field] = hint
+    if allergy := allergy_review(card, template):
+        out.append("allergies")
+        hints["allergies"] = allergy
     return out, hints
 
 
@@ -228,7 +283,16 @@ def missing_extras(found: list[str], from_rules: list[str]) -> list[str]:
     return out
 
 
-CARD_FIELDS = {"patient_name", "age", "template_name", "side", "language", "carer_phone"}
+CARD_FIELDS = {
+    "patient_name",
+    "age",
+    "template_name",
+    "side",
+    "language",
+    "carer_phone",
+    "patient_phone",
+    "allergies",
+}
 
 
 def _field_name(flag: str, card: DischargeCard) -> str | None:
@@ -354,6 +418,9 @@ def _load(session: Session, staff: Staff, discharge_id: uuid.UUID) -> Discharge:
     return discharge
 
 
+load = _load  # for the router (the recovery brief)
+
+
 def _card_of(session: Session, d: Discharge) -> tuple[DischargeCard, Patient]:
     patient = session.get(Patient, d.patient_id)
     template = session.get(Template, (d.template_id, d.template_version))
@@ -374,6 +441,12 @@ def _card_of(session: Session, d: Discharge) -> tuple[DischargeCard, Patient]:
         patient_phone=patient.phone,
         extra_instructions=list(d.extra_instructions),
         checked_medicines=list(d.checked_medicines or []),
+        source="summary" if d.source == "summary" else "dictation",
+        diagnosis=d.diagnosis,
+        allergies=list(d.allergies) if d.allergies is not None else None,
+        conditions=list(d.conditions or []),
+        allergy_checked=bool(d.allergy_checked),
+        summary_text=d.summary_text,
     )
     return card, patient
 
@@ -390,7 +463,8 @@ def to_out(session: Session, d: Discharge) -> DischargeOut:
             condition="",
         )
     ]
-    unclear, hints = review(card.model_copy(), options)
+    template = session.get(Template, (d.template_id, d.template_version))
+    unclear, hints = review(card.model_copy(), options, template)
     return DischargeOut(
         id=d.id,
         status=d.status,
@@ -468,6 +542,182 @@ async def extract(
     )
 
 
+# --- From the signed discharge summary ------------------------------------------------------
+
+
+def medicine_line(med: SummaryMedicine) -> str:
+    """One card line per summary medicine, in the shape the dose reminders read."""
+    parts = [med.name, med.dose or "", med.frequency or ""]
+    if med.duration_days:
+        parts.append(f"for {med.duration_days} days")
+    line = " ".join(p.strip() for p in parts if p and p.strip())
+    if med.timing:
+        line += f", {med.timing}"
+    return line
+
+
+def _same_medicine(name: str, template: Template | None) -> str | None:
+    """The template medicine with the same first word ("Moxifloxacin ..."), if any."""
+    if template is None:
+        return None
+    first = (normalise(name).split() or [""])[0]
+    for med in template.medicines:
+        tpl_name = str(med.get("name", ""))
+        if first and first == (normalise(tpl_name).split() or [""])[0]:
+            return tpl_name
+    return None
+
+
+def _plain(line: str) -> str:
+    """A line compared without case or punctuation."""
+    return " ".join(re.findall(r"[a-z0-9]+", normalise(line)))
+
+
+def summary_card(
+    summary: DischargeSummary, template: Template | None, language: str | None, text: str
+) -> tuple[DischargeCard, dict[int, int], list[str]]:
+    """The care card the summary describes, which summary medicine became which line, and
+    notes for staff (e.g. a medicine the template already lists)."""
+    lines: list[str] = []
+    med_line: dict[int, int] = {}
+    notes: list[str] = []
+    for i, med in enumerate(summary.medicines):
+        on_template = _same_medicine(med.name, template)
+        if on_template and template is not None:
+            tpl = next(m for m in template.medicines if m.get("name") == on_template)
+            notes.append(
+                f"{med.name}: the template already lists {on_template} "
+                f"({', '.join(str(tpl.get(k)) for k in ('dose', 'frequency') if tpl.get(k))}). "
+                "Check it matches the summary."
+            )
+            continue
+        med_line[i] = len(lines)
+        lines.append(medicine_line(med))
+        if med.usual:
+            notes.append(
+                f"{med.name} is a medicine the patient already took; it stays on the card."
+            )
+    if summary.allergies:
+        lines.append(allergy_line(summary.allergies))
+    # Advice the template already gives ("Do not rub the operated eye") is said once.
+    said = {_plain(x) for x in (template.dos + template.donts if template else [])}
+    for advice in summary.instructions:
+        line = to_second_person(advice) if advice.strip() else ""
+        if not line:
+            continue
+        if _plain(line) in said:
+            notes.append(f'"{line}" is already on the template; it is said once.')
+            continue
+        said.add(_plain(line))
+        lines.append(line)
+    if summary.follow_up:
+        lines.append(f"Your follow-up visit: {summary.follow_up}")
+    diagnosis = "; ".join(x for x in (summary.diagnosis, summary.procedure) if x) or None
+    card = DischargeCard(
+        patient_name=summary.patient_name,
+        age=summary.age,
+        template_name=summary.template_name,
+        side=summary.side,
+        language=language,
+        patient_phone=summary.patient_phone,
+        extra_instructions=lines,
+        source="summary",
+        diagnosis=diagnosis[:500] if diagnosis else None,
+        allergies=list(summary.allergies) if summary.allergies_recorded else None,
+        conditions=list(summary.conditions),
+        summary_text=text[:20000],
+    )
+    return card, med_line, notes
+
+
+async def extract_summary(
+    session: Session,
+    staff: Staff,
+    providers: ProviderRegistry,
+    data: bytes,
+    content_type: str,
+) -> ExtractResponse:
+    """A photo, PDF or the text of the signed summary -> a draft card. Nothing is saved."""
+    document = await summary_text(providers, data, content_type)
+    options = template_options(session, staff.hospital_id)
+    result = await run_task(
+        providers,
+        "extract_summary",
+        ExtractSummaryInput(
+            summary_text=document.text,
+            templates=[TemplateRef(name=o.name, condition=o.condition) for o in options],
+        ),
+    )
+    summary: DischargeSummary = result.output
+    matched = (
+        _find_patient(session, staff.hospital_id, summary.patient_name, summary.age)
+        if summary.patient_name
+        else None
+    )
+    # The language was captured at registration (or an earlier stay); summaries rarely say it.
+    language = matched.preferred_language if matched else None
+    match = None
+    if summary.template_name:
+        wanted = normalise(summary.template_name)
+        match = next((o for o in options if normalise(o.name) == wanted), None)
+    template = session.get(Template, (match.id, match.version)) if match else None
+    card, med_line, notes = summary_card(summary, template, language, document.text)
+    card = _clean(card)
+    unclear, hints = review(card, options, template)
+    for flag in summary.unclear_fields:
+        field = flag.strip()
+        if m := re.fullmatch(r"medicines\[(\d+)\]", field):
+            line = med_line.get(int(m.group(1)))
+            field = f"extra_instructions[{line}]" if line is not None else ""
+        elif field == "diagnosis":
+            notes.append("The diagnosis could not be read: check it against the summary.")
+            field = ""
+        else:
+            field = _field_name(field, card) or ""
+        if (
+            field
+            and field not in unclear
+            and not (field == "allergies" and card.allergies is not None)
+        ):
+            unclear.append(field)
+    if document.read_via == "photo":
+        notes.insert(0, "Read from a photo: check every line against the printed summary.")
+    return ExtractResponse(
+        transcript=document.text,
+        card=card,
+        unclear_fields=unclear,
+        matched_patient=_patient_ref(matched) if matched else None,
+        hints=hints,
+        source=result.source,
+        needs_review=result.needs_review,
+        read_via=document.read_via,
+        notes=notes,
+    )
+
+
+def _store_summary_fields(discharge: Discharge, card: DischargeCard) -> None:
+    discharge.source = card.source
+    discharge.diagnosis = (card.diagnosis or "").strip() or None
+    discharge.allergies = (
+        [a.strip() for a in card.allergies if a.strip()] if card.allergies is not None else None
+    )
+    discharge.conditions = [c.strip() for c in card.conditions if c.strip()]
+    discharge.allergy_checked = card.allergy_checked
+    discharge.summary_text = card.summary_text
+
+
+def _treating_doctor(session: Session, staff: Staff) -> uuid.UUID:
+    """A nurse prepares the discharge for the consultant: the episode stays the doctor's."""
+    if staff.role is Role.doctor:
+        return staff.id
+    doctor = session.scalars(
+        select(User.id)
+        .where(User.hospital_id == staff.hospital_id, User.role == Role.doctor)
+        .order_by(User.created_at, User.name)
+    ).first()
+    return doctor or staff.id
+
+
 def create_draft(session: Session, staff: Staff, card: DischargeCard) -> DischargeOut:
     card = _clean(card)
     options = template_options(session, staff.hospital_id)
@@ -484,7 +734,7 @@ def create_draft(session: Session, staff: Staff, card: DischargeCard) -> Dischar
     discharge = Discharge(
         hospital_id=staff.hospital_id,
         patient_id=patient.id,
-        doctor_id=staff.id,
+        doctor_id=_treating_doctor(session, staff),
         template_id=template.id,
         template_version=template.version,
         side=card.side,
@@ -493,6 +743,7 @@ def create_draft(session: Session, staff: Staff, card: DischargeCard) -> Dischar
         discharged_on=today(),
         status=DischargeStatus.draft,
     )
+    _store_summary_fields(discharge, card)
     session.add(discharge)
     session.flush()
     return to_out(session, discharge)
@@ -522,6 +773,7 @@ def update_draft(
     discharge.side = card.side
     discharge.extra_instructions = card.extra_instructions
     discharge.checked_medicines = card.checked_medicines
+    _store_summary_fields(discharge, card)
     session.flush()
     return to_out(session, discharge)
 
@@ -588,9 +840,11 @@ def approve(
             type=DISCHARGE_APPROVED,
             hospital_id=discharge.hospital_id,
             discharge_id=discharge.id,
-            actor_type=ActorType.doctor,
+            actor_type=ActorType.nurse if staff.role is Role.nurse else ActorType.doctor,
             actor_id=staff.id,
             payload={
+                "source": discharge.source or "dictation",
+                "allergies": discharge.allergies,
                 "patient_id": str(discharge.patient_id),
                 "carer_ids": [str(c) for c in carers],
                 "template_id": str(discharge.template_id),

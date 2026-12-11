@@ -1,0 +1,84 @@
+# Telugu lexicon: Telugu script and romanised. Drafted, not yet checked by a native speaker.
+# Negation and clause words join a list shared by every language: add only words that
+# cannot mean anything else in another language.
+language: te
+label: తెలుగు
+names: [telugu, తెలుగు]
+
+concepts:
+  pain:
+    label: నొప్పి
+    keywords: [noppi, నొప్పి, noppiga, నొప్పిగా]
+  redness:
+    label: ఎరుపు
+    keywords: [erra, ఎర్ర, errabaddi, ఎర్రబడి, erupu, ఎరుపు]
+  vision_loss:
+    label: కనిపించకపోవడం
+    keywords: [kanipinchatledu, కనిపించట్లేదు, kanipinchadam ledu, కనిపించడం లేదు, chupu poyindi, చూపు పోయింది, cheekati, చీకటి]
+  blur:
+    label: మసకగా కనిపించడం
+    keywords: [masaka, మసక, masakaga, మసకగా]
+  pus:
+    label: చీము
+    keywords: [cheemu, చీము]
+  discharge:
+    label: జిగట స్రావం
+    keywords: [jigata, జిగట, sraavam, స్రావం]
+  flashes:
+    label: మెరుపులు లేదా నల్ల చుక్కలు
+    keywords: [merupulu, మెరుపులు, nalla chukkalu, నల్ల చుక్కలు, tera, తెర]
+  vomiting:
+    label: వాంతి
+    keywords: [vaanti, వాంతి, vanti, vaantulu, వాంతులు]
+  nausea:
+    label: వికారం
+    keywords: [vikaram, వికారం, vikaaram]
+  bleeding:
+    label: రక్తస్రావం
+    keywords: [raktham, రక్తం, rakthasraavam, రక్తస్రావం, gaddalu, గడ్డలు]
+  fever:
+    label: జ్వరం
+    keywords: [jvaram, జ్వరం, jwaram, vanuku, వణుకు]
+  swelling:
+    label: వాపు
+    keywords: [vaapu, వాపు, ubbindi, ఉబ్బింది]
+  wound_problem:
+    label: కుట్లు విడిపోవడం
+    keywords: [kuttlu vidipoyayi, కుట్లు విడిపోయాయి, kutlu vidipoyayi, gaayam terachukundi, గాయం తెరుచుకుంది]
+  breathless:
+    label: ఆయాసం లేదా ఛాతి నొప్పి
+    keywords: [aayasam, ఆయాసం, oopiri aadatledu, ఊపిరి ఆడట్లేదు, chathi noppi, ఛాతి నొప్పి]
+  itching:
+    label: దురద
+    keywords: [durada, దురద, dhuradha]
+  watering:
+    label: కంటి నుండి నీరు కారడం
+    keywords: [neeru kaarutundi, నీరు కారుతుంది, neellu kaarutunnayi, kanneeru, కన్నీరు]
+  glare:
+    label: వెలుగు గుచ్చుకోవడం
+    keywords: [velugu guchchu, వెలుగు గుచ్చు, kallu jigelu, కళ్ళు జిగేలు]
+  constipation:
+    label: మలబద్ధకం
+    keywords: [malabaddhakam, మలబద్ధకం]
+
+negation_before: []
+# "noppi ledu" = no pain.
+negation_after: [ledu, లేదు, ledhu]
+# "noppiledu" = no pain, written as one word.
+negation_suffixes: [ledu, లేదు, ledhu]
+# "noppi taggadam ledu" = the pain is NOT reducing: still escalate.
+negation_blockers: [taggadam, తగ్గడం, taggatledu, తగ్గట్లేదు, takkuva, తక్కువ, aagadam, ఆగడం]
+clause_breakers: [kaani, కానీ, mariyu, మరియు]
+
+intensifiers: [chaala, చాలా, ekkuva, ఎక్కువ, baaga, బాగా]
+mild: [koncham, కొంచెం, konchem]
+onset_words: [ninna, నిన్న, eeroju, ఈరోజు, podduna, పొద్దున, raatri, రాత్రి]
+duration_units: [roju, రోజు, rojulu, రోజులు, ganta, గంట, gantalu, గంటలు]
+
+"yes": [avunu, అవును, ounu, sare, సరే]
+"no": [kaadu, కాదు, ledu, లేదు, tappu, తప్పు]
+
+read_back: "మీరు చెప్పింది: {items}. ఇది సరైనదేనా?"
+read_back_general: "మీ మాటను మీ డాక్టర్‌కు పంపిస్తాను. సరేనా?"
+joiner: మరియు
+very: చాలా

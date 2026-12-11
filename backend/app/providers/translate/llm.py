@@ -7,8 +7,20 @@ content always comes from the doctor-verified translations instead.
 from pydantic import BaseModel
 
 from app.providers.base import LLM
+from app.rules.language import SCRIPT_NAMES
+from app.rules.languages import LANGUAGES, base
 
-LANGUAGE_NAMES = {"en": "English", "kn": "Kannada", "hi": "Hindi", "ta": "Tamil"}
+
+def language_name(code: str) -> str:
+    """'mni' -> 'Manipuri (in Bengali script)': the script matters where several are used."""
+    lang = LANGUAGES.get(base(code))
+    if lang is None:
+        return code
+    return (
+        f"{lang.name} (in {SCRIPT_NAMES[lang.script]} script)" if lang.code != "en" else "English"
+    )
+
+
 PROMPT = """You translate short messages between a patient and their hospital care team.
 Translate the TEXT from {src} to {dst}. Keep the meaning exactly: do not add, remove,
 soften or exaggerate anything, and do not give advice. Keep each symptom word precise
@@ -30,12 +42,11 @@ class LLMTranslator:
         self.name = f"llm:{llm.name}"
 
     async def translate(self, text: str, src: str, dst: str) -> str:
-        src_base, dst_base = src.split("-")[0], dst.split("-")[0]
-        if src_base == dst_base or not text.strip():
+        if base(src) == base(dst) or not text.strip():
             return text
         prompt = PROMPT.format(
-            src=LANGUAGE_NAMES.get(src_base, src_base),
-            dst=LANGUAGE_NAMES.get(dst_base, dst_base),
+            src=language_name(src),
+            dst=language_name(dst),
             text=text.strip(),
         )
         result = await self.llm.json("translate", prompt, Translation)

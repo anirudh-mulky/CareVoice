@@ -6,7 +6,7 @@ export const getTemplate = (id: string, version?: number) =>
   unwrap(api.GET("/api/v1/templates/{template_id}", { params: { path: { template_id: id }, query: { version } } }));
 
 /** A doctor confirms a native speaker checked this language of this template version. */
-export const markTranslationChecked = (id: string, language: "kn" | "hi" | "ta", version: number) =>
+export const markTranslationChecked = (id: string, language: string, version: number) =>
   unwrap(
     api.POST("/api/v1/templates/{template_id}/translations/{language}/check", {
       params: { path: { template_id: id, language }, query: { version } },

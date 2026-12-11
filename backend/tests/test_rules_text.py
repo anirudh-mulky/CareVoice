@@ -2,6 +2,7 @@ from pathlib import Path
 
 import pytest
 
+from app.rules.languages import LANGUAGES
 from app.rules.lexicon import get_lexicon, load_lexicon
 from app.rules.text import Keyword, clauses_of, find_hits, normalise, tokens_of
 
@@ -91,10 +92,11 @@ def test_negation_does_not_cross_clauses() -> None:
 
 def test_lexicon_loads_every_language_and_concept() -> None:
     lex = get_lexicon()
-    assert set(lex.languages) == {"en", "kn", "hi", "ta"}
+    assert set(lex.languages) == set(LANGUAGES)
+    with_words = {c for c, lang in LANGUAGES.items() if lang.keywords}
     for concept in lex.concepts.values():
-        assert {k.language for k in concept.keywords} == {"en", "kn", "hi", "ta"}, concept.id
-        assert set(concept.labels) == {"en", "kn", "hi", "ta"}, concept.id
+        assert {k.language for k in concept.keywords} == with_words, concept.id
+        assert set(concept.labels) == with_words, concept.id
     assert lex.language_names()["ಕನ್ನಡ"] == "kn"
     assert lex.pack("kn-IN").code == "kn"
     assert lex.pack("xx").code == "en"
@@ -104,3 +106,44 @@ def test_unquoted_yaml_booleans_are_rejected(tmp_path: Path) -> None:
     (tmp_path / "en.yaml").write_text("language: en\nyes: [yes, yeah]\n")
     with pytest.raises(ValueError, match="quote"):
         load_lexicon(tmp_path)
+
+
+SHARED = (
+    "negation_before",
+    "negation_after",
+    "negation_suffixes",
+    "negation_blockers",
+    "clause_breakers",
+    "intensifiers",
+    "mild",
+    "onset_words",
+    "duration_units",
+)
+
+
+@pytest.mark.parametrize("code", [c for c, lang in LANGUAGES.items() if not lang.keywords])
+def test_a_light_pack_can_never_change_how_another_language_is_read(code: str) -> None:
+    """No red-flag words of its own, and nothing in the lists every language shares."""
+    pack = get_lexicon().languages[code]
+    assert not pack.data.get("concepts"), code
+    for key in SHARED:
+        assert not pack.data.get(key), (code, key)
+    for key in ("yes", "no", "read_back", "read_back_general", "joiner", "names"):
+        assert pack.data.get(key), (code, key)
+    assert "{items}" in pack.text("read_back")
+
+
+@pytest.mark.parametrize("code", list(LANGUAGES))
+def test_every_language_can_be_named_aloud(code: str) -> None:
+    """Staff can say "in Odia" (or "ଓଡ଼ିଆ") and the card's language is set."""
+    names = get_lexicon().language_names()
+    assert names[LANGUAGES[code].name.lower()] == code
+
+
+def test_shared_negation_words_never_name_a_symptom() -> None:
+    """A negation word that is also a symptom keyword would cancel itself."""
+    lex = get_lexicon()
+    negations = lex.negation.before | lex.negation.after
+    for concept in lex.concepts.values():
+        for keyword in concept.keywords:
+            assert keyword.text not in negations, (concept.id, keyword.text)

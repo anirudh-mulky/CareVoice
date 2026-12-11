@@ -64,7 +64,7 @@ type Check = { language: string; verified_by?: string | null; verified_at?: stri
 function Translations({ id, version, checks }: { id: string; version: number; checks: Check[] }) {
   const queryClient = useQueryClient();
   const mark = useMutation({
-    mutationFn: (lang: "kn" | "hi" | "ta") => markTranslationChecked(id, lang, version),
+    mutationFn: (lang: string) => markTranslationChecked(id, lang, version),
     onSuccess: () => {
       void queryClient.invalidateQueries({ queryKey: ["template", id] });
       void queryClient.invalidateQueries({ queryKey: ["templates"] });
@@ -90,12 +90,12 @@ function Translations({ id, version, checks }: { id: string; version: number; ch
                 </p>
               )}
             </div>
-            {!c.verified_by && (c.language === "kn" || c.language === "hi" || c.language === "ta") && (
+            {!c.verified_by && c.language !== "en" && isLang(c.language) && (
               <Button
                 variant="outline"
                 size="sm"
                 disabled={mark.isPending}
-                onClick={() => mark.mutate(c.language as "kn" | "hi" | "ta")}
+                onClick={() => mark.mutate(c.language)}
               >
                 Mark as checked
               </Button>

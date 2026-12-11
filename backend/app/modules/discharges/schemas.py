@@ -28,6 +28,15 @@ class DischargeCard(Schema):
     extra_instructions: list[str] = Field(default_factory=list)
     # Dictated medicine names the doctor confirmed although the app does not know them.
     checked_medicines: list[str] = Field(default_factory=list)
+    # Where the card came from: the doctor's dictation, or the signed discharge summary.
+    source: Literal["dictation", "summary"] = "dictation"
+    diagnosis: str | None = Field(default=None, max_length=500)
+    # None: not recorded yet (a card from a summary cannot be approved so); []: none known.
+    allergies: list[str] | None = None
+    conditions: list[str] = Field(default_factory=list)  # e.g. diabetes, on blood thinners
+    # Staff checked with the doctor that the lines naming an allergen are safe to send.
+    allergy_checked: bool = False
+    summary_text: str | None = Field(default=None, max_length=20000)
 
 
 class FieldHint(Schema):
@@ -69,6 +78,9 @@ class ExtractResponse(Schema):
     hints: dict[str, FieldHint] = Field(default_factory=dict)
     source: str
     needs_review: bool
+    # Read from a snapped summary: how it was read, and what staff should look at.
+    read_via: Literal["dictation", "text", "pdf_text", "photo"] = "dictation"
+    notes: list[str] = Field(default_factory=list)
 
 
 class DischargeOut(Schema):

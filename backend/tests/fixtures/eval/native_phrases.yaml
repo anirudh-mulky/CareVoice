@@ -1,0 +1,24 @@
+# Phrases SAID BY NATIVE SPEAKERS (Kannada, Tamil, Hindi), as patients would say them at home,
+# code-mixed with English as people really speak. How to collect them: docs/safety-eval.md.
+#
+# Keep it honest: only add a case here if a native speaker said it. Team-written phrases go in
+# symptoms.yaml. Use synthetic symptoms only, never a real patient's words or recording.
+#
+# Each case:
+#   id:          kn-n01, ta-n01, hi-n01 ...
+#   lang:        kn | ta | hi | en
+#   template:    cataract | c-section (app/seed/templates.json)
+#   text:        what they said, written down as they said it (native script or romanised)
+#   audio:       optional recording next to this file, e.g. recordings/kn-n01.webm; with a real
+#                speech-to-text key the recording is transcribed instead of using `text`
+#   flags:       the red flags a doctor would expect (ids from the template), [] if none
+#   minors:      the minor symptoms, if any
+#   type:        alert | minor | general (what should happen)
+#   note:        negation, code-mixed, ... (counted in the report)
+#   recorded_by: initials and native language, e.g. "AR, Kannada"
+#   checked_by:  who agreed the expected flags (a doctor or nurse)
+#
+# Example (delete the leading "# " to use it once a native speaker has said it):
+# - {id: kn-n01, lang: kn, template: cataract, text: "kannu kempagide, swalpa novu ide",
+#    flags: [rf_redness, rf_eye_pain], type: alert, note: code-mixed, recorded_by: "AR, Kannada"}
+cases: []

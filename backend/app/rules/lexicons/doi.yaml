@@ -1,0 +1,15 @@
+# Dogri: a light pack. Drafted, not yet checked by a native speaker.
+# No red-flag keywords and no negation or clause words on purpose: a red flag in Dogri is
+# caught from Sarvam's English translation (real mode), and nothing here can change how
+# another language is read. Holds what the app says back and the yes/no words only.
+language: doi
+label: "डोगरी"
+names: ["dogri", "डोगरी"]
+
+"yes": ["aan", "आं", "theek", "ठीक"]
+"no": ["nei", "नेईं"]
+
+read_back: "तुसें दस्सेआ: {items}। केह् एह् ठीक ऐ?"
+read_back_general: "तुंदी गल्ल तुंदे डाक्टर गी भेजी जाग। ठीक ऐ?"
+joiner: "ते"
+very: "बड़ा"

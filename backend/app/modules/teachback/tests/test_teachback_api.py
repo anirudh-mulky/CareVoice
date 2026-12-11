@@ -225,3 +225,12 @@ def test_a_seeded_understood_episode_is_complete(client: TestClient) -> None:
     state = client.get(f"/api/v1/patient/{token}/teachback").json()
     assert state["complete"] is True and state["discharge_status"] == "understood"
     assert state["language"] == "hi"
+
+
+def test_the_carer_is_asked_about_the_patient_by_name(client: TestClient) -> None:
+    discharge_id = approve(client)
+    links = tokens(client, discharge_id)
+    carer = client.get(f"/api/v1/patient/{links['carer']}/teachback").json()
+    patient = client.get(f"/api/v1/patient/{links['patient']}/teachback").json()
+    assert "Ramesh" in carer["question"]
+    assert "Ramesh" not in patient["question"]

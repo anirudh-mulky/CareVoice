@@ -1,0 +1,15 @@
+# Sanskrit: a light pack. Drafted, not yet checked by a native speaker.
+# No red-flag keywords and no negation or clause words on purpose: a red flag in Sanskrit is
+# caught from Sarvam's English translation (real mode), and nothing here can change how
+# another language is read. Holds what the app says back and the yes/no words only.
+language: sa
+label: "संस्कृतम्"
+names: ["sanskrit", "संस्कृतम्", "संस्कृत"]
+
+"yes": ["aam", "आम्"]
+"no": ["na", "न", "naiva", "नैव"]
+
+read_back: "भवान् उक्तवान्: {items}। किम् एतत् सम्यक्?"
+read_back_general: "भवतः वचनं भवतः वैद्याय प्रेष्यते। सम्यक् वा?"
+joiner: "च"
+very: "अतीव"

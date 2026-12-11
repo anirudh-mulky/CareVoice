@@ -3,7 +3,7 @@
 A new AI feature = a new folder in app/ai/tasks/<task>/ with schema.py, prompt.md, rules.py,
 plus one line in TASKS. run_task() is the only way callers use the LLM:
 
-1. Ask the active LLM for strict JSON (10 s timeout).
+1. Ask the active LLM for strict JSON (10 s timeout; 30 s for a whole summary).
 2. Invalid JSON, a timeout or a provider error -> retry once.
 3. Still failing -> the rule engine answers and the result is marked needs_review.
 
@@ -22,7 +22,9 @@ from typing import Any, Generic, TypeVar
 from pydantic import BaseModel, ValidationError
 
 from app.ai.tasks.analyse_symptom.schema import AnalyseSymptomInput, Symptom
+from app.ai.tasks.common import for_llm
 from app.ai.tasks.extract_discharge.schema import Discharge, ExtractDischargeInput
+from app.ai.tasks.extract_summary.schema import DischargeSummary, ExtractSummaryInput
 from app.ai.tasks.extract_template.schema import ExtractTemplateInput, Template
 from app.ai.tasks.score_teachback.schema import ScoreTeachbackInput, TeachBack
 from app.providers.base import ProviderError
@@ -50,6 +52,8 @@ class AITask:
     input_model: type[BaseModel]
     output_model: type[BaseModel]
     rules: Callable[[Any], BaseModel]
+    # A whole printed summary takes longer to read than one spoken sentence (None: default).
+    timeout: float | None = None
 
     @property
     def prompt(self) -> str:
@@ -69,9 +73,14 @@ class TaskResult(Generic[OutT]):
     error: str | None = None
 
 
-def _task(name: str, input_model: type[BaseModel], output_model: type[BaseModel]) -> AITask:
+def _task(
+    name: str,
+    input_model: type[BaseModel],
+    output_model: type[BaseModel],
+    timeout: float | None = None,
+) -> AITask:
     rules_module = importlib.import_module(f"app.ai.tasks.{name}.rules")
-    return AITask(name, input_model, output_model, rules_module.run)
+    return AITask(name, input_model, output_model, rules_module.run, timeout)
 
 
 TASKS: dict[str, AITask] = {
@@ -79,6 +88,7 @@ TASKS: dict[str, AITask] = {
     for t in (
         _task("extract_template", ExtractTemplateInput, Template),
         _task("extract_discharge", ExtractDischargeInput, Discharge),
+        _task("extract_summary", ExtractSummaryInput, DischargeSummary, timeout=30.0),
         _task("score_teachback", ScoreTeachbackInput, TeachBack),
         _task("analyse_symptom", AnalyseSymptomInput, Symptom),
     )
@@ -110,12 +120,13 @@ async def run_task(providers: ProviderRegistry, name: str, data: BaseModel) -> T
 
     llm = providers.llm
     demo = llm is providers.demo_llm
-    prompt = task.build_prompt(data)
+    prompt = task.build_prompt(data if demo else for_llm(data))
     error: str | None = None
     for attempt in range(1, ATTEMPTS + 1):
         try:
             output = await asyncio.wait_for(
-                llm.json(name, prompt, task.output_model), timeout=LLM_TIMEOUT_SECONDS
+                llm.json(name, prompt, task.output_model),
+                timeout=task.timeout or LLM_TIMEOUT_SECONDS,
             )
             return TaskResult(output=output, source=Source.rules if demo else Source.llm)
         except (TimeoutError, ProviderError, ValidationError, ValueError) as exc:

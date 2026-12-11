@@ -1,0 +1,15 @@
+# Sindhi: a light pack. Drafted, not yet checked by a native speaker.
+# No red-flag keywords and no negation or clause words on purpose: a red flag in Sindhi is
+# caught from Sarvam's English translation (real mode), and nothing here can change how
+# another language is read. Holds what the app says back and the yes/no words only.
+language: sd
+label: "سنڌي"
+names: ["sindhi", "سنڌي"]
+
+"yes": ["ha", "ها", "theek", "ٺيڪ"]
+"no": ["na", "نه", "ghalat", "غلط"]
+
+read_back: "توهان ٻڌايو: {items}. ڇا اهو صحيح آهي؟"
+read_back_general: "توهان جي ڳالهه توهان جي ڊاڪٽر ڏانهن موڪلي ويندي. ٺيڪ آهي؟"
+joiner: "۽"
+very: "تمام"

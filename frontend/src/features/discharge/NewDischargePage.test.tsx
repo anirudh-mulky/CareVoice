@@ -1,5 +1,5 @@
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
-import { render, screen, waitFor, within } from "@testing-library/react";
+import { fireEvent, render, screen, waitFor, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { MemoryRouter } from "react-router-dom";
 import { afterEach } from "vitest";
@@ -54,15 +54,18 @@ const unclearOf = (extras: string[], checked: string[] = []) =>
       : [],
   );
 
-function renderPage() {
+function renderPage({ dictate = true }: { dictate?: boolean } = {}) {
   const client = new QueryClient({ defaultOptions: { queries: { retry: false } } });
-  return render(
+  const view = render(
     <QueryClientProvider client={client}>
       <MemoryRouter>
         <NewDischargePage />
       </MemoryRouter>
     </QueryClientProvider>,
   );
+  // The page opens on "Snap the summary"; these tests dictate.
+  if (dictate) fireEvent.click(screen.getByRole("tab", { name: /Dictate/ }));
+  return view;
 }
 
 function serverWith(extras: string[]) {
@@ -188,7 +191,7 @@ test("the steps show where the doctor is, and the example sentence can be used",
   const calls = serverWith([]);
   renderPage();
   const steps = screen.getByRole("list", { name: "Discharge steps" });
-  expect(within(steps).getByText("Dictate").closest("li")).toHaveAttribute("aria-current", "step");
+  expect(within(steps).getByText("Capture").closest("li")).toHaveAttribute("aria-current", "step");
 
   await userEvent.click(screen.getByRole("button", { name: /Use the example sentence/ }));
   await screen.findByText("Discharge card");
@@ -257,4 +260,43 @@ test("a medicine the app does not know can be confirmed by the doctor", async ()
     { timeout: 3000 },
   );
   await waitFor(() => expect(screen.queryByText(/Did you mean Timolol/)).not.toBeInTheDocument());
+});
+
+test("the nurse snaps the sample summary and the card shows what it read", async () => {
+  fakeApi({
+    "GET /api/v1/discharges/templates": () => ({ body: [CATARACT] }),
+    "GET /api/v1/discharges/summary/sample": () => ({ body: "Name: Ramesh Kumar\nAllergies: Sulfa drugs" }),
+    "POST /api/v1/discharges/summary": () => ({
+      body: {
+        transcript: "Name: Ramesh Kumar\nAllergies: Sulfa drugs",
+        card: {
+          ...card(["Metformin 500 mg twice a day, after food"]),
+          language: null,
+          source: "summary",
+          diagnosis: "Senile cataract, right eye",
+          allergies: ["Sulfa drugs"],
+          conditions: ["Type 2 diabetes"],
+          allergy_checked: false,
+        },
+        unclear_fields: ["language"],
+        hints: {},
+        source: "rules",
+        needs_review: false,
+        read_via: "text",
+        notes: ["Moxifloxacin: the template already lists Moxifloxacin 0.5% eye drops. Check it matches the summary."],
+      },
+    }),
+    "POST /api/v1/discharges": () => ({ status: 201, body: out([], ["language"]) }),
+  });
+  renderPage({ dictate: false });
+
+  expect(screen.getByRole("tab", { name: /Snap the summary/ })).toHaveAttribute("aria-selected", "true");
+  await userEvent.click(screen.getByRole("button", { name: /Use the sample summary/ }));
+
+  await screen.findByText("Discharge card");
+  expect(screen.getByText("Read from the summary's text")).toBeTruthy();
+  expect(screen.getByText(/the template already lists Moxifloxacin/)).toBeTruthy();
+  expect(screen.getByLabelText("Allergies")).toHaveValue("Sulfa drugs");
+  expect(screen.getByLabelText("Diagnosis and procedure")).toHaveValue("Senile cataract, right eye");
+  expect(screen.getByRole("button", { name: /Start again/ })).toBeTruthy();
 });

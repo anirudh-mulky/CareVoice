@@ -264,6 +264,17 @@ class Discharge(Base):
     extra_medicines: Mapped[list[dict[str, Any]] | None] = mapped_column(JsonType, default=list)
     # Medicine names the doctor confirmed although they are not on the hospital's list.
     checked_medicines: Mapped[list[str] | None] = mapped_column(JsonType, default=list)
+    # From the signed discharge summary (the single source of truth) when it was snapped.
+    # "summary" or "dictation"; None on rows older than this column means dictation.
+    source: Mapped[str | None] = mapped_column(String(16))
+    diagnosis: Mapped[str | None] = mapped_column(String(500))
+    # None: allergies never recorded; []: no known allergies.
+    allergies: Mapped[list[str] | None] = mapped_column(JsonType)
+    conditions: Mapped[list[str] | None] = mapped_column(JsonType, default=list)
+    # A template line names something the patient is allergic to, and staff checked it is safe.
+    allergy_checked: Mapped[bool | None] = mapped_column(Boolean)
+    # The summary's text as read, kept for staff (never shown to the patient).
+    summary_text: Mapped[str | None] = mapped_column(Text)
     discharged_on: Mapped[date] = mapped_column(Date)
     status: Mapped[DischargeStatus] = mapped_column(
         _enum(DischargeStatus), default=DischargeStatus.draft

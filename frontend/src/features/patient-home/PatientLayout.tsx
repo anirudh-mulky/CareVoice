@@ -5,6 +5,7 @@ import { Outlet, useParams } from "react-router-dom";
 import { ApiError, getSystemStatus } from "@/shared/api/client";
 import { ErrorBoundary } from "@/shared/ErrorBoundary";
 import { useI18n } from "@/shared/i18n";
+import { textDir } from "@/shared/languages";
 import { rememberPatientLink } from "@/shared/pwa";
 import { Button } from "@/shared/ui/button";
 import { PageSkeleton } from "@/shared/ui/skeleton";
@@ -53,7 +54,7 @@ export function PatientLayout() {
 
   return (
     <VoiceServicesProvider token={token}>
-      <div lang={lang} className="relative mx-auto flex min-h-svh w-full max-w-xl flex-col text-lg">
+      <div lang={lang} dir={textDir(lang)} className="relative mx-auto flex min-h-svh w-full max-w-xl flex-col text-lg">
         <div aria-hidden className="fixed inset-0 -z-10 bg-[oklch(0.955_0.005_90)]" />
         <header className="sticky top-0 z-20 flex items-center gap-2 bg-[oklch(0.955_0.005_90)]/90 px-4 py-2.5 backdrop-blur-xl">
           <img src="/favicon.svg" alt="" className="size-8 shrink-0" />

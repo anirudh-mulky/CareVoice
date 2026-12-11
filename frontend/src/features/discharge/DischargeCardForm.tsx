@@ -1,5 +1,5 @@
 import { Check, Plus, X } from "lucide-react";
-import type { ReactNode } from "react";
+import { type ReactNode, useState } from "react";
 import type { DischargeCard, DischargeOut, TemplateOption } from "@/shared/api/client";
 import { LANGUAGE_NAMES, matchOption, toDigits, toNumber } from "@/shared/dictation";
 import { WithMic } from "@/shared/FieldMic";
@@ -74,6 +74,8 @@ function Field({
 
 /** The editable discharge card. Every change goes to the server, which decides what is unclear. */
 export function DischargeCardForm({ card, unclear, hints = {}, templates, onChange }: Props) {
+  // While typing, an emptied allergy field stays editable (it is not "no known allergies").
+  const [allergyTyping, setAllergyTyping] = useState(false);
   const set = <K extends keyof DischargeCard>(key: K, value: DischargeCard[K]) => onChange({ ...card, [key]: value });
   const extras = card.extra_instructions ?? [];
   const setExtra = (i: number, value: string) =>
@@ -238,6 +240,74 @@ export function DischargeCardForm({ card, unclear, hints = {}, templates, onChan
           />
         </WithMic>
       </Field>
+
+      <div className="mt-2 grid gap-2 border-t border-black/[0.06] pt-4 sm:col-span-6 sm:grid-cols-6">
+        <p className="px-2 text-[15px] font-semibold sm:col-span-6">
+          {card.source === "summary" ? "From the discharge summary" : "Clinical details (optional)"}
+        </p>
+        <Field id="diagnosis" label="Diagnosis and procedure" field="diagnosis" unclear={unclear} className="sm:col-span-6">
+          <input
+            id="diagnosis"
+            className={input}
+            value={card.diagnosis ?? ""}
+            onChange={(e) => set("diagnosis", e.target.value || null)}
+          />
+        </Field>
+        <Field
+          id="allergies"
+          label="Allergies"
+          field="allergies"
+          unclear={unclear}
+          hint={hints.allergies?.message}
+          className="sm:col-span-3"
+        >
+          <input
+            id="allergies"
+            className={input}
+            value={(card.allergies ?? []).join(", ")}
+            disabled={card.allergies !== null && card.allergies !== undefined && card.allergies.length === 0 && !allergyTyping}
+            placeholder={card.allergies?.length === 0 ? "No known allergies" : "e.g. Penicillin, sulfa drugs"}
+            onChange={(e) => {
+              const typed = e.target.value;
+              setAllergyTyping(true);
+              set("allergies", typed.trim() ? typed.split(/,\s*/) : null);
+            }}
+            aria-invalid={unclear.includes("allergies")}
+          />
+          <label className="flex items-center gap-2 px-0.5 text-[14px]">
+            <input
+              type="checkbox"
+              className="size-4 accent-[oklch(0.39_0.065_163)]"
+              checked={card.allergies !== null && card.allergies !== undefined && card.allergies.length === 0}
+              onChange={(e) => {
+                setAllergyTyping(false);
+                set("allergies", e.target.checked ? [] : null);
+              }}
+            />
+            No known allergies
+          </label>
+          {hints.allergies?.can_confirm && unclear.includes("allergies") && (
+            <Button
+              type="button"
+              size="sm"
+              variant="outline"
+              className="w-fit rounded-full bg-white"
+              onClick={() => set("allergy_checked", true)}
+            >
+              <Check aria-hidden /> Checked with the doctor: safe to send
+            </Button>
+          )}
+        </Field>
+        <Field id="conditions" label="Conditions that change care (e.g. diabetes)" field="conditions" unclear={unclear} className="sm:col-span-3">
+          <input
+            id="conditions"
+            className={input}
+            value={(card.conditions ?? []).join(", ")}
+            placeholder="e.g. Type 2 diabetes, on blood thinners"
+            onChange={(e) => set("conditions", e.target.value.trim() ? e.target.value.split(/,\s*/) : [])}
+          />
+        </Field>
+      </div>
 
       <div className="mt-2 flex flex-col gap-2 border-t border-black/[0.06] pt-4 sm:col-span-6">
         <p className="px-2 text-[15px] font-semibold">Extra instructions for this patient</p>

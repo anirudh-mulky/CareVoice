@@ -1,0 +1,15 @@
+# Konkani: a light pack. Drafted, not yet checked by a native speaker.
+# No red-flag keywords and no negation or clause words on purpose: a red flag in Konkani is
+# caught from Sarvam's English translation (real mode), and nothing here can change how
+# another language is read. Holds what the app says back and the yes/no words only.
+language: kok
+label: "कोंकणी"
+names: ["konkani", "कोंकणी"]
+
+"yes": ["vhoy", "व्हय", "barobar", "बरोबर"]
+"no": ["na", "ना", "chuk", "चूक"]
+
+read_back: "तुमी सांगलें: {items}. हें बरोबर आसा?"
+read_back_general: "तुमचें उलोवप तुमच्या दोतोराक धाडटले. बरें?"
+joiner: "आनी"
+very: "खूब"

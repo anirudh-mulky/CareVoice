@@ -3,8 +3,9 @@ import uuid
 from fastapi import APIRouter, Depends, Header, Request
 from sqlalchemy.orm import Session
 
-from app.core.context import current_doctor, require_staff
+from app.core.context import current_doctor, require_doctor, require_staff
 from app.core.db import get_session
+from app.core.models import ActorType, Role
 from app.modules.outcomes import service
 from app.modules.outcomes.schemas import (
     ActionResult,
@@ -33,7 +34,7 @@ async def approve_remedy(
     session: Session = Depends(get_session),
 ) -> ActionResult:
     """Send the chosen template remedies, in the patient's language. Never for alerts."""
-    staff = current_doctor(session)
+    staff = require_doctor(current_doctor(session))
     state = request.app.state
     return await service.approve_remedy(
         session, state.bus, state.channels, staff.hospital_id, staff.id, report_id, body.minor_ids
@@ -45,7 +46,7 @@ async def preview_reply(
     report_id: uuid.UUID, body: ReplyIn, request: Request, session: Session = Depends(get_session)
 ) -> ReplyPreview:
     """What the patient would receive, and whether it could be translated."""
-    staff = current_doctor(session)
+    staff = require_doctor(current_doctor(session))
     return await service.preview_reply(
         session, request.app.state.providers, staff.hospital_id, report_id, body.text
     )
@@ -60,7 +61,7 @@ async def reply(
     session: Session = Depends(get_session),
 ) -> ActionResult:
     """The doctor's reply (typed or dictated), translated to the patient's language."""
-    staff = current_doctor(session)
+    staff = require_doctor(current_doctor(session))
     state = request.app.state
     return await service.reply(
         session,
@@ -92,6 +93,7 @@ def alert_handled(
         discharge_id,
         action=body.action,
         note=(body.note or "").strip() or None,
+        actor_type=ActorType.nurse if staff.role is Role.nurse else ActorType.doctor,
     )
 
 
@@ -100,7 +102,7 @@ def close_episode(
     discharge_id: uuid.UUID, request: Request, session: Session = Depends(get_session)
 ) -> ActionResult:
     """End the care episode; the patient's links stop working."""
-    staff = current_doctor(session)
+    staff = require_doctor(current_doctor(session))
     return service.close_episode(
         session, request.app.state.bus, staff.hospital_id, staff.id, discharge_id
     )

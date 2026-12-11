@@ -1,0 +1,84 @@
+# Odia lexicon: Odia script and romanised. Drafted, not yet checked by a native speaker; the
+# weakest of the full lexicons, check it first. Negation and clause words join a list shared
+# by every language: add only words that cannot mean anything else in another language.
+# Romanised "jara" (fever) is left out on purpose: in Hindi it means "a little".
+language: or
+label: ଓଡ଼ିଆ
+names: [odia, oriya, ଓଡ଼ିଆ]
+
+concepts:
+  pain:
+    label: ଯନ୍ତ୍ରଣା
+    keywords: [jantrana, ଯନ୍ତ୍ରଣା, byatha, ବ୍ୟଥା, bindhuchi, ବିନ୍ଧୁଛି]
+  redness:
+    label: ନାଲି
+    keywords: [nali, ନାଲି, lal, ଲାଲ]
+  vision_loss:
+    label: ଦେଖା ନଯିବା
+    keywords: [dekha jauni, ଦେଖାଯାଉନି, dekhi parunahin, ଦେଖିପାରୁନାହିଁ, andhara, ଅନ୍ଧାର]
+  blur:
+    label: ଝାପସା ଦେଖାଯିବା
+    keywords: [jhapsa, ଝାପସା, dhundia, ଧୁନ୍ଦିଆ]
+  pus:
+    label: ପୂଜ
+    keywords: [ପୂଜ, pija, ପିଜ]
+  discharge:
+    label: ଚଟଚଟିଆ ସ୍ରାବ
+    keywords: [chatchatia, ଚଟଚଟିଆ, srab, ସ୍ରାବ]
+  flashes:
+    label: ଝଲକ କିମ୍ବା କଳା ଦାଗ
+    keywords: [jhalaka, ଝଲକ, kala daga, କଳା ଦାଗ, parda, ପରଦା]
+  vomiting:
+    label: ବାନ୍ତି
+    keywords: [banti, ବାନ୍ତି]
+  nausea:
+    label: ବାନ୍ତି ଲାଗିବା
+    keywords: [banti lagu, ବାନ୍ତି ଲାଗୁ, ga guluchi, ଗା ଗୁଳୁଛି]
+  bleeding:
+    label: ରକ୍ତସ୍ରାବ
+    keywords: [rakta, ରକ୍ତ, raktasraba, ରକ୍ତସ୍ରାବ]
+  fever:
+    label: ଜ୍ୱର
+    keywords: [jwara, ଜ୍ୱର, jwar, ଜର, kampuchi, କମ୍ପୁଛି]
+  swelling:
+    label: ଫୁଲା
+    keywords: [phula, ଫୁଲା, phuli jaichi, ଫୁଲିଯାଇଛି]
+  wound_problem:
+    label: ସିଲେଇ ଖୋଲିଯିବା
+    keywords: [silai khuli, ସିଲେଇ ଖୋଲି, ghaa khuli, ଘା ଖୋଲି]
+  breathless:
+    label: ନିଶ୍ୱାସ କଷ୍ଟ କିମ୍ବା ଛାତି ବ୍ୟଥା
+    keywords: [nishwas kasta, ନିଶ୍ୱାସ କଷ୍ଟ, nishwas nebaku kasta, chhati byatha, ଛାତି ବ୍ୟଥା]
+  itching:
+    label: କୁଣ୍ଡେଇ
+    keywords: [kundei, କୁଣ୍ଡେଇ]
+  watering:
+    label: ଆଖିରୁ ପାଣି ବୋହିବା
+    keywords: [pani bohuchi, ପାଣି ବୋହୁଛି, luha, ଲୁହ]
+  glare:
+    label: ଆଲୁଅରେ ଆଖି ଚକମକ
+    keywords: [chakmak, ଚକମକ, alua sahi hauni]
+  constipation:
+    label: କୋଷ୍ଠକାଠିନ୍ୟ
+    keywords: [koshthakathinya, କୋଷ୍ଠକାଠିନ୍ୟ, jhada hauni]
+
+negation_before: []
+# "jantrana nahin" = no pain.
+negation_after: [nahin, ନାହିଁ, ନା]
+negation_suffixes: []
+# "jantrana kami nahin" = the pain is NOT reducing: still escalate.
+negation_blockers: [kami, କମି, kamuni, କମୁନି]
+clause_breakers: [kintu, କିନ୍ତୁ, ebam, ଏବଂ]
+
+intensifiers: [bahut, ବହୁତ, bhari, ଭାରି, adhika, ଅଧିକ]
+mild: [tike, ଟିକେ, alpa, ଅଳ୍ପ]
+onset_words: [kali, କାଲି, aji, ଆଜି, sakalu, ସକାଳୁ, rati, ରାତି]
+duration_units: [dina, ଦିନ, ghanta, ଘଣ୍ଟା]
+
+"yes": [han, ହଁ, haan, thik, ଠିକ୍]
+"no": [na, ନା, nahin, ନାହିଁ, bhul, ଭୁଲ]
+
+read_back: "ଆପଣ କହିଲେ: {items}। ଏହା ଠିକ୍ କି?"
+read_back_general: "ଆପଣଙ୍କ କଥା ଆପଣଙ୍କ ଡାକ୍ତରଙ୍କ ପାଖକୁ ପଠାଯିବ। ଠିକ୍ ଅଛି?"
+joiner: ଏବଂ
+very: ବହୁତ

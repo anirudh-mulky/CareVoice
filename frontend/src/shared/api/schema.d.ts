@@ -275,6 +275,47 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/discharges/summary": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Extract From Summary
+         * @description The signed discharge summary -> a draft card. Send a photo (JPEG, PNG), a PDF or the
+         *     summary's text as the raw request body. Nothing is saved; staff check and approve.
+         */
+        post: operations["extract_from_summary_api_v1_discharges_summary_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/discharges/summary/sample": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Sample Summary
+         * @description A synthetic printed discharge summary to print and photograph, or to read as text.
+         */
+        get: operations["sample_summary_api_v1_discharges_summary_sample_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/discharges/templates": {
         parameters: {
             query?: never;
@@ -348,6 +389,27 @@ export interface paths {
          *     Repeating it (double tap) never sends twice.
          */
         post: operations["approve_discharge_api_v1_discharges__discharge_id__approve_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/discharges/{discharge_id}/brief": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Recovery Brief
+         * @description What happened at home, in English, for the doctor at the follow-up visit (about 30 s
+         *     read aloud). Built from the record only, never by an LLM.
+         */
+        get: operations["recovery_brief_api_v1_discharges__discharge_id__brief_get"];
+        put?: never;
+        post?: never;
         delete?: never;
         options?: never;
         head?: never;
@@ -1083,6 +1145,19 @@ export interface components {
             /** Signup */
             signup: boolean;
         };
+        /** BriefLine */
+        BriefLine: {
+            /** Label */
+            label: string;
+            /** Text */
+            text: string;
+            /**
+             * Tone
+             * @default info
+             * @enum {string}
+             */
+            tone: "alert" | "warn" | "ok" | "info";
+        };
         /** CardLabels */
         CardLabels: {
             /** Do */
@@ -1237,10 +1312,21 @@ export interface components {
         "DischargeCard-Input": {
             /** Age */
             age?: number | null;
+            /** Allergies */
+            allergies?: string[] | null;
+            /**
+             * Allergy Checked
+             * @default false
+             */
+            allergy_checked: boolean;
             /** Carer Phone */
             carer_phone?: string | null;
             /** Checked Medicines */
             checked_medicines?: string[];
+            /** Conditions */
+            conditions?: string[];
+            /** Diagnosis */
+            diagnosis?: string | null;
             /** Extra Instructions */
             extra_instructions?: string[];
             /** Language */
@@ -1251,6 +1337,14 @@ export interface components {
             patient_phone?: string | null;
             /** Side */
             side?: ("right" | "left" | "both") | null;
+            /**
+             * Source
+             * @default dictation
+             * @enum {string}
+             */
+            source: "dictation" | "summary";
+            /** Summary Text */
+            summary_text?: string | null;
             /** Template Id */
             template_id?: string | null;
             /** Template Name */
@@ -1263,10 +1357,21 @@ export interface components {
         "DischargeCard-Output": {
             /** Age */
             age: number | null;
+            /** Allergies */
+            allergies: string[] | null;
+            /**
+             * Allergy Checked
+             * @default false
+             */
+            allergy_checked: boolean;
             /** Carer Phone */
             carer_phone: string | null;
             /** Checked Medicines */
             checked_medicines: string[];
+            /** Conditions */
+            conditions: string[];
+            /** Diagnosis */
+            diagnosis: string | null;
             /** Extra Instructions */
             extra_instructions: string[];
             /** Language */
@@ -1277,6 +1382,14 @@ export interface components {
             patient_phone: string | null;
             /** Side */
             side: ("right" | "left" | "both") | null;
+            /**
+             * Source
+             * @default dictation
+             * @enum {string}
+             */
+            source: "dictation" | "summary";
+            /** Summary Text */
+            summary_text: string | null;
             /** Template Id */
             template_id: string | null;
             /** Template Name */
@@ -1392,6 +1505,14 @@ export interface components {
             matched_patient: components["schemas"]["PatientRef"] | null;
             /** Needs Review */
             needs_review: boolean;
+            /** Notes */
+            notes: string[];
+            /**
+             * Read Via
+             * @default dictation
+             * @enum {string}
+             */
+            read_via: "dictation" | "text" | "pdf_text" | "photo";
             /** Source */
             source: string;
             /** Transcript */
@@ -1670,6 +1791,25 @@ export interface components {
             report_id: string;
             /** Suggested Language */
             suggested_language: string | null;
+        };
+        /** RecoveryBrief */
+        RecoveryBrief: {
+            /**
+             * Discharge Id
+             * Format: uuid
+             */
+            discharge_id: string;
+            /**
+             * Generated At
+             * Format: date-time
+             */
+            generated_at: string;
+            /** Lines */
+            lines: components["schemas"]["BriefLine"][];
+            /** Open Items */
+            open_items: string[];
+            /** Text */
+            text: string;
         };
         /** RedFlag */
         "RedFlag-Input": {
@@ -2435,7 +2575,9 @@ export type $defs = Record<string, never>;
 export interface operations {
     demo_api_v1_auth_demo_post: {
         parameters: {
-            query?: never;
+            query?: {
+                role?: "doctor" | "nurse";
+            };
             header?: never;
             path?: never;
             cookie?: never;
@@ -2449,6 +2591,15 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["Me"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
                 };
             };
         };
@@ -2849,6 +3000,54 @@ export interface operations {
             };
         };
     };
+    extract_from_summary_api_v1_discharges_summary_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/pdf": string;
+                "image/jpeg": string;
+                "image/png": string;
+                "image/webp": string;
+                "text/plain": string;
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ExtractResponse"];
+                };
+            };
+        };
+    };
+    sample_summary_api_v1_discharges_summary_sample_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "text/plain": string;
+                };
+            };
+        };
+    };
     discharge_templates_api_v1_discharges_templates_get: {
         parameters: {
             query?: never;
@@ -2994,6 +3193,37 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["ApproveResult"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    recovery_brief_api_v1_discharges__discharge_id__brief_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                discharge_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["RecoveryBrief"];
                 };
             };
             /** @description Validation Error */

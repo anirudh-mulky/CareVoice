@@ -2,6 +2,7 @@ import { UncheckedNote } from "@/shared/TranslationCheck";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import {
   ArrowLeft,
+  Camera,
   CheckCircle2,
   ClipboardCheck,
   Loader2,
@@ -21,11 +22,20 @@ import { LANGUAGES, isLang } from "@/shared/languages";
 import { cn } from "@/shared/lib/utils";
 import { Button } from "@/shared/ui/button";
 import { VoiceInput } from "@/shared/VoiceInput";
-import { approveDischarge, type Consent, createDraft, dischargeTemplates, extractDischarge, updateDraft } from "./api";
+import {
+  approveDischarge,
+  type Consent,
+  createDraft,
+  dischargeTemplates,
+  extractDischarge,
+  extractSummary,
+  updateDraft,
+} from "./api";
 import { CardPreview } from "./CardPreview";
 import { DischargeCardForm, type Hints } from "./DischargeCardForm";
 import { DischargeSteps } from "./DischargeSteps";
 import { PatientLinks } from "./PatientLinks";
+import { SUMMARY_STEPS, SummaryCapture } from "./SummaryCapture";
 
 const EXAMPLE = "Ramesh, 68, cataract right eye, standard template, diabetic so check sugar daily, language Kannada.";
 const SAY = ["Name and age", "Template", "Side (if any)", "Language", "Anything extra"];
@@ -36,6 +46,12 @@ const NEXT = [
 ];
 
 type Phase = "dictate" | "review" | "sent";
+type Mode = "summary" | "dictate";
+const READ_VIA: Record<string, string> = {
+  photo: "Read from a photo of the summary",
+  pdf_text: "Read from the summary's PDF",
+  text: "Read from the summary's text",
+};
 type Busy = "extracting" | "saving" | "approving" | null;
 
 function newKey(): string {
@@ -56,6 +72,8 @@ export function NewDischargePage() {
   const templates = useQuery({ queryKey: ["discharge-templates"], queryFn: dischargeTemplates });
 
   const [phase, setPhase] = useState<Phase>("dictate");
+  // The signed summary is the source of truth; dictation stays for what it does not say.
+  const [mode, setMode] = useState<Mode>("summary");
   const [busy, setBusy] = useState<Busy>(null);
   const [error, setError] = useState<string | null>(null);
   const [extracted, setExtracted] = useState<ExtractResponse | null>(null);
@@ -84,7 +102,8 @@ export function NewDischargePage() {
     setError(null);
     try {
       if (draftRef.current) applyServer(await updateDraft(draftRef.current, next));
-      else if (next.patient_name && next.template_id) applyServer(await createDraft(next));
+      // No draft until the language is chosen: the server would otherwise save the patient as English.
+      else if (next.patient_name && next.template_id && next.language) applyServer(await createDraft(next));
     } catch (err) {
       const fields = unclearFrom(err);
       if (fields) setUnclear(fields);
@@ -95,11 +114,14 @@ export function NewDischargePage() {
   };
   const debouncedSave = useDebouncedCallback(save, 600);
 
-  const onDictated = async (text: string) => {
+  const onDictated = (text: string) => onExtracted(() => extractDischarge(text));
+  const onSummary = (body: Blob | string, contentType: string) => onExtracted(() => extractSummary(body, contentType));
+
+  const onExtracted = async (read: () => Promise<ExtractResponse>) => {
     setBusy("extracting");
     setError(null);
     try {
-      const result = await extractDischarge(text);
+      const result = await read();
       setExtracted(result);
       setCard(result.card);
       setUnclear(result.unclear_fields);
@@ -215,6 +237,68 @@ export function NewDischargePage() {
       <PageHeader steps={<DischargeSteps current={phase === "dictate" ? 0 : blocked || !draftId ? 1 : 2} />} />
 
       {phase === "dictate" && (
+        <div role="tablist" aria-label="How to start" className="flex w-fit gap-1 rounded-full bg-white p-1 shadow-[0_1px_2px_rgb(0_0_0/0.04)]">
+          {(
+            [
+              ["summary", Camera, "Snap the summary"],
+              ["dictate", Mic, "Dictate"],
+            ] as const
+          ).map(([value, Icon, label]) => (
+            <button
+              key={value}
+              type="button"
+              role="tab"
+              aria-selected={mode === value}
+              onClick={() => setMode(value)}
+              className={cn(
+                "inline-flex h-10 items-center gap-2 rounded-full px-4 text-[14.5px] font-medium transition-colors",
+                mode === value ? "bg-[oklch(0.24_0.04_168)] text-white" : "text-foreground/70 hover:bg-black/[0.04]",
+              )}
+            >
+              <Icon className="size-4" aria-hidden /> {label}
+            </button>
+          ))}
+        </div>
+      )}
+
+      {phase === "dictate" && mode === "summary" && (
+        <section className="grid flex-1 overflow-hidden rounded-[26px] bg-white shadow-[0_1px_2px_rgb(0_0_0/0.04)] lg:grid-cols-[minmax(0,1fr)_minmax(0,1.1fr)]">
+          <div className="relative order-2 flex flex-col gap-6 overflow-hidden bg-[oklch(0.93_0.03_150)] p-6 sm:p-9 lg:order-1">
+            <Shapes />
+            <div className="relative">
+              <p className="text-[12px] font-semibold tracking-[0.14em] text-primary uppercase">The summary is already written</p>
+              <h2 className="mt-2 font-display text-[30px] leading-[1.1] font-medium tracking-[-0.02em] sm:text-[36px]">
+                The last step of the discharge you already do.
+              </h2>
+            </div>
+            <ol aria-label="How it works" className="relative flex flex-col gap-2">
+              {SUMMARY_STEPS.map((item, i) => (
+                <li
+                  key={item}
+                  className="flex items-center gap-3 rounded-2xl bg-white/70 px-3.5 py-2.5 text-[15px] font-medium backdrop-blur"
+                >
+                  <span className="flex size-7 shrink-0 items-center justify-center rounded-full bg-[oklch(0.24_0.04_168)] text-[12.5px] text-white tabular-nums">
+                    {i + 1}
+                  </span>
+                  {item}
+                </li>
+              ))}
+            </ol>
+            <figure className="relative mt-auto rounded-2xl bg-[oklch(0.24_0.04_168)] p-4 text-white">
+              <figcaption className="text-[12px] font-semibold tracking-[0.12em] text-white/50 uppercase">One source of truth</figcaption>
+              <blockquote className="mt-1.5 font-display text-[18px] leading-snug">
+                CareVoice reads the signed summary, then translates it, checks understanding and follows up. It never writes a
+                second, different version.
+              </blockquote>
+            </figure>
+          </div>
+          <div className="order-1 flex flex-col items-center justify-center gap-5 px-5 py-10 text-center sm:px-10 lg:order-2">
+            <SummaryCapture busy={busy === "extracting"} onRead={(body, type) => void onSummary(body, type)} />
+          </div>
+        </section>
+      )}
+
+      {phase === "dictate" && mode === "dictate" && (
         <section className="grid flex-1 overflow-hidden rounded-[26px] bg-white shadow-[0_1px_2px_rgb(0_0_0/0.04)] lg:grid-cols-[minmax(0,1fr)_minmax(0,1.1fr)]">
           <div className="relative order-2 flex flex-col gap-6 overflow-hidden bg-[oklch(0.93_0.03_150)] p-6 sm:p-9 lg:order-1">
             <Shapes />
@@ -280,10 +364,16 @@ export function NewDischargePage() {
             <div className="flex flex-wrap items-start justify-between gap-3">
               <div className="min-w-0">
                 <h2 className="text-[20px] font-semibold tracking-tight">Discharge card</h2>
-                <p className="mt-1 text-[13px] font-medium text-muted-foreground">You said</p>
-                <p className="mt-0.5 font-display text-[18px] leading-snug text-foreground/80 italic">
-                  “{extracted?.transcript}”
-                </p>
+                {extracted && fromSummary(extracted) ? (
+                  <SummarySource extracted={extracted} />
+                ) : (
+                  <>
+                    <p className="mt-1 text-[13px] font-medium text-muted-foreground">You said</p>
+                    <p className="mt-0.5 font-display text-[18px] leading-snug text-foreground/80 italic">
+                      “{extracted?.transcript}”
+                    </p>
+                  </>
+                )}
               </div>
               <div className="flex flex-wrap items-center gap-2">
                 {extracted?.matched_patient && (
@@ -297,7 +387,7 @@ export function NewDischargePage() {
                   </span>
                 )}
                 <Button variant="outline" size="sm" className="rounded-full" onClick={restart}>
-                  <RotateCcw /> Dictate again
+                  <RotateCcw /> {extracted && fromSummary(extracted) ? "Start again" : "Dictate again"}
                 </Button>
               </div>
             </div>
@@ -332,7 +422,7 @@ export function NewDischargePage() {
                 ) : draftId ? (
                   <span className="text-white/80">Ready. Nothing reaches the patient until you approve.</span>
                 ) : (
-                  <span className="text-white/70">Add a name and template to save the draft.</span>
+                  <span className="text-white/70">Add a name, template and language to save the draft.</span>
                 )}
               </p>
               {(() => {
@@ -381,10 +471,34 @@ function PageHeader({ steps }: { steps: ReactNode }) {
         <h1 className="mt-1.5 font-display text-[34px] leading-[1.08] font-medium tracking-[-0.02em] sm:text-[46px]">
           New discharge
         </h1>
-        <p className="mt-1 text-[16px] text-foreground/60">Say one sentence. Check the card. Approve.</p>
+        <p className="mt-1 text-[16px] text-foreground/60">Snap the summary or say one sentence. Check the card. Approve.</p>
       </div>
       {steps}
     </header>
+  );
+}
+
+const fromSummary = (e: ExtractResponse) => Boolean(e.read_via) && e.read_via !== "dictation";
+
+/** Where the card came from: the summary as read, and what staff should check. */
+function SummarySource({ extracted }: { extracted: ExtractResponse }) {
+  return (
+    <div className="mt-1 flex flex-col gap-2">
+      <p className="text-[13px] font-medium text-muted-foreground">{READ_VIA[extracted.read_via] ?? "Read from the summary"}</p>
+      {(extracted.notes ?? []).length > 0 && (
+        <ul className="flex flex-col gap-1 rounded-2xl bg-sky-50 px-4 py-3 text-[14px] text-sky-950 ring-1 ring-sky-200">
+          {(extracted.notes ?? []).map((note) => (
+            <li key={note}>{note}</li>
+          ))}
+        </ul>
+      )}
+      <details className="text-[13.5px]">
+        <summary className="cursor-pointer font-medium text-foreground/70">Show the text that was read</summary>
+        <pre className="mt-2 max-h-72 overflow-auto rounded-xl bg-[oklch(0.965_0.004_90)] p-3 font-mono text-[12.5px] whitespace-pre-wrap">
+          {extracted.transcript}
+        </pre>
+      </details>
+    </div>
   );
 }
 

@@ -84,9 +84,14 @@ def recovery_day(discharge: Discharge) -> int:
     return max(1, (utcnow().date() - discharge.discharged_on).days + 1)
 
 
+# Full stops and question marks in every script we write: Latin, Indic danda, Urdu and
+# Sindhi, Ol Chiki.
+SENTENCE_ENDS = ".!?:।॥۔؟᱾"
+
+
 def _sentence(text: str, lang: str) -> str:
     text = text.strip()
-    if not text or text[-1] in ".!?।:":
+    if not text or text[-1] in SENTENCE_ENDS:
         return text
     return text + phrase(lang, "full_stop")
 
