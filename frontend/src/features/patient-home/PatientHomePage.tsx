@@ -126,6 +126,11 @@ export function PatientHomePage() {
               </a>
             </Button>
           )}
+          {phone && home.hospital.demo_number && (
+            <p className="text-center text-[13.5px] text-white/85">
+              {t("common.demo_number")}: {phone}
+            </p>
+          )}
         </section>
       )}
       {doctorNote && (

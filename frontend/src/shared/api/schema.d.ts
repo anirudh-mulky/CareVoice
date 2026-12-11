@@ -1373,6 +1373,11 @@ export interface components {
         };
         /** HospitalInfo */
         HospitalInfo: {
+            /**
+             * Demo Number
+             * @default false
+             */
+            demo_number: boolean;
             /** Name */
             name: string;
             /** Phone */

@@ -159,6 +159,53 @@ make reset     # restore the demo data in the local database
 
 CI runs the lint, type checks, tests, a secret scan (gitleaks) and a Docker build on every push.
 
+## Deploying
+
+The Dockerfile builds one container that serves the app and the API on port 3000. A deploy
+built from it is **closed by default**: no doctor sign-up and no demo endpoints. Run two
+services from the same repo, each with its own variables:
+
+| | Demo (the link for judges) | Pilot (real patients) |
+|---|---|---|
+| `DEMO_ENDPOINTS` | `true` | `false` (default) |
+| `ALLOW_STAFF_SIGNUP` | `false` (default) | `false` (default) |
+| `SEED_ON_STARTUP` | `true` (default): fake patients | `false`: no seed data |
+| `HOSPITAL_PHONE` | a placeholder, shown as "demo number" | the hospital's real number |
+| Doctor account | the demo doctor button | `python -m app.create_doctor` |
+
+On the pilot, create the first doctor once from the service's shell:
+
+```bash
+DOCTOR_EMAIL=... DOCTOR_PASSWORD=... DOCTOR_NAME="Dr. ..." python -m app.create_doctor
+```
+
+It also creates the hospital (`HOSPITAL_NAME`, `HOSPITAL_CITY`) if there is none, and does
+nothing if the account already exists. SQLite lives in `/app/data`: mount a volume there so
+data survives a redeploy.
+
+Every variable has a safe default, so the app starts with none set. Provider keys go only
+in the host's variables (Railway), never in the repo.
+
+| Variable | Default | What it does |
+|---|---|---|
+| `PROVIDER_MODE` | `demo` | `real` uses the keys below; any missing key falls back to demo and shows "Key not set" |
+| `SARVAM_API_KEY` | empty | Sarvam speech-to-text, voices and translation |
+| `LLM_PROVIDER`, `LLM_MODEL`, `LLM_API_KEY` | empty | the AI that reads dictation and reports (Groq) |
+| `FRONTEND_ORIGIN` | `http://localhost:5173` | allowed browser origin (CORS): set to the deploy's own URL |
+| `DEMO_ENDPOINTS` | `false` | demo doctor sign-in, Reset demo, Simulate next day, demo patient links |
+| `ALLOW_STAFF_SIGNUP` | `false` | doctors can create their own account |
+| `SEED_ON_STARTUP` | `true` | add the fake demo patients to an empty database |
+| `HOSPITAL_PHONE` | empty | number on the "Call hospital" button and in ward escalations; empty hides the button |
+| `TRUSTED_PROXY_HOPS` | `1` | proxies in front of the app (Railway: 1); the rate limiter reads the caller's address from them |
+| `DATABASE_URL` | SQLite in `data/` | the database |
+| `ENABLED_CHANNELS` | `in_app` | delivery channels |
+| `ALERT_ESCALATE_AFTER_MINUTES`, `ALERT_WARD_AFTER_MINUTES` | `30`, `60` | when an unopened alert goes to the other doctors, then the ward |
+| `AUDIO_RETENTION_DAYS` | `90` | voice recordings are deleted this many days after care ends |
+| `CONSENT_VERSION` | `2026-12-v1` | saved with each patient's consent; change it when the wording changes |
+
+`.env.example` lists the rest, each with a comment. `docker compose up` turns the demo on for
+local runs (demo endpoints, sign-up, a placeholder hospital number).
+
 ## Team
 
 Team Sicarios: _names and roles to add_

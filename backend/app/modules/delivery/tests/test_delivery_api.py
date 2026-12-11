@@ -1,5 +1,6 @@
 import uuid
 from datetime import UTC, datetime, timedelta
+from pathlib import Path
 from typing import Any
 
 from fastapi.testclient import TestClient
@@ -10,7 +11,7 @@ from app.core import models as m
 from app.core.db import Database
 from app.core.events import MESSAGE_SENT, DomainEvent
 from app.modules.demo.service import seed_id
-from tests.support import CONSENT
+from tests.support import CONSENT, make_settings
 
 RAMESH = (
     "Ramesh, 68, cataract right eye, standard template, "
@@ -284,3 +285,28 @@ def test_switching_back_shows_earlier_messages_and_the_card_in_the_new_language(
     cards = [m for m in messages if m["kind"] == "instructions"]
     assert len(cards) == 1 and cards[0]["language"] == "kn"
     assert sum(1 for m in messages if m["kind"] == "teachback_q") == 1
+
+
+def test_the_hospital_number_comes_from_the_setting_and_is_labelled_on_the_demo(
+    client: TestClient,
+) -> None:
+    hospital = home(client, links(client, approve(client))["patient"])["hospital"]
+    assert hospital["phone"] == "+91 90000 00000"  # HOSPITAL_PHONE in the test settings
+    assert hospital["demo_number"] is True
+
+
+def test_a_deploy_without_a_hospital_number_shows_none(tmp_path: Path) -> None:
+    from app.main import create_app
+
+    settings = make_settings(tmp_path, hospital_phone="", demo_endpoints=False)
+    with TestClient(create_app(settings)) as plain:
+        with plain.app.state.db.session() as session:  # type: ignore[attr-defined]
+            discharge = session.scalars(
+                select(m.Discharge).where(m.Discharge.status != m.DischargeStatus.draft)
+            ).first()
+            assert discharge is not None
+            from app.core.patient_access import issue_token
+
+            token = issue_token(session, discharge, m.ActorType.patient, discharge.patient_id)
+        hospital = plain.get(f"/api/v1/patient/{token}").json()["hospital"]
+        assert hospital == {"name": "CareVoice Demo Hospital", "phone": None, "demo_number": False}

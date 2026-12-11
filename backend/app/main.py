@@ -17,6 +17,7 @@ from starlette.types import Scope
 
 from app.ai.registry import install_demo_rules
 from app.channels.registry import ChannelRegistry
+from app.core import hospital
 from app.core.auth import build_auth_router
 from app.core.config import Settings, get_settings
 from app.core.db import Database
@@ -134,6 +135,7 @@ def create_app(settings: Settings | None = None) -> FastAPI:
         lifespan=lifespan,
     )
     app.state.settings = settings
+    hospital.configure(settings.hospital_phone)
     app.state.db = db
     app.state.bus = bus
     app.state.providers = ProviderRegistry(settings)

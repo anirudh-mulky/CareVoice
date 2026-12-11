@@ -32,7 +32,12 @@ async def patient_home(
 ) -> PatientHome:
     """Patient home: the care card in their language, red flags first."""
     access = resolve_token(session, token)
-    return await service.patient_home(session, request.app.state.providers, access)
+    return await service.patient_home(
+        session,
+        request.app.state.providers,
+        access,
+        demo=request.app.state.settings.demo_endpoints,
+    )
 
 
 @patient_router.get("/{token}/messages", response_model=list[ChatMessage])

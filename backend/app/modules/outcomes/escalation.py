@@ -17,6 +17,7 @@ from sqlalchemy.orm import Session
 from app.core.config import Settings
 from app.core.db import Database
 from app.core.events import ALERT_ESCALATED, REPORT_ALERT, DomainEvent, EventBus
+from app.core.hospital import hospital_phone
 from app.core.models import (
     ActorType,
     Discharge,
@@ -116,7 +117,7 @@ def escalate_due(session: Session, bus: EventBus, settings: Settings, now: datet
             if target == "other_doctors":
                 payload["doctors"] = doctors
             else:
-                payload["ward_phone"] = hospital.phone if hospital else None
+                payload["ward_phone"] = hospital_phone(hospital)
             bus.publish(
                 session,
                 DomainEvent(

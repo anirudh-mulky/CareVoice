@@ -55,6 +55,8 @@ class Viewer(Schema):
 class HospitalInfo(Schema):
     name: str
     phone: str | None
+    # True on the demo deploy: the number is a placeholder, shown with a "demo number" label.
+    demo_number: bool = False
 
 
 class PatientHome(Schema):

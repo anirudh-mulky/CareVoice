@@ -22,7 +22,8 @@ export function PatientLayout() {
   const lang = uiLang(
     home.data?.ui_language ??
       home.data?.language ??
-      ((home.error instanceof ApiError ? (home.error.details as { language?: string } | null)?.language : undefined) ?? undefined),
+      (home.error instanceof ApiError ? (home.error.details as { language?: string } | null)?.language : undefined) ??
+      undefined,
   );
   const { t } = useI18n(lang);
   const phone = home.data?.hospital.phone;
@@ -64,6 +65,11 @@ export function PatientLayout() {
             </Button>
           )}
         </header>
+        {phone && home.data?.hospital.demo_number && (
+          <p className="-mt-1 self-end px-1 text-[12.5px] text-foreground/65">
+            {t("common.demo_number")}: {phone}
+          </p>
+        )}
 
         {basicVoice && (
           <p role="status" className="bg-amber-100 px-4 py-2 text-center text-sm text-amber-900">
@@ -74,7 +80,10 @@ export function PatientLayout() {
         <main className="flex flex-1 flex-col gap-4 px-4 pt-4 pb-8">
           {home.isPending && <PageSkeleton label={t("patient.loading")} />}
           {closed && (
-            <div role="status" className="flex flex-col items-start gap-4 rounded-[22px] bg-white p-6 shadow-[0_1px_2px_rgb(0_0_0/0.04)]">
+            <div
+              role="status"
+              className="flex flex-col items-start gap-4 rounded-[22px] bg-white p-6 shadow-[0_1px_2px_rgb(0_0_0/0.04)]"
+            >
               <p className="text-[19px] leading-snug font-medium">{t("patient.care_closed")}</p>
               {closedInfo?.hospital_phone && (
                 <Button asChild size="lg" variant="destructive" className="h-14 w-full rounded-full text-[17px]">
