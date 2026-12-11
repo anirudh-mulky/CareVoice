@@ -70,6 +70,9 @@ class Settings(BaseSettings):
     # Doctors may create their own account. Off by default: accounts come from the
     # create_doctor command (python -m app.create_doctor). Local dev turns it on.
     allow_staff_signup: bool = False
+    # Proxies in front of the app that append to X-Forwarded-For (Railway: 1; none: 0). The
+    # rate limiter takes the caller's address that many places from the header's right end.
+    trusted_proxy_hops: int = 1
     # Rate limits per client (calls per minute); 0 turns a limit off.
     voice_rate_per_minute: int = 20
     seed_on_startup: bool = True
