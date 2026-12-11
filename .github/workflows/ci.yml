@@ -88,6 +88,10 @@ jobs:
       - name: Main screen is our app, not a default page
         run: curl -fsS http://localhost:3000/ | grep -q "<title>CareVoice</title>"
       - name: Demo data is seeded and resettable
-        run: curl -fsS -X POST http://localhost:3000/api/v1/demo/reset | grep -q '"patients":3'
+        run: |
+          cookie_jar="$(mktemp)"
+          trap 'rm -f "$cookie_jar"' EXIT
+          curl -fsS -c "$cookie_jar" -X POST http://localhost:3000/api/v1/auth/demo >/dev/null
+          curl -fsS -b "$cookie_jar" -X POST http://localhost:3000/api/v1/demo/reset | grep -q '"patients":3'
       - if: always()
         run: docker compose down -v
