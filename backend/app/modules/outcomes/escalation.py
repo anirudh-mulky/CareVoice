@@ -3,8 +3,8 @@
 An alert whose report is still unopened after ALERT_ESCALATE_AFTER_MINUTES is escalated to the
 other doctors in the hospital; after ALERT_WARD_AFTER_MINUTES, to the ward phone. Each level
 fires once per alert and is written to the events table (the audit trail), so the dashboard and
-the timeline show it. Staff SMS or push is a channel still to be connected: until then the
-escalation is recorded, logged and shown on every doctor's dashboard.
+the timeline show it. After each level a StaffNotifier tells staff outside the app: a push
+to doctors who turned on alert notifications, then an SMS to the ward phone.
 """
 
 import asyncio
@@ -14,6 +14,7 @@ from datetime import UTC, datetime, timedelta
 from sqlalchemy import select
 from sqlalchemy.orm import Session
 
+from app.channels.staff import StaffNotifier
 from app.core.config import Settings
 from app.core.db import Database
 from app.core.events import ALERT_ESCALATED, REPORT_ALERT, DomainEvent, EventBus
@@ -81,7 +82,13 @@ def _levels_done(session: Session, discharge: Discharge, since: datetime) -> set
     return done
 
 
-def escalate_due(session: Session, bus: EventBus, settings: Settings, now: datetime) -> int:
+def escalate_due(
+    session: Session,
+    bus: EventBus,
+    settings: Settings,
+    now: datetime,
+    notifier: StaffNotifier | None = None,
+) -> int:
     """Escalate every open, unopened alert that has waited too long. Returns how many fired."""
     thresholds = {
         1: timedelta(minutes=settings.alert_escalate_after_minutes),
@@ -128,6 +135,17 @@ def escalate_due(session: Session, bus: EventBus, settings: Settings, now: datet
                     payload=payload,
                 ),
             )
+            if notifier is not None:
+                ward = payload.get("ward_phone")
+                notifier.notify(
+                    session,
+                    bus,
+                    discharge.hospital_id,
+                    discharge.id,
+                    level,
+                    target,
+                    ward if isinstance(ward, str) else None,
+                )
             logger.warning(
                 "Alert for %s unopened for %s min: escalated to %s",
                 payload["patient"],
@@ -138,11 +156,13 @@ def escalate_due(session: Session, bus: EventBus, settings: Settings, now: datet
     return fired
 
 
-async def escalate_forever(db: Database, bus: EventBus, settings: Settings) -> None:
+async def escalate_forever(
+    db: Database, bus: EventBus, settings: Settings, notifier: StaffNotifier | None = None
+) -> None:
     while True:
         await asyncio.sleep(settings.escalation_tick_seconds)
         try:
             with db.session() as session:
-                escalate_due(session, bus, settings, datetime.now(UTC))
+                escalate_due(session, bus, settings, datetime.now(UTC), notifier)
         except Exception:  # noqa: BLE001 - keep checking
             logger.exception("escalation tick failed")

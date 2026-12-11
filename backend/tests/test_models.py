@@ -22,6 +22,7 @@ EXPECTED_TABLES = {
     "scheduled_jobs",
     "access_tokens",
     "push_subscriptions",
+    "staff_push_subscriptions",
     "staff_sessions",
 }
 
