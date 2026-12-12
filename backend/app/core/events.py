@@ -51,6 +51,7 @@ STAFF_JOINED: Final = "staff.joined"  # the invitee set a password from the link
 INVITE_REVOKED: Final = "staff.invite_revoked"
 REGISTRATION_VERIFIED: Final = "staff.registration_verified"  # checked on the council register
 STAFF_UPDATED: Final = "staff.updated"  # switched off or back on
+PASSWORD_CHANGED: Final = "staff.password_changed"  # other devices are signed out
 DEMO_SEEDED: Final = "demo.seeded"
 DEMO_RESET: Final = "demo.reset"
 

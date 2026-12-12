@@ -6,7 +6,16 @@ from sqlalchemy.orm import Session
 from app.core.context import current_doctor, require_staff
 from app.core.db import get_session
 from app.modules.org import service
-from app.modules.org.schemas import Consultant, InviteIn, InviteOut, OrgOut, StaffOut, StaffPatch
+from app.modules.org.schemas import (
+    Consultant,
+    InviteIn,
+    InviteOut,
+    OrgOut,
+    Person,
+    Profile,
+    StaffOut,
+    StaffPatch,
+)
 
 router = APIRouter(prefix="/api/v1/org", tags=["org"], dependencies=[Depends(require_staff)])
 
@@ -15,6 +24,20 @@ router = APIRouter(prefix="/api/v1/org", tags=["org"], dependencies=[Depends(req
 def org(session: Session = Depends(get_session)) -> OrgOut:
     """The hospital group: its branches, their departments and wards."""
     return service.org(session, current_doctor(session))
+
+
+@router.get("/me", response_model=Profile)
+def my_profile(session: Session = Depends(get_session)) -> Profile:
+    """The signed-in person's record, their branch, their team and who they report to."""
+    return service.profile(session, current_doctor(session))
+
+
+@router.get("/directory", response_model=list[Person])
+def directory(
+    branch_id: uuid.UUID | None = None, session: Session = Depends(get_session)
+) -> list[Person]:
+    """Colleagues at your branches, with work email and phone (the group admin: every branch)."""
+    return service.directory(session, current_doctor(session), branch_id)
 
 
 @router.get("/consultants", response_model=list[Consultant])

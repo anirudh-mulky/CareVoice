@@ -17,7 +17,14 @@ import {
   useLocation,
   useNavigate,
 } from "react-router-dom";
-import { can, type Me, roleLine, staffLogout, useMe } from "@/shared/auth";
+import {
+  can,
+  type Me,
+  roleLine,
+  staffLogout,
+  useAuthOptions,
+  useMe,
+} from "@/shared/auth";
 import { RouteLoading } from "@/shared/RouteLoading";
 import { ResetDemoButton } from "@/features/demo/ResetDemoButton";
 import { SimulateDayButton } from "@/features/demo/SimulateDayButton";
@@ -37,6 +44,7 @@ function pageName(pathname: string): string {
   if (pathname.startsWith("/doctor/reports")) return "Report";
   if (pathname.startsWith("/doctor/patients")) return "Patient";
   if (pathname.startsWith("/doctor/staff")) return "Staff";
+  if (pathname.startsWith("/doctor/me")) return "My profile";
   return "Overview";
 }
 
@@ -113,6 +121,8 @@ function DoctorShell({ me }: { me: Me }) {
   const detail = roleLine(me);
   const links = LINKS.filter((l) => !l.action || can(me, l.action));
   const canDischarge = can(me, "prepare_discharge");
+  // A real hospital deploy has no demo controls: no Reset demo, no Simulate next day.
+  const demo = useAuthOptions().data?.demo_login ?? false;
   const navigate = useNavigate();
   const queryClient = useQueryClient();
   const { pathname } = useLocation();
@@ -153,8 +163,15 @@ function DoctorShell({ me }: { me: Me }) {
 
         <div className="relative flex items-center justify-between gap-3 px-1.5">
           <SidebarLogo />
-          <div className="lg:hidden [&_[role=status]]:bg-white/10 [&_[role=status]]:text-white/80">
+          <div className="flex items-center gap-2 lg:hidden [&_[role=status]]:bg-white/10 [&_[role=status]]:text-white/80">
             <ModeBadge />
+            <Link
+              to="/doctor/me"
+              aria-label="My profile"
+              className="grid size-9 place-items-center rounded-full bg-[oklch(0.86_0.1_80)] font-display text-[15px] text-[oklch(0.24_0.04_168)]"
+            >
+              {initial}
+            </Link>
           </div>
         </div>
 
@@ -235,33 +252,40 @@ function DoctorShell({ me }: { me: Me }) {
         </div>
 
         <section
-          aria-label="Demo controls"
+          aria-label={demo ? "Demo controls" : "Help"}
           className="relative hidden flex-col gap-1.5 rounded-2xl bg-white/[0.05] p-2.5 ring-1 ring-white/10 backdrop-blur-sm lg:mt-auto lg:flex"
         >
-          <p className="flex items-center gap-1.5 px-1.5 pt-0.5 pb-1 text-[11px] font-semibold tracking-[0.14em] text-white/45 uppercase">
-            <FlaskConical className="size-3" aria-hidden /> Demo
-          </p>
-          <SimulateDayButton className={ON_DARK_BUTTON} />
-          <ResetDemoButton className={ON_DARK_BUTTON} />
+          {demo && (
+            <>
+              <p className="flex items-center gap-1.5 px-1.5 pt-0.5 pb-1 text-[11px] font-semibold tracking-[0.14em] text-white/45 uppercase">
+                <FlaskConical className="size-3" aria-hidden /> Demo
+              </p>
+              <SimulateDayButton className={ON_DARK_BUTTON} />
+              <ResetDemoButton className={ON_DARK_BUTTON} />
+            </>
+          )}
           <WalkthroughLink className="h-10 w-full justify-start rounded-xl bg-white/[0.06]! px-3 text-white/85 ring-white/10! hover:bg-white/[0.12]! [&>span]:not-sr-only" />
           <div className="px-1 pt-1.5 [&_[role=status]]:bg-white/10 [&_[role=status]]:text-white/75">
             <ModeBadge />
           </div>
         </section>
 
-        <div
-          className="relative hidden items-center gap-3 rounded-2xl px-1.5 pt-1 lg:flex"
-          title="Demo sign-in"
-        >
-          <span className="flex size-10 shrink-0 items-center justify-center rounded-full bg-[oklch(0.86_0.1_80)] font-display text-[17px] text-[oklch(0.24_0.04_168)]">
-            {initial}
-          </span>
-          <span className="min-w-0 flex-1 text-[13.5px] leading-snug">
-            <span className="block truncate font-semibold text-white">
-              {name}
+        <div className="relative hidden items-center gap-1 rounded-2xl pt-1 lg:flex">
+          <Link
+            to="/doctor/me"
+            title="My profile"
+            className="flex min-w-0 flex-1 items-center gap-3 rounded-2xl px-1.5 py-1.5 transition-colors hover:bg-white/[0.06]"
+          >
+            <span className="flex size-10 shrink-0 items-center justify-center rounded-full bg-[oklch(0.86_0.1_80)] font-display text-[17px] text-[oklch(0.24_0.04_168)]">
+              {initial}
             </span>
-            <span className="block truncate text-white/55">{detail}</span>
-          </span>
+            <span className="min-w-0 flex-1 text-[13.5px] leading-snug">
+              <span className="block truncate font-semibold text-white">
+                {name}
+              </span>
+              <span className="block truncate text-white/55">{detail}</span>
+            </span>
+          </Link>
           <button
             type="button"
             aria-label="Sign out"
@@ -314,12 +338,14 @@ function DoctorShell({ me }: { me: Me }) {
               </span>
             )}
           </span>
-          <span
-            aria-hidden
-            className="grid size-10 place-items-center rounded-full bg-[oklch(0.24_0.04_168)] font-display text-[17px] text-[oklch(0.86_0.1_80)]"
+          <Link
+            to="/doctor/me"
+            aria-label="My profile"
+            title="My profile"
+            className="grid size-10 place-items-center rounded-full bg-[oklch(0.24_0.04_168)] font-display text-[17px] text-[oklch(0.86_0.1_80)] transition hover:ring-4 hover:ring-[oklch(0.24_0.04_168)]/15"
           >
             {initial}
-          </span>
+          </Link>
         </header>
         <main className="mx-auto flex w-full max-w-[1760px] flex-1 flex-col px-4 py-6 sm:px-8 lg:px-10 lg:pt-6 lg:pb-4">
           {/* Real mode: dictation is transcribed on the server. */}
