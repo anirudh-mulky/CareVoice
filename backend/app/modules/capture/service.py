@@ -16,6 +16,7 @@ from sqlalchemy.orm import Session
 from app.ai.document import IMAGE_TYPES, PDF, media_type, summary_text
 from app.ai.registry import run_task
 from app.ai.tasks.common import TemplateRef
+from app.ai.tasks.edit_case_record.schema import EditCaseRecordInput, EditCaseRecordOutput
 from app.ai.tasks.extract_case_record import record as rec_tools
 from app.ai.tasks.extract_case_record.schema import (
     CaseRecord,
@@ -56,7 +57,13 @@ from app.core.models import (
     User,
 )
 from app.core.storage import DocumentStore
-from app.modules.capture.schemas import CaseRecordOut, PageOut, UploadOut
+from app.modules.capture.schemas import (
+    CaseRecordOut,
+    PageOut,
+    ProposedChange,
+    UploadOut,
+    VoiceEditOut,
+)
 from app.providers.registry import ProviderRegistry
 
 logger = logging.getLogger("carevoice.capture")
@@ -723,3 +730,47 @@ def on_approved(bus: EventBus, event: DomainEvent, session: Session) -> None:
             payload={"record_id": str(row.id), "upload_id": str(row.upload_id)},
         ),
     )
+
+
+async def voice_edit(
+    session: Session, providers: ProviderRegistry, row: CaseRecordRow, transcript: str
+) -> VoiceEditOut:
+    """What the doctor said -> proposed changes with before and after. Nothing is saved."""
+    _closed(row)
+    data = dict(row.data or {})
+    result = await run_task(
+        providers,
+        "edit_case_record",
+        EditCaseRecordInput(record=CaseRecord.model_validate(data), transcript=transcript),
+    )
+    output: EditCaseRecordOutput = result.output
+    proposed: list[ProposedChange] = []
+    dropped: list[str] = []
+    for change in output.changes[:20]:
+        try:
+            before = rec_tools.get(data, change.path)
+        except (rec_tools.PathError, KeyError, IndexError, TypeError):
+            before = None
+        try:
+            after_data = rec_tools.apply(data, change.op, change.path, change.value)
+        except ValueError:  # PathError too: a path the record does not have, or a bad value
+            dropped.append(change.path)
+            continue
+        target = change.path
+        if change.op == "remove" and target.endswith("]"):
+            target = target[: target.rindex("[")]  # show the list without the item
+            before = rec_tools.get(data, target)
+        proposed.append(
+            ProposedChange(
+                op=change.op,
+                path=change.path,
+                value=change.value,
+                before=before,
+                after=rec_tools.get(after_data, target),
+            )
+        )
+        data = after_data  # later changes see earlier ones, as apply will
+    not_understood = output.not_understood
+    if not proposed and not not_understood:
+        not_understood = "Nothing in that matched the record. Type this change instead."
+    return VoiceEditOut(changes=proposed, not_understood=not_understood, dropped=dropped)

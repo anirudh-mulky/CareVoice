@@ -23,6 +23,7 @@ from pydantic import BaseModel, ValidationError
 
 from app.ai.tasks.analyse_symptom.schema import AnalyseSymptomInput, Symptom
 from app.ai.tasks.common import for_llm
+from app.ai.tasks.edit_case_record.schema import EditCaseRecordInput, EditCaseRecordOutput
 from app.ai.tasks.extract_case_record.schema import CaseRecord, ExtractCaseRecordInput
 from app.ai.tasks.extract_discharge.schema import Discharge, ExtractDischargeInput
 from app.ai.tasks.extract_summary.schema import DischargeSummary, ExtractSummaryInput
@@ -92,6 +93,8 @@ TASKS: dict[str, AITask] = {
         _task("extract_summary", ExtractSummaryInput, DischargeSummary, timeout=30.0),
         # Several pages of case sheet and summary: the longest read of all.
         _task("extract_case_record", ExtractCaseRecordInput, CaseRecord, timeout=60.0),
+        # One spoken change to a case record: proposed only, the doctor applies it.
+        _task("edit_case_record", EditCaseRecordInput, EditCaseRecordOutput),
         _task("score_teachback", ScoreTeachbackInput, TeachBack),
         _task("analyse_symptom", AnalyseSymptomInput, Symptom),
     )

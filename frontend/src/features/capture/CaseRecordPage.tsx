@@ -31,6 +31,7 @@ import {
   toDischarge,
   valueAt,
 } from "./api";
+import { VoiceEdit } from "./VoiceEdit";
 
 type Column = NonNullable<RecordField["columns"]>[number];
 type Spec = Pick<RecordField, "path" | "label" | "kind" | "options">;
@@ -180,6 +181,14 @@ export function CaseRecordPage() {
             </p>
           </div>
           <div className="flex flex-wrap gap-2">
+            {!closed && (
+              <VoiceEdit
+                recordId={recordId}
+                onSaved={(out) =>
+                  queryClient.setQueryData(recordKey(recordId), out)
+                }
+              />
+            )}
             {rec.pages.some((p) => p.has_file) && (
               <Button
                 variant="outline"
