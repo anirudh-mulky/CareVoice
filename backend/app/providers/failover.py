@@ -53,6 +53,25 @@ class FailoverTranslator:
         return text
 
 
+class ChainTranslator:
+    """Try each translator in order; the first answer wins. If all fail, the last error is
+    raised, so FailoverTranslator can still fall back to the phrasebook."""
+
+    def __init__(self, *translators: Translator) -> None:
+        self.translators = translators
+        self.name = getattr(translators[0], "name", "translator")
+
+    async def translate(self, text: str, src: str, dst: str) -> str:
+        error: Exception = ProviderError("no translator")
+        for provider in self.translators:
+            try:
+                return await provider.translate(text, src, dst)
+            except Exception as exc:  # noqa: BLE001 - try the next one
+                logger.warning("translator %s failed: %s", getattr(provider, "name", "?"), exc)
+                error = exc
+        raise error
+
+
 class ToEnglishTranslator:
     """Translations into English (what the doctor reads) try `to_english` first.
 

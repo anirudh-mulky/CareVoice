@@ -24,11 +24,14 @@ test("main screen offers the doctor and patient roles", async () => {
   renderAt("/");
   expect(screen.getByRole("link", { name: /I'm a doctor/ })).toHaveAttribute("href", "/login?role=doctor");
   expect(screen.getByRole("link", { name: /I'm a patient/ })).toHaveAttribute("href", "/login?role=patient");
-  expect(await screen.findByText(/Demo mode/)).toBeInTheDocument();
+  expect(screen.getByText(/The demo ward is open\. No account, no keys/)).toBeInTheDocument();
 });
 
 test("unknown screens show a placeholder, not a blank page", () => {
-  vi.stubGlobal("fetch", vi.fn(async () => Response.json({})));
+  vi.stubGlobal(
+    "fetch",
+    vi.fn(async () => Response.json({})),
+  );
   renderAt("/somewhere-not-built");
   expect(screen.getByText(/on its way/)).toBeInTheDocument();
 });

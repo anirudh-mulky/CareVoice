@@ -1,0 +1,75 @@
+# Medicine names the app recognises in dictation. A dictated medicine that matches none of
+# these must be checked by the doctor before the card can be approved (a misheard name is a
+# safety risk). This is a starter list for the demo wards: the hospital pharmacy should own it.
+names:
+  # eye
+  - moxifloxacin
+  - gatifloxacin
+  - ofloxacin
+  - ciprofloxacin
+  - tobramycin
+  - chloramphenicol
+  - prednisolone
+  - dexamethasone
+  - loteprednol
+  - fluorometholone
+  - difluprednate
+  - nepafenac
+  - ketorolac
+  - bromfenac
+  - timolol
+  - latanoprost
+  - bimatoprost
+  - travoprost
+  - brimonidine
+  - dorzolamide
+  - brinzolamide
+  - acetazolamide
+  - atropine
+  - cyclopentolate
+  - tropicamide
+  - homatropine
+  - carboxymethylcellulose
+  - hydroxypropyl
+  - lubricating
+  - artificial tears
+  # general
+  - paracetamol
+  - acetaminophen
+  - ibuprofen
+  - diclofenac
+  - aceclofenac
+  - tramadol
+  - cefuroxime
+  - cefixime
+  - cefalexin
+  - cephalexin
+  - amoxicillin
+  - amoxiclav
+  - azithromycin
+  - metronidazole
+  - doxycycline
+  - pantoprazole
+  - omeprazole
+  - ranitidine
+  - ondansetron
+  - domperidone
+  - lactulose
+  - iron
+  - folic acid
+  - calcium
+  - vitamin d
+  - metformin
+  - glimepiride
+  - insulin
+  - amlodipine
+  - telmisartan
+  - losartan
+  - atenolol
+  - metoprolol
+  - aspirin
+  - clopidogrel
+  - atorvastatin
+  - levothyroxine
+  - cetirizine
+  - salbutamol

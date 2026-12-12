@@ -12,11 +12,13 @@ import httpx2
 
 from app.core.config import Settings
 from app.providers.base import ProviderError, Transcript
+from app.rules.languages import MAYURA, base, has_voice, sarvam_code
 
 logger = logging.getLogger("carevoice.providers.sarvam")
 BASE_URL = "https://api.sarvam.ai"
 TTS_MAX_CHARS = 2400  # API limit 2500
 TRANSLATE_MAX_CHARS = 950  # mayura:v1 limit 1000
+WIDE_TRANSLATE_MAX_CHARS = 1900  # sarvam-translate:v1 limit 2000
 EXTENSIONS = {
     "audio/webm": "webm",
     "audio/ogg": "ogg",
@@ -28,9 +30,8 @@ EXTENSIONS = {
 
 
 def bcp47(lang: str) -> str:
-    """'kn' -> 'kn-IN' (Sarvam uses BCP-47 codes)."""
-    base = lang.split("-")[0].lower()
-    return f"{base}-IN"
+    """'kn' -> 'kn-IN', 'or' -> 'od-IN' (Sarvam's BCP-47 codes)."""
+    return sarvam_code(lang)
 
 
 def chunks(text: str, limit: int) -> list[str]:
@@ -38,7 +39,7 @@ def chunks(text: str, limit: int) -> list[str]:
     if len(text) <= limit:
         return [text]
     out, current = [], ""
-    for sentence in re.split(r"(?<=[.!?।])\s+", text):
+    for sentence in re.split(r"(?<=[.!?।۔؟᱾])\s+", text):
         while len(sentence) > limit:  # one very long sentence: hard split
             out.append(sentence[:limit])
             sentence = sentence[limit:]
@@ -117,7 +118,7 @@ class SarvamSTT:
         probability = data.get("language_probability")
         return Transcript(
             text=str(data.get("transcript") or "").strip(),
-            language=str(code).split("-")[0],
+            language=base(str(code)),
             confidence=float(probability) if probability is not None else None,
         )
 
@@ -136,7 +137,13 @@ class SarvamTTS:
         s = self.client.settings
         return f"sarvam:{s.sarvam_tts_model}:{s.sarvam_tts_speaker}"
 
+    def can_speak(self, lang: str) -> bool:
+        """bulbul:v3 has voices for 11 languages; the others use the phone's own voice."""
+        return has_voice(lang)
+
     async def speak(self, text: str, lang: str) -> bytes:
+        if not self.can_speak(lang):
+            raise ProviderError(f"Sarvam has no voice for {lang}")
         audio = b""
         for piece in chunks(text.strip(), TTS_MAX_CHARS):
             data = await self.client.post(
@@ -163,17 +170,25 @@ class SarvamTranslator:
         self.client = client
 
     async def translate(self, text: str, src: str, dst: str) -> str:
-        if src.split("-")[0] == dst.split("-")[0] or not text.strip():
+        if base(src) == base(dst) or not text.strip():
             return text
+        settings = self.client.settings
+        # mayura reads code-mixed speech as people talk, but knows 11 languages;
+        # sarvam-translate knows all 23.
+        colloquial = base(src) in MAYURA and base(dst) in MAYURA
+        model = (
+            settings.sarvam_translate_model if colloquial else settings.sarvam_translate_wide_model
+        )
+        limit = TRANSLATE_MAX_CHARS if colloquial else WIDE_TRANSLATE_MAX_CHARS
         out = []
-        for piece in chunks(text.strip(), TRANSLATE_MAX_CHARS):
+        for piece in chunks(text.strip(), limit):
             data = await self.client.post(
                 "/translate",
                 json={
                     "input": piece,
                     "source_language_code": bcp47(src),
                     "target_language_code": bcp47(dst),
-                    "model": self.client.settings.sarvam_translate_model,
+                    "model": model,
                     "mode": "formal",
                 },
             )

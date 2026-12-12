@@ -17,6 +17,7 @@
   "player.speaking": "Speaking…",
   "player.no_voice": "This phone has no voice for {language}. Please read the text.",
   "common.call_hospital": "Call hospital",
+  "common.demo_number": "Demo number",
   "common.disclaimer": "This app does not replace your doctor. In an emergency, go to the nearest hospital.",
   "patient.day": "Day {day} of your recovery",
   "patient.carer_view": "Carer view: {patient}'s care card",
@@ -89,5 +90,12 @@
   "mic.insecure": "The microphone does not work on this link. Please type instead.",
   "patient.partly_translated": "Some lines changed recently and are shown in English until they are translated.",
   "share.message": "Your care card from the hospital: {url}",
-  "chat.sent_in": "Sent in {language}"
+  "chat.sent_in": "Sent in {language}",
+  "patient.care_closed": "Your care at home has finished. If you are worried, call the hospital.",
+  "patient.mark_taken": "I took it",
+  "patient.taken": "Taken",
+  "patient.push_turn_on": "Turn on reminders",
+  "patient.push_on": "Reminders are on for this phone",
+  "patient.push_blocked": "Reminders are blocked. Allow notifications for this site in your phone's settings.",
+  "patient.push_failed": "Could not turn on reminders. Please try again."
 }

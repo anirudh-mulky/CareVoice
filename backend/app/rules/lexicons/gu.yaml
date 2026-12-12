@@ -1,0 +1,83 @@
+# Gujarati lexicon: Gujarati script and romanised. Drafted, not yet checked by a native
+# speaker. Negation and clause words join a list shared by every language: add only words
+# that cannot mean anything else in another language.
+language: gu
+label: ગુજરાતી
+names: [gujarati, ગુજરાતી]
+
+concepts:
+  pain:
+    label: દુખાવો
+    keywords: [dukhavo, દુખાવો, dukhe, દુખે, dard, દર્દ]
+  redness:
+    label: લાલાશ
+    keywords: [lal, લાલ, lalash, લાલાશ]
+  vision_loss:
+    label: દેખાતું ન હોવું
+    keywords: [dekhatu nathi, દેખાતું નથી, dekhaatu nathi, andharu, અંધારું]
+  blur:
+    label: ઝાંખું દેખાવું
+    keywords: [jhankhu, ઝાંખું, jhaankhu]
+  pus:
+    label: પરુ
+    keywords: [paru, પરુ]
+  discharge:
+    label: ચીકણો સ્ત્રાવ
+    keywords: [chikanu, ચીકણું, strav, સ્ત્રાવ]
+  flashes:
+    label: ચમકારા કે કાળા ટપકાં
+    keywords: [chamkara, ચમકારા, kala tapka, કાળા ટપકાં, parado, પડદો]
+  vomiting:
+    label: ઉલટી
+    keywords: [ulti, ઉલટી, ulati]
+  nausea:
+    label: ઉબકા
+    keywords: [ubka, ઉબકા, ubaka]
+  bleeding:
+    label: લોહી પડવું
+    keywords: [lohi, લોહી, raktasrav, રક્તસ્ત્રાવ, gathha, ગઠ્ઠા]
+  fever:
+    label: તાવ
+    keywords: [taav, તાવ, dhrujari, ધ્રુજારી]
+  swelling:
+    label: સોજો
+    keywords: [sojo, સોજો, suji, સૂજી]
+  wound_problem:
+    label: ટાંકા ખૂલી જવા
+    keywords: [taka khuli, ટાંકા ખૂલી, tanka khuli, ghaa khulyo, ઘા ખૂલ્યો]
+  breathless:
+    label: શ્વાસ ચડવો કે છાતીમાં દુખાવો
+    keywords: [shvas chadhe, શ્વાસ ચડે, shwas chadhe, chhati ma dukhavo, છાતીમાં દુખાવો]
+  itching:
+    label: ખંજવાળ
+    keywords: [khanjval, ખંજવાળ, khanjvaal]
+  watering:
+    label: આંખમાંથી પાણી આવવું
+    keywords: [paani aave, પાણી આવે, aansu, આંસુ]
+  glare:
+    label: અજવાળું ખૂંચવું
+    keywords: [ajvalu khunche, અજવાળું ખૂંચે, aankh anjay, આંખ અંજાય]
+  constipation:
+    label: કબજિયાત
+    keywords: [kabjiyat, કબજિયાત, kabajiyat]
+
+negation_before: []
+# "dukhavo nathi" = no pain.
+negation_after: [nathi, નથી, nahi, નહીં, ના]
+negation_suffixes: []
+# "dukhavo ghatto nathi" = the pain is NOT reducing: still escalate.
+negation_blockers: [ochho, ઓછો, ghatto, ઘટતો, matto, મટતો]
+clause_breakers: [pan, પણ, parantu, પરંતુ, ane, અને]
+
+intensifiers: [bahu, બહુ, khub, ખૂબ, vadhare, વધારે]
+mild: [thodo, થોડો, thodu, થોડું, halvo, હળવો]
+onset_words: [gaikale, ગઈકાલે, aaje, આજે, savare, સવારે, raate, રાત્રે]
+duration_units: [divas, દિવસ, kalak, કલાક]
+
+"yes": [ha, હા, haa, barabar, બરાબર, sachu, સાચું]
+"no": [na, ના, nahi, નહીં, khotu, ખોટું]
+
+read_back: "તમે કહ્યું: {items}. શું આ બરાબર છે?"
+read_back_general: "તમારી વાત તમારા ડૉક્ટરને મોકલવામાં આવશે. બરાબર?"
+joiner: અને
+very: બહુ

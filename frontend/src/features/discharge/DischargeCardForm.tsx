@@ -1,6 +1,6 @@
-import { Plus, X } from "lucide-react";
-import type { ReactNode } from "react";
-import type { DischargeCard, TemplateOption } from "@/shared/api/client";
+import { Check, Plus, X } from "lucide-react";
+import { type ReactNode, useState } from "react";
+import type { DischargeCard, DischargeOut, TemplateOption } from "@/shared/api/client";
 import { LANGUAGE_NAMES, matchOption, toDigits, toNumber } from "@/shared/dictation";
 import { WithMic } from "@/shared/FieldMic";
 import { LANG_CODES, LANGUAGES } from "@/shared/languages";
@@ -8,9 +8,12 @@ import { cn } from "@/shared/lib/utils";
 import { Button } from "@/shared/ui/button";
 import { unclearReason } from "./unclear";
 
+export type Hints = DischargeOut["hints"];
+
 type Props = {
   card: DischargeCard;
   unclear: string[];
+  hints?: Hints;
   templates: TemplateOption[];
   onChange: (card: DischargeCard) => void;
 };
@@ -30,14 +33,23 @@ function spokenPhone(spoken: string): string | null {
 }
 
 const input =
-  "h-11 w-full rounded-md border bg-background px-3 text-base outline-none focus-visible:ring-[3px] focus-visible:ring-ring/50";
+  "h-12 w-full rounded-xl border border-transparent bg-[oklch(0.965_0.004_90)] px-3.5 text-base outline-none transition-colors focus-visible:border-primary/40 focus-visible:bg-white focus-visible:ring-[3px] focus-visible:ring-ring/20";
 
 /** One field; yellow with a reason when the server says it is unclear. */
-function Field({ id, label, field, unclear, children, className }: {
+function Field({
+  id,
+  label,
+  field,
+  unclear,
+  hint,
+  children,
+  className,
+}: {
   id: string;
   label: string;
   field: string;
   unclear: string[];
+  hint?: string;
   children: ReactNode;
   className?: string;
 }) {
@@ -45,15 +57,15 @@ function Field({ id, label, field, unclear, children, className }: {
   return (
     <div
       data-unclear={flagged || undefined}
-      className={cn("flex flex-col gap-1.5 rounded-lg p-2", flagged && "bg-amber-100 ring-2 ring-amber-400", className)}
+      className={cn("flex flex-col gap-1.5 rounded-2xl p-2", flagged && "bg-amber-50 ring-2 ring-amber-300", className)}
     >
-      <label htmlFor={id} className="text-sm font-medium">
+      <label htmlFor={id} className="px-0.5 text-[13.5px] font-medium text-foreground/70">
         {label}
       </label>
       {children}
       {flagged && (
         <p id={`${id}-why`} className="text-sm font-medium text-amber-900">
-          {unclearReason(field)}
+          {hint ?? unclearReason(field)}
         </p>
       )}
     </div>
@@ -61,10 +73,16 @@ function Field({ id, label, field, unclear, children, className }: {
 }
 
 /** The editable discharge card. Every change goes to the server, which decides what is unclear. */
-export function DischargeCardForm({ card, unclear, templates, onChange }: Props) {
+export function DischargeCardForm({ card, unclear, hints = {}, templates, onChange }: Props) {
+  // While typing, an emptied allergy field stays editable (it is not "no known allergies").
+  const [allergyTyping, setAllergyTyping] = useState(false);
   const set = <K extends keyof DischargeCard>(key: K, value: DischargeCard[K]) => onChange({ ...card, [key]: value });
   const extras = card.extra_instructions ?? [];
-  const setExtra = (i: number, value: string) => set("extra_instructions", extras.map((e, j) => (j === i ? value : e)));
+  const setExtra = (i: number, value: string) =>
+    set(
+      "extra_instructions",
+      extras.map((e, j) => (j === i ? value : e)),
+    );
 
   return (
     <div className="grid gap-2 sm:grid-cols-6">
@@ -105,7 +123,12 @@ export function DischargeCardForm({ card, unclear, templates, onChange }: Props)
       <Field id="template" label="Template" field="template_name" unclear={unclear} className="sm:col-span-3">
         <WithMic
           label="Say the template"
-          parse={(spoken) => matchOption(spoken, templates.map((t) => ({ value: t.id, labels: [t.name] })))}
+          parse={(spoken) =>
+            matchOption(
+              spoken,
+              templates.map((t) => ({ value: t.id, labels: [t.name] })),
+            )
+          }
           hint={`Say one of: ${templates.map((t) => t.name).join(", ")}.`}
           onValue={(id) => {
             const t = templates.find((o) => o.id === id);
@@ -198,8 +221,96 @@ export function DischargeCardForm({ card, unclear, templates, onChange }: Props)
         </WithMic>
       </Field>
 
-      <div className="flex flex-col gap-2 sm:col-span-6">
-        <p className="px-2 text-sm font-medium">Extra instructions for this patient</p>
+      <Field id="patient_phone" label="Patient's phone (optional)" field="patient_phone" unclear={unclear} className="sm:col-span-3">
+        <WithMic
+          label="Speak the patient's phone number"
+          parse={spokenPhone}
+          hint="Say the 10 digits of the mobile number."
+          onValue={(v) => set("patient_phone", v)}
+        >
+          <input
+            id="patient_phone"
+            type="tel"
+            inputMode="tel"
+            className={input}
+            value={card.patient_phone ?? ""}
+            placeholder="+91 98450 67890"
+            onChange={(e) => set("patient_phone", e.target.value || null)}
+            aria-invalid={unclear.includes("patient_phone")}
+          />
+        </WithMic>
+      </Field>
+
+      <div className="mt-2 grid gap-2 border-t border-black/[0.06] pt-4 sm:col-span-6 sm:grid-cols-6">
+        <p className="px-2 text-[15px] font-semibold sm:col-span-6">
+          {card.source === "summary" ? "From the discharge summary" : "Clinical details (optional)"}
+        </p>
+        <Field id="diagnosis" label="Diagnosis and procedure" field="diagnosis" unclear={unclear} className="sm:col-span-6">
+          <input
+            id="diagnosis"
+            className={input}
+            value={card.diagnosis ?? ""}
+            onChange={(e) => set("diagnosis", e.target.value || null)}
+          />
+        </Field>
+        <Field
+          id="allergies"
+          label="Allergies"
+          field="allergies"
+          unclear={unclear}
+          hint={hints.allergies?.message}
+          className="sm:col-span-3"
+        >
+          <input
+            id="allergies"
+            className={input}
+            value={(card.allergies ?? []).join(", ")}
+            disabled={card.allergies !== null && card.allergies !== undefined && card.allergies.length === 0 && !allergyTyping}
+            placeholder={card.allergies?.length === 0 ? "No known allergies" : "e.g. Penicillin, sulfa drugs"}
+            onChange={(e) => {
+              const typed = e.target.value;
+              setAllergyTyping(true);
+              set("allergies", typed.trim() ? typed.split(/,\s*/) : null);
+            }}
+            aria-invalid={unclear.includes("allergies")}
+          />
+          <label className="flex items-center gap-2 px-0.5 text-[14px]">
+            <input
+              type="checkbox"
+              className="size-4 accent-[oklch(0.39_0.065_163)]"
+              checked={card.allergies !== null && card.allergies !== undefined && card.allergies.length === 0}
+              onChange={(e) => {
+                setAllergyTyping(false);
+                set("allergies", e.target.checked ? [] : null);
+              }}
+            />
+            No known allergies
+          </label>
+          {hints.allergies?.can_confirm && unclear.includes("allergies") && (
+            <Button
+              type="button"
+              size="sm"
+              variant="outline"
+              className="w-fit rounded-full bg-white"
+              onClick={() => set("allergy_checked", true)}
+            >
+              <Check aria-hidden /> Checked with the doctor: safe to send
+            </Button>
+          )}
+        </Field>
+        <Field id="conditions" label="Conditions that change care (e.g. diabetes)" field="conditions" unclear={unclear} className="sm:col-span-3">
+          <input
+            id="conditions"
+            className={input}
+            value={(card.conditions ?? []).join(", ")}
+            placeholder="e.g. Type 2 diabetes, on blood thinners"
+            onChange={(e) => set("conditions", e.target.value.trim() ? e.target.value.split(/,\s*/) : [])}
+          />
+        </Field>
+      </div>
+
+      <div className="mt-2 flex flex-col gap-2 border-t border-black/[0.06] pt-4 sm:col-span-6">
+        <p className="px-2 text-[15px] font-semibold">Extra instructions for this patient</p>
         {extras.length === 0 && <p className="px-2 text-sm text-muted-foreground">None: the template covers it.</p>}
         {extras.map((extra, i) => (
           <Field
@@ -208,6 +319,7 @@ export function DischargeCardForm({ card, unclear, templates, onChange }: Props)
             label={`Instruction ${i + 1}`}
             field={`extra_instructions[${i}]`}
             unclear={unclear}
+            hint={hints[`extra_instructions[${i}]`]?.message}
           >
             <div className="flex gap-2">
               <WithMic className="flex-1" label={`Speak instruction ${i + 1}`} onValue={(v) => setExtra(i, v)}>
@@ -224,18 +336,51 @@ export function DischargeCardForm({ card, unclear, templates, onChange }: Props)
                 variant="ghost"
                 size="icon"
                 aria-label={`Remove instruction ${i + 1}`}
-                onClick={() => set("extra_instructions", extras.filter((_, j) => j !== i))}
+                onClick={() =>
+                  set(
+                    "extra_instructions",
+                    extras.filter((_, j) => j !== i),
+                  )
+                }
               >
                 <X />
               </Button>
             </div>
+            {(() => {
+              const h = hints[`extra_instructions[${i}]`];
+              if (!h?.can_confirm || !h.medicine_name || !unclear.includes(`extra_instructions[${i}]`)) return null;
+              const name = h.medicine_name;
+              return (
+                <div className="flex flex-wrap gap-2">
+                  {h.suggestion && h.misheard && (
+                    <Button
+                      type="button"
+                      size="sm"
+                      className="rounded-full"
+                      onClick={() => setExtra(i, extra.replace(h.misheard ?? name, h.suggestion ?? name))}
+                    >
+                      Use {h.suggestion}
+                    </Button>
+                  )}
+                  <Button
+                    type="button"
+                    size="sm"
+                    variant="outline"
+                    className="rounded-full bg-white"
+                    onClick={() => set("checked_medicines", [...(card.checked_medicines ?? []), name])}
+                  >
+                    <Check aria-hidden /> {name} is correct
+                  </Button>
+                </div>
+              );
+            })()}
           </Field>
         ))}
         <Button
           type="button"
           variant="outline"
           size="sm"
-          className="ml-2 w-fit"
+          className="ml-2 w-fit rounded-full"
           onClick={() => set("extra_instructions", [...extras, ""])}
         >
           <Plus /> Add instruction

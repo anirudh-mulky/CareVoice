@@ -4,6 +4,132 @@
  */
 
 export interface paths {
+    "/api/v1/auth/demo": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Demo */
+        post: operations["demo_api_v1_auth_demo_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/auth/login": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Login */
+        post: operations["login_api_v1_auth_login_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/auth/logout": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Logout */
+        post: operations["logout_api_v1_auth_logout_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/auth/me": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Me */
+        get: operations["me_api_v1_auth_me_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/auth/options": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Options */
+        get: operations["options_api_v1_auth_options_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/auth/push": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Push Key
+         * @description The web push public key for alert notifications; null when web push is off.
+         */
+        get: operations["push_key_api_v1_auth_push_get"];
+        put?: never;
+        /**
+         * Push Subscribe
+         * @description This doctor's phone or browser gets a push when an alert waits too long.
+         */
+        post: operations["push_subscribe_api_v1_auth_push_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/auth/signup": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Signup */
+        post: operations["signup_api_v1_auth_signup_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/delivery/demo-links": {
         parameters: {
             query?: never;
@@ -96,7 +222,10 @@ export interface paths {
         put?: never;
         /**
          * Reset Demo
-         * @description Restore the seeded demo data. Only available when DEMO_ENDPOINTS=true.
+         * @description Restore the seeded demo data. Signed-in staff only, and only when DEMO_ENDPOINTS=true.
+         *
+         *     Every account and session is reseeded too, so the caller is signed in again as the
+         *     demo doctor.
          */
         post: operations["reset_demo_api_v1_demo_reset_post"];
         delete?: never;
@@ -140,6 +269,47 @@ export interface paths {
          * @description The doctor's spoken sentence -> a draft card with unclear fields. Nothing is saved.
          */
         post: operations["extract_discharge_api_v1_discharges_extract_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/discharges/summary": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Extract From Summary
+         * @description The signed discharge summary -> a draft card. Send a photo (JPEG, PNG), a PDF or the
+         *     summary's text as the raw request body. Nothing is saved; staff check and approve.
+         */
+        post: operations["extract_from_summary_api_v1_discharges_summary_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/discharges/summary/sample": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Sample Summary
+         * @description A synthetic printed discharge summary to print and photograph, or to read as text.
+         */
+        get: operations["sample_summary_api_v1_discharges_summary_sample_get"];
+        put?: never;
+        post?: never;
         delete?: never;
         options?: never;
         head?: never;
@@ -195,7 +365,7 @@ export interface paths {
         put?: never;
         /**
          * Alert Handled
-         * @description The doctor has dealt with the alert.
+         * @description The doctor has dealt with the alert, and says what they did (kept for audits).
          */
         post: operations["alert_handled_api_v1_discharges__discharge_id__alert_handled_post"];
         delete?: never;
@@ -215,9 +385,31 @@ export interface paths {
         put?: never;
         /**
          * Approve Discharge
-         * @description Blocked while unclear fields remain. Repeating it (double tap) never sends twice.
+         * @description Blocked while unclear fields remain, or until the patient's consent is recorded.
+         *     Repeating it (double tap) never sends twice.
          */
         post: operations["approve_discharge_api_v1_discharges__discharge_id__approve_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/discharges/{discharge_id}/brief": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Recovery Brief
+         * @description What happened at home, in English, for the doctor at the follow-up visit (about 30 s
+         *     read aloud). Built from the record only, never by an LLM.
+         */
+        get: operations["recovery_brief_api_v1_discharges__discharge_id__brief_get"];
+        put?: never;
+        post?: never;
         delete?: never;
         options?: never;
         head?: never;
@@ -341,6 +533,28 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/patient/{token}/push": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Push Key
+         * @description The key the browser needs to subscribe; None hides "Turn on reminders".
+         */
+        get: operations["push_key_api_v1_patient__token__push_get"];
+        put?: never;
+        /** Push Subscribe */
+        post: operations["push_subscribe_api_v1_patient__token__push_post"];
+        /** Push Unsubscribe */
+        delete: operations["push_unsubscribe_api_v1_patient__token__push_delete"];
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/patient/{token}/reminders/today": {
         parameters: {
             query?: never;
@@ -355,6 +569,26 @@ export interface paths {
         get: operations["today_api_v1_patient__token__reminders_today_get"];
         put?: never;
         post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/patient/{token}/reminders/{job_id}/taken": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Taken
+         * @description The patient or carer tapped "Taken" on a medicine dose.
+         */
+        post: operations["taken_api_v1_patient__token__reminders__job_id__taken_post"];
         delete?: never;
         options?: never;
         head?: never;
@@ -467,6 +701,26 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/patient/{token}/transcribe": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Patient Transcribe
+         * @description Patient: the same, only through a valid patient link.
+         */
+        post: operations["patient_transcribe_api_v1_patient__token__transcribe_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/reminders/discharges/{discharge_id}": {
         parameters: {
             query?: never;
@@ -479,6 +733,26 @@ export interface paths {
          * @description Every reminder for one care episode: sent, upcoming or cancelled.
          */
         get: operations["scheduled_api_v1_reminders_discharges__discharge_id__get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/reminders/discharges/{discharge_id}/adherence": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Adherence
+         * @description Doses sent so far and how many the patient marked taken.
+         */
+        get: operations["adherence_api_v1_reminders_discharges__discharge_id__adherence_get"];
         put?: never;
         post?: never;
         delete?: never;
@@ -703,6 +977,26 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/templates/{template_id}/translations/{language}/check": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Mark Translation Checked
+         * @description Record that a native speaker checked this language: who marked it, and when.
+         */
+        post: operations["mark_translation_checked_api_v1_templates__template_id__translations__language__check_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/timeline/discharges/{discharge_id}": {
         parameters: {
             query?: never;
@@ -754,9 +1048,9 @@ export interface paths {
         put?: never;
         /**
          * Transcribe
-         * @description Raw audio body (Content-Type: audio/webm, max 2 MB) -> text, language, confidence.
+         * @description Staff: raw audio body (audio/webm, max 2 MB) -> text, language, confidence.
          *
-         *     Real mode only; in demo mode this answers 409 browser_speech.
+         *     Signed-in staff only. Real mode only; in demo mode this answers 409 browser_speech.
          */
         post: operations["transcribe_api_v1_voice_transcribe_post"];
         delete?: never;
@@ -782,6 +1076,18 @@ export interface components {
          * @enum {string}
          */
         ActorType: "system" | "doctor" | "nurse" | "patient" | "carer";
+        /**
+         * Adherence
+         * @description Doses sent so far and how many the patient marked taken.
+         */
+        Adherence: {
+            /** Doses Sent */
+            doses_sent: number;
+            /** Doses Taken */
+            doses_taken: number;
+            /** Unscheduled */
+            unscheduled: string[];
+        };
         /** AdvanceResult */
         AdvanceResult: {
             /** Patients */
@@ -798,6 +1104,31 @@ export interface components {
             /** Reminders Sent */
             reminders_sent: number;
         };
+        /**
+         * AlertHandledIn
+         * @description What the doctor did about the alert: kept in the audit trail (events table).
+         */
+        AlertHandledIn: {
+            /**
+             * Action
+             * @enum {string}
+             */
+            action: "called_patient" | "called_carer" | "asked_to_come_in" | "sent_to_emergency" | "no_action_needed";
+            /** Note */
+            note?: string | null;
+        };
+        /**
+         * ApproveIn
+         * @description Consent, recorded when the doctor approves (DPDP: clear consent for health data and voice).
+         *
+         *     Needed once per patient; later discharges reuse it unless the consent wording changed.
+         */
+        ApproveIn: {
+            /** Consent By */
+            consent_by?: ("patient" | "carer") | null;
+            /** Consent Method */
+            consent_method?: ("spoken" | "ticked") | null;
+        };
         /** ApproveResult */
         ApproveResult: {
             discharge: components["schemas"]["DischargeOut"];
@@ -806,6 +1137,26 @@ export interface components {
              * @enum {string}
              */
             outcome: "approved" | "already_approved";
+        };
+        /** AuthOptions */
+        AuthOptions: {
+            /** Demo Login */
+            demo_login: boolean;
+            /** Signup */
+            signup: boolean;
+        };
+        /** BriefLine */
+        BriefLine: {
+            /** Label */
+            label: string;
+            /** Text */
+            text: string;
+            /**
+             * Tone
+             * @default info
+             * @enum {string}
+             */
+            tone: "alert" | "warn" | "ok" | "info";
         };
         /** CardLabels */
         CardLabels: {
@@ -845,6 +1196,8 @@ export interface components {
             labels: components["schemas"]["CardLabels"];
             /** Language */
             language: string;
+            /** Machine Note */
+            machine_note: string | null;
             /** Medicines */
             medicines: components["schemas"]["CareMedicine"][];
             /**
@@ -961,16 +1314,39 @@ export interface components {
         "DischargeCard-Input": {
             /** Age */
             age?: number | null;
+            /** Allergies */
+            allergies?: string[] | null;
+            /**
+             * Allergy Checked
+             * @default false
+             */
+            allergy_checked: boolean;
             /** Carer Phone */
             carer_phone?: string | null;
+            /** Checked Medicines */
+            checked_medicines?: string[];
+            /** Conditions */
+            conditions?: string[];
+            /** Diagnosis */
+            diagnosis?: string | null;
             /** Extra Instructions */
             extra_instructions?: string[];
             /** Language */
             language?: string | null;
             /** Patient Name */
             patient_name?: string | null;
+            /** Patient Phone */
+            patient_phone?: string | null;
             /** Side */
             side?: ("right" | "left" | "both") | null;
+            /**
+             * Source
+             * @default dictation
+             * @enum {string}
+             */
+            source: "dictation" | "summary";
+            /** Summary Text */
+            summary_text?: string | null;
             /** Template Id */
             template_id?: string | null;
             /** Template Name */
@@ -983,16 +1359,39 @@ export interface components {
         "DischargeCard-Output": {
             /** Age */
             age: number | null;
+            /** Allergies */
+            allergies: string[] | null;
+            /**
+             * Allergy Checked
+             * @default false
+             */
+            allergy_checked: boolean;
             /** Carer Phone */
             carer_phone: string | null;
+            /** Checked Medicines */
+            checked_medicines: string[];
+            /** Conditions */
+            conditions: string[];
+            /** Diagnosis */
+            diagnosis: string | null;
             /** Extra Instructions */
             extra_instructions: string[];
             /** Language */
             language: string | null;
             /** Patient Name */
             patient_name: string | null;
+            /** Patient Phone */
+            patient_phone: string | null;
             /** Side */
             side: ("right" | "left" | "both") | null;
+            /**
+             * Source
+             * @default dictation
+             * @enum {string}
+             */
+            source: "dictation" | "summary";
+            /** Summary Text */
+            summary_text: string | null;
             /** Template Id */
             template_id: string | null;
             /** Template Name */
@@ -1002,6 +1401,17 @@ export interface components {
         DischargeListItem: {
             /** Age */
             age: number | null;
+            /** Alert Escalated To */
+            alert_escalated_to: string | null;
+            /**
+             * Alert Opened
+             * @default false
+             */
+            alert_opened: boolean;
+            /** Alert Report Id */
+            alert_report_id: string | null;
+            /** Alert Since */
+            alert_since: string | null;
             /** Approved At */
             approved_at: string | null;
             /**
@@ -1031,6 +1441,11 @@ export interface components {
             new_reports: number;
             /** Patient Name */
             patient_name: string;
+            /**
+             * Ready To Close
+             * @default false
+             */
+            ready_to_close: boolean;
             /** Recovery Day */
             recovery_day: number;
             status: components["schemas"]["DischargeStatus"];
@@ -1054,6 +1469,10 @@ export interface components {
              * Format: date
              */
             discharged_on: string;
+            /** Hints */
+            hints: {
+                [key: string]: components["schemas"]["FieldHint"];
+            };
             /**
              * Id
              * Format: uuid
@@ -1081,15 +1500,46 @@ export interface components {
         /** ExtractResponse */
         ExtractResponse: {
             card: components["schemas"]["DischargeCard-Output"];
+            /** Hints */
+            hints: {
+                [key: string]: components["schemas"]["FieldHint"];
+            };
             matched_patient: components["schemas"]["PatientRef"] | null;
             /** Needs Review */
             needs_review: boolean;
+            /** Notes */
+            notes: string[];
+            /**
+             * Read Via
+             * @default dictation
+             * @enum {string}
+             */
+            read_via: "dictation" | "text" | "pdf_text" | "photo";
             /** Source */
             source: string;
             /** Transcript */
             transcript: string;
             /** Unclear Fields */
             unclear_fields: string[];
+        };
+        /**
+         * FieldHint
+         * @description Why a field is unclear, shown under it. can_confirm: the doctor may tick "Name checked".
+         */
+        FieldHint: {
+            /**
+             * Can Confirm
+             * @default false
+             */
+            can_confirm: boolean;
+            /** Medicine Name */
+            medicine_name: string | null;
+            /** Message */
+            message: string;
+            /** Misheard */
+            misheard: string | null;
+            /** Suggestion */
+            suggestion: string | null;
         };
         /** FlagItem */
         FlagItem: {
@@ -1112,6 +1562,11 @@ export interface components {
         };
         /** HospitalInfo */
         HospitalInfo: {
+            /**
+             * Demo Number
+             * @default false
+             */
+            demo_number: boolean;
             /** Name */
             name: string;
             /** Phone */
@@ -1136,6 +1591,29 @@ export interface components {
         LanguageOut: {
             /** Language */
             language: string;
+        };
+        /** LoginIn */
+        LoginIn: {
+            /** Email */
+            email: string;
+            /** Password */
+            password: string;
+        };
+        /** Me */
+        Me: {
+            /**
+             * Demo
+             * @default false
+             */
+            demo: boolean;
+            /** Hospital */
+            hospital: string;
+            /** Id */
+            id: string;
+            /** Name */
+            name: string;
+            /** Role */
+            role: string;
         };
         /** Medicine */
         "Medicine-Input": {
@@ -1226,6 +1704,11 @@ export interface components {
             /** Age */
             age: number | null;
             /**
+             * Consented
+             * @default false
+             */
+            consented: boolean;
+            /**
              * Id
              * Format: uuid
              */
@@ -1261,6 +1744,35 @@ export interface components {
             requested: string;
             status: components["schemas"]["ProviderState"];
         };
+        /** PushEndpointIn */
+        PushEndpointIn: {
+            /** Endpoint */
+            endpoint: string;
+        };
+        /**
+         * PushKey
+         * @description The server's public web push key; None when web push is off on this server.
+         */
+        PushKey: {
+            /** Public Key */
+            public_key: string | null;
+        };
+        /** PushKeys */
+        PushKeys: {
+            /** Auth */
+            auth: string;
+            /** P256Dh */
+            p256dh: string;
+        };
+        /**
+         * PushSubscriptionIn
+         * @description What the browser's PushManager.subscribe() returns, as JSON.
+         */
+        PushSubscriptionIn: {
+            /** Endpoint */
+            endpoint: string;
+            keys: components["schemas"]["PushKeys"];
+        };
         /** QuickReply */
         QuickReply: {
             /** Id */
@@ -1281,6 +1793,25 @@ export interface components {
             report_id: string;
             /** Suggested Language */
             suggested_language: string | null;
+        };
+        /** RecoveryBrief */
+        RecoveryBrief: {
+            /**
+             * Discharge Id
+             * Format: uuid
+             */
+            discharge_id: string;
+            /**
+             * Generated At
+             * Format: date-time
+             */
+            generated_at: string;
+            /** Lines */
+            lines: components["schemas"]["BriefLine"][];
+            /** Open Items */
+            open_items: string[];
+            /** Text */
+            text: string;
         };
         /** RedFlag */
         "RedFlag-Input": {
@@ -1537,9 +2068,16 @@ export interface components {
              * Format: uuid
              */
             id: string;
+            /**
+             * Kind
+             * @default reminder
+             */
+            kind: string;
             /** Message Id */
             message_id: string | null;
             status: components["schemas"]["JobStatus"];
+            /** Taken At */
+            taken_at: string | null;
             /** Text En */
             text_en: string;
             /** Time */
@@ -1565,12 +2103,39 @@ export interface components {
             /** Text Native */
             text_native: string;
         };
+        /** SignupIn */
+        SignupIn: {
+            /** Email */
+            email: string;
+            /** Name */
+            name: string;
+            /** Password */
+            password: string;
+        };
         /** SpeakIn */
         SpeakIn: {
             /** Language */
             language: string;
             /** Text */
             text: string;
+        };
+        /** StaffPushIn */
+        StaffPushIn: {
+            /** Endpoint */
+            endpoint: string;
+            keys: components["schemas"]["StaffPushKeys"];
+        };
+        /** StaffPushKey */
+        StaffPushKey: {
+            /** Public Key */
+            public_key?: string | null;
+        };
+        /** StaffPushKeys */
+        StaffPushKeys: {
+            /** Auth */
+            auth: string;
+            /** P256Dh */
+            p256dh: string;
         };
         /** SymptomOut */
         SymptomOut: {
@@ -1597,6 +2162,16 @@ export interface components {
             modules: string[];
             /** Providers */
             providers: components["schemas"]["ProviderStatus"][];
+        };
+        /** TakenResult */
+        TakenResult: {
+            /**
+             * Job Id
+             * Format: uuid
+             */
+            job_id: string;
+            /** Taken */
+            taken: boolean;
         };
         /**
          * TeachbackAnswer
@@ -1687,11 +2262,15 @@ export interface components {
             id: string;
             /** Name */
             name: string;
+            /** Unchecked Languages */
+            unchecked_languages: string[];
             /** Version */
             version: number;
         };
         /** TemplateOut */
         TemplateOut: {
+            /** Checks */
+            checks: components["schemas"]["TranslationCheck"][];
             /** Condition */
             condition: string;
             /**
@@ -1783,6 +2362,8 @@ export interface components {
             name: string;
             /** Red Flags */
             red_flags: number;
+            /** Unchecked Languages */
+            unchecked_languages: string[];
             /** Version */
             version: number;
         };
@@ -1830,11 +2411,23 @@ export interface components {
         TodayReminder: {
             /** Day */
             day: number;
+            /** Job Id */
+            job_id: string | null;
+            /**
+             * Kind
+             * @default reminder
+             */
+            kind: string;
             /** Message Id */
             message_id: string | null;
             /** Played */
             played: boolean;
             state: components["schemas"]["ReminderState"];
+            /**
+             * Taken
+             * @default false
+             */
+            taken: boolean;
             /** Text */
             text: string;
             /** Time */
@@ -1857,6 +2450,18 @@ export interface components {
             language: string;
             /** Text */
             text: string;
+        };
+        /**
+         * TranslationCheck
+         * @description Whether a native speaker has checked one language of a template version.
+         */
+        TranslationCheck: {
+            /** Language */
+            language: string;
+            /** Verified At */
+            verified_at: string | null;
+            /** Verified By */
+            verified_by: string | null;
         };
         /** ValidationError */
         ValidationError: {
@@ -1970,6 +2575,212 @@ export interface components {
 }
 export type $defs = Record<string, never>;
 export interface operations {
+    demo_api_v1_auth_demo_post: {
+        parameters: {
+            query?: {
+                role?: "doctor" | "nurse";
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Me"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    login_api_v1_auth_login_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["LoginIn"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Me"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    logout_api_v1_auth_logout_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    me_api_v1_auth_me_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Me"];
+                };
+            };
+        };
+    };
+    options_api_v1_auth_options_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["AuthOptions"];
+                };
+            };
+        };
+    };
+    push_key_api_v1_auth_push_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["StaffPushKey"];
+                };
+            };
+        };
+    };
+    push_subscribe_api_v1_auth_push_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["StaffPushIn"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    signup_api_v1_auth_signup_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["SignupIn"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Me"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
     demo_links_api_v1_delivery_demo_links_get: {
         parameters: {
             query?: never;
@@ -2191,6 +3002,54 @@ export interface operations {
             };
         };
     };
+    extract_from_summary_api_v1_discharges_summary_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/pdf": string;
+                "image/jpeg": string;
+                "image/png": string;
+                "image/webp": string;
+                "text/plain": string;
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ExtractResponse"];
+                };
+            };
+        };
+    };
+    sample_summary_api_v1_discharges_summary_sample_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "text/plain": string;
+                };
+            };
+        };
+    };
     discharge_templates_api_v1_discharges_templates_get: {
         parameters: {
             query?: never;
@@ -2286,7 +3145,11 @@ export interface operations {
             };
             cookie?: never;
         };
-        requestBody?: never;
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["AlertHandledIn"];
+            };
+        };
         responses: {
             /** @description Successful Response */
             200: {
@@ -2319,7 +3182,11 @@ export interface operations {
             };
             cookie?: never;
         };
-        requestBody?: never;
+        requestBody?: {
+            content: {
+                "application/json": components["schemas"]["ApproveIn"] | null;
+            };
+        };
         responses: {
             /** @description Successful Response */
             200: {
@@ -2328,6 +3195,37 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["ApproveResult"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    recovery_brief_api_v1_discharges__discharge_id__brief_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                discharge_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["RecoveryBrief"];
                 };
             };
             /** @description Validation Error */
@@ -2521,6 +3419,103 @@ export interface operations {
             };
         };
     };
+    push_key_api_v1_patient__token__push_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                token: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PushKey"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    push_subscribe_api_v1_patient__token__push_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                token: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["PushSubscriptionIn"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    push_unsubscribe_api_v1_patient__token__push_delete: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                token: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["PushEndpointIn"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
     today_api_v1_patient__token__reminders_today_get: {
         parameters: {
             query?: never;
@@ -2539,6 +3534,38 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["TodayReminders"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    taken_api_v1_patient__token__reminders__job_id__taken_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                token: string;
+                job_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["TakenResult"];
                 };
             };
             /** @description Validation Error */
@@ -2754,6 +3781,39 @@ export interface operations {
             };
         };
     };
+    patient_transcribe_api_v1_patient__token__transcribe_post: {
+        parameters: {
+            query?: {
+                lang?: string | null;
+            };
+            header?: never;
+            path: {
+                token: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["TranscriptOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
     scheduled_api_v1_reminders_discharges__discharge_id__get: {
         parameters: {
             query?: never;
@@ -2772,6 +3832,37 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["ScheduledReminder"][];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    adherence_api_v1_reminders_discharges__discharge_id__adherence_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                discharge_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Adherence"];
                 };
             };
             /** @description Validation Error */
@@ -3166,6 +4257,40 @@ export interface operations {
             header?: never;
             path: {
                 template_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["TemplateOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    mark_translation_checked_api_v1_templates__template_id__translations__language__check_post: {
+        parameters: {
+            query?: {
+                version?: number | null;
+            };
+            header?: never;
+            path: {
+                template_id: string;
+                language: string;
             };
             cookie?: never;
         };

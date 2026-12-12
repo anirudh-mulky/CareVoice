@@ -32,10 +32,30 @@ function server() {
     "POST /api/v1/templates/extract": () => ({ body: DRAFT }),
     "POST /api/v1/templates": (body) => ({
       status: 201,
-      body: { ...(body as object), id: "t-new", version: 1, versions: [1], languages: ["en"], translations: {}, created_at: "2026-11-29T10:00:00Z" },
+      body: {
+        ...(body as object),
+        id: "t-new",
+        version: 1,
+        versions: [1],
+        languages: ["en"],
+        translations: {},
+        created_at: "2026-11-29T10:00:00Z",
+      },
     }),
     "GET /api/v1/templates/t-new": () => ({
-      body: { ...DRAFT.template, name: "Knee replacement", condition: "Knee replacement", id: "t-new", version: 1, versions: [1], languages: ["en"], translations: {}, created_at: "2026-11-29T10:00:00Z", red_flags: [{ id: "rf_fever", label_en: "Fever", keywords: {}, concepts: [] }], minor_symptoms: [] },
+      body: {
+        ...DRAFT.template,
+        name: "Knee replacement",
+        condition: "Knee replacement",
+        id: "t-new",
+        version: 1,
+        versions: [1],
+        languages: ["en"],
+        translations: {},
+        created_at: "2026-11-29T10:00:00Z",
+        red_flags: [{ id: "rf_fever", label_en: "Fever", keywords: {}, concepts: [] }],
+        minor_symptoms: [],
+      },
     }),
   });
 }

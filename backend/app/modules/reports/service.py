@@ -160,7 +160,7 @@ async def create_report(
         transcript = body.transcript
         # Spoke another language than their setting (e.g. Hindi script for a Kannada
         # patient)? Read back in what they spoke, and offer to switch.
-        detected = detect_script(transcript)
+        detected = detect_script(transcript, lang)
         if detected and detected in lex.languages and detected != lang.split("-")[0]:
             lang = suggested = detected
         translated = await providers.translator.translate(transcript, lang, "en")

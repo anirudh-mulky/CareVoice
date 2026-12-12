@@ -73,6 +73,8 @@ test("a spelled-out email is written as an address", async () => {
 });
 
 const CARD: DischargeCard = {
+  source: "dictation",
+  allergy_checked: false,
   patient_name: "Ramesh",
   age: 68,
   template_id: "t-cat",
@@ -83,8 +85,8 @@ const CARD: DischargeCard = {
   extra_instructions: [],
 };
 const TEMPLATES = [
-  { id: "t-cat", version: 1, name: "Cataract surgery", condition: "cataract" },
-  { id: "t-cs", version: 1, name: "C-section", condition: "c-section" },
+  { id: "t-cat", version: 1, name: "Cataract surgery", condition: "cataract", unchecked_languages: [] },
+  { id: "t-cs", version: 1, name: "C-section", condition: "c-section", unchecked_languages: [] },
 ];
 
 test("the discharge card's dropdowns and numbers can be spoken", async () => {

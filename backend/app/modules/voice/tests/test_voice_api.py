@@ -7,6 +7,7 @@ from fastapi.testclient import TestClient
 
 from app.modules.voice.service import warm_fixed_phrases
 from app.providers.base import ProviderError, ProviderKind, Transcript
+from tests.support import CONSENT
 
 RAMESH = (
     "Ramesh, 68, cataract right eye, standard template, "
@@ -17,7 +18,10 @@ RAMESH = (
 def patient_token(client: TestClient) -> str:
     card = client.post("/api/v1/discharges/extract", json={"transcript": RAMESH}).json()["card"]
     discharge_id = client.post("/api/v1/discharges", json=card).json()["id"]
-    client.post(f"/api/v1/discharges/{discharge_id}/approve")
+    client.post(
+        f"/api/v1/discharges/{discharge_id}/approve",
+        json=CONSENT,
+    )
     links = client.post(f"/api/v1/delivery/discharges/{discharge_id}/links").json()
     url: str = links[0]["url"]
     return url.removeprefix("/p/")
@@ -80,6 +84,26 @@ def test_spoken_audio_is_made_once_and_cached(client: TestClient) -> None:
     # A different language is different audio.
     client.post(f"/api/v1/patient/{token}/speak", json={**body, "language": "hi"})
     assert len(tts.calls) == 2
+
+
+class VoicedTTS(FakeTTS):
+    """A server voice that, like Sarvam's, speaks only some languages."""
+
+    def can_speak(self, lang: str) -> bool:
+        return lang in {"kn", "hi"}
+
+
+def test_a_language_with_no_server_voice_is_read_by_the_phone(client: TestClient) -> None:
+    token = patient_token(client)
+    tts = VoicedTTS()
+    install(client, ProviderKind.tts, tts)
+    res = client.post(
+        f"/api/v1/patient/{token}/speak", json={"text": "آج ہی آئیں", "language": "ur"}
+    )
+    assert res.status_code == 409 and res.json()["error"]["code"] == "browser_speech"
+    ok = client.post(f"/api/v1/patient/{token}/speak", json={"text": "ನಮಸ್ಕಾರ", "language": "kn"})
+    assert ok.status_code == 200
+    assert tts.calls == [("ನಮಸ್ಕಾರ", "kn")]
 
 
 def test_speech_needs_a_valid_patient_link(client: TestClient) -> None:

@@ -7,14 +7,15 @@ Server-side fallbacks ("default") re-run a policy refusal on a fallback model in
 same call; a refusal that remains raises ProviderError, so the rules take over.
 """
 
+import base64
 import logging
-from typing import TypeVar
+from typing import Any, TypeVar
 
 import anthropic
 from pydantic import BaseModel
 
 from app.core.config import Settings
-from app.providers.base import ProviderError
+from app.providers.base import READ_DOCUMENT_PROMPT, ProviderError
 
 logger = logging.getLogger("carevoice.providers.anthropic")
 SchemaT = TypeVar("SchemaT", bound=BaseModel)
@@ -33,6 +34,7 @@ class AnthropicLLM:
         client: anthropic.AsyncAnthropic | None = None,
     ) -> None:
         self.model = settings.llm_model or DEFAULT_MODEL
+        self.vision_model = settings.llm_vision_model or self.model
         self._client = client  # tests inject one; otherwise a fresh client per call
         self._api_key = api_key
         self._timeout = settings.provider_timeout_seconds
@@ -72,3 +74,42 @@ class AnthropicLLM:
             raise ProviderError(f"Claude gave no usable JSON (stop: {response.stop_reason})")
         parsed: SchemaT = response.parsed_output
         return parsed
+
+    async def read_document(self, data: bytes, mime_type: str) -> str:
+        """A photo or PDF of a printed summary as plain text (Claude reads both natively)."""
+        encoded = base64.standard_b64encode(data).decode("ascii")
+        block: dict[str, Any] = (
+            {
+                "type": "document",
+                "source": {"type": "base64", "media_type": "application/pdf", "data": encoded},
+            }
+            if mime_type == "application/pdf"
+            else {
+                "type": "image",
+                "source": {"type": "base64", "media_type": mime_type, "data": encoded},
+            }
+        )
+        if self._client is not None:
+            return await self._read(self._client, block)
+        async with anthropic.AsyncAnthropic(
+            api_key=self._api_key, max_retries=1, timeout=max(self._timeout, 60.0)
+        ) as client:
+            return await self._read(client, block)
+
+    async def _read(self, client: anthropic.AsyncAnthropic, block: dict[str, Any]) -> str:
+        try:
+            messages: Any = [
+                {"role": "user", "content": [block, {"type": "text", "text": READ_DOCUMENT_PROMPT}]}
+            ]
+            response = await client.messages.create(
+                model=self.vision_model, max_tokens=MAX_TOKENS, messages=messages
+            )
+        except anthropic.APIStatusError as exc:
+            logger.warning("Claude read_document failed: HTTP %s", exc.status_code)
+            raise ProviderError(f"Claude HTTP {exc.status_code}") from exc
+        except anthropic.APIConnectionError as exc:
+            raise ProviderError("Claude connection error") from exc
+        text = "".join(getattr(b, "text", "") for b in response.content).strip()
+        if response.stop_reason == "refusal" or not text:
+            raise ProviderError("Claude could not read the document")
+        return text

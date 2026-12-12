@@ -1,5 +1,6 @@
 import uuid
 from datetime import datetime
+from typing import Literal
 
 from pydantic import BaseModel, ConfigDict, Field, field_validator
 
@@ -77,3 +78,19 @@ class ActionResult(Schema):
     message: SentMessage | None = None
     discharge_status: DischargeStatus
     report_status: ReportStatus | None = None
+
+
+AlertAction = Literal[
+    "called_patient",
+    "called_carer",
+    "asked_to_come_in",
+    "sent_to_emergency",
+    "no_action_needed",
+]
+
+
+class AlertHandledIn(Schema):
+    """What the doctor did about the alert: kept in the audit trail (events table)."""
+
+    action: AlertAction
+    note: str | None = Field(default=None, max_length=500)

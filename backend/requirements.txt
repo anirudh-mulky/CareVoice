@@ -6,3 +6,5 @@ SQLAlchemy==2.1.9
 PyYAML==6.0.4
 anthropic==2.14.0
 httpx2==2.16.2
+pywebpush==2.5.0
+pypdf==7.3.1

@@ -18,6 +18,8 @@ class RecipientType(StrEnum):
 class DeliveryState(StrEnum):
     sent = "sent"
     failed = "failed"
+    # Nothing to send through this channel for this person (e.g. no phone turned on web push).
+    skipped = "skipped"
 
 
 @dataclass(frozen=True)

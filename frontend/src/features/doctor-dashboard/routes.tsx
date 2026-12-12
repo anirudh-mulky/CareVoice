@@ -10,11 +10,20 @@ import { RouteLoading } from "@/shared/RouteLoading";
 export const doctorRoutes: RouteObject[] = [
   {
     path: "/doctor",
-    lazy: page(() => import("./DoctorLayout"), (m) => m.DoctorLayout),
+    lazy: page(
+      () => import("./DoctorLayout"),
+      (m) => m.DoctorLayout,
+    ),
     hydrateFallbackElement: <RouteLoading />,
     errorElement: <RouteError />,
     children: [
-      { index: true, lazy: page(() => import("./DoctorHomePage"), (m) => m.DoctorHomePage) },
+      {
+        index: true,
+        lazy: page(
+          () => import("./DoctorHomePage"),
+          (m) => m.DoctorHomePage,
+        ),
+      },
       ...dischargeRoutes,
       ...templateRoutes,
       ...reportDoctorRoutes,

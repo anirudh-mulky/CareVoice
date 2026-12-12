@@ -28,7 +28,7 @@ export function PatientNav({ token, lang }: { token: string; lang: Lang }) {
   return (
     <nav
       aria-label={t("patient.home")}
-      className="glass fixed inset-x-3 bottom-[max(0.75rem,env(safe-area-inset-bottom))] z-20 mx-auto flex max-w-[34rem] items-end rounded-full px-2"
+      className="fixed inset-x-3 bottom-[max(0.75rem,env(safe-area-inset-bottom))] z-20 mx-auto flex max-w-[34rem] items-end rounded-full bg-white/95 px-2 shadow-[0_12px_32px_-12px_rgb(41_37_30/0.35)] ring-1 ring-black/5 backdrop-blur-xl"
     >
       <NavLink to={`/p/${token}`} end className={({ isActive }) => tab(isActive)}>
         <ScrollText className="size-6" aria-hidden />

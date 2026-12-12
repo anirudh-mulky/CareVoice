@@ -19,8 +19,10 @@ export const VoiceServicesContext = createContext<VoiceServices>({});
 
 export const useVoiceServices = () => useContext(VoiceServicesContext);
 
-export async function transcribeOnServer(audio: Blob, mimeType: string, lang: string): Promise<Transcript> {
-  const res = await globalThis.fetch(`/api/v1/voice/transcribe?lang=${encodeURIComponent(lang)}`, {
+/** Patient pages transcribe through their link; staff screens (no token) through the staff route. */
+export const transcribeOnServer = (token?: string) => async (audio: Blob, mimeType: string, lang: string): Promise<Transcript> => {
+  const base = token ? `/api/v1/patient/${token}/transcribe` : "/api/v1/voice/transcribe";
+  const res = await globalThis.fetch(`${base}?lang=${encodeURIComponent(lang)}`, {
     method: "POST",
     headers: { "content-type": mimeType || "audio/webm" },
     body: audio,
@@ -28,7 +30,7 @@ export async function transcribeOnServer(audio: Blob, mimeType: string, lang: st
   if (!res.ok) throw new Error(`transcribe failed: ${res.status}`);
   const data = (await res.json()) as { text: string; language: string; confidence: number | null };
   return { text: data.text, language: data.language, confidence: data.confidence };
-}
+};
 
 /** Patient pages speak through their link; staff screens (no token) through the staff route. */
 export function speakOnServer(token?: string) {

@@ -181,7 +181,11 @@ export function WalkthroughPage() {
         <div className="sticky top-0 flex h-svh flex-col px-5 pt-24 pb-6">
           {/* Controls: language and progress. */}
           <div className="mx-auto flex w-full max-w-6xl flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
-            <div role="group" aria-label={copy.languageLabel} className="glass inline-flex w-fit gap-0.5 rounded-full p-1">
+            <div
+              role="group"
+              aria-label={copy.languageLabel}
+              className="inline-flex w-fit gap-0.5 rounded-full bg-white p-1 shadow-[0_1px_2px_rgb(0_0_0/0.06)] ring-1 ring-black/[0.05]"
+            >
               {WALK_LANGS.map((l) => (
                 <button
                   key={l.code}
@@ -227,7 +231,7 @@ export function WalkthroughPage() {
                 <p className="mt-3 font-display text-[34px] leading-[1.05] font-medium tracking-tight text-balance sm:text-[46px]">
                   {copy.title}
                 </p>
-                <p className="mt-4 max-w-md text-[17px] text-pretty text-muted-foreground">{copy.intro}</p>
+                <p className="mt-4 max-w-md text-[17px] text-pretty text-foreground/75">{copy.intro}</p>
                 <p className="mt-6 inline-flex items-center gap-2 text-[14px] font-semibold text-primary">
                   <ArrowDown className="size-4 animate-bounce motion-reduce:animate-none" /> {copy.scroll}
                 </p>
@@ -238,27 +242,41 @@ export function WalkthroughPage() {
                 return (
                   <Fade key={s.scene} show={phase === "step" && stepIndex === i}>
                     <div className="flex items-center gap-3">
-                      <span className="font-display text-[44px] leading-none font-medium text-primary/30 tabular-nums">
+                      <span className="font-display text-[44px] leading-none font-medium text-primary/45 tabular-nums">
                         {String(i + 1).padStart(2, "0")}
                       </span>
-                      <span className={cn("inline-flex items-center gap-1.5 rounded-full px-2.5 py-1 text-[12.5px] font-medium", style.className)}>
+                      <span
+                        className={cn(
+                          "inline-flex items-center gap-1.5 rounded-full px-2.5 py-1 text-[12.5px] font-medium",
+                          style.className,
+                        )}
+                      >
                         <Icon className="size-3.5" /> {copy.actors[s.actor]}
                       </span>
                     </div>
-                    <p className="mt-3 font-display text-[28px] leading-tight font-medium tracking-tight sm:text-[34px]">{s.title}</p>
-                    <p className="mt-3 max-w-md text-[16px] leading-relaxed text-pretty text-muted-foreground sm:text-[17px]">{s.body}</p>
+                    <p className="mt-3 font-display text-[28px] leading-tight font-medium tracking-tight sm:text-[34px]">
+                      {s.title}
+                    </p>
+                    <p className="mt-3 max-w-md text-[16px] leading-relaxed text-pretty text-foreground/75 sm:text-[17px]">
+                      {s.body}
+                    </p>
                   </Fade>
                 );
               })}
               <Fade show={phase === "end"}>
-                <p className="font-display text-[36px] leading-tight font-medium tracking-tight sm:text-[44px]">{copy.endTitle}</p>
-                <p className="mt-3 max-w-md text-[17px] text-muted-foreground">{copy.endBody}</p>
+                <p className="font-display text-[36px] leading-tight font-medium tracking-tight sm:text-[44px]">
+                  {copy.endTitle}
+                </p>
+                <p className="mt-3 max-w-md text-[17px] text-foreground/75">{copy.endBody}</p>
               </Fade>
             </div>
 
             {/* Stage */}
             <div className="relative order-1 flex h-full min-h-0 items-center justify-center lg:order-2">
-              <div aria-hidden className="absolute inset-[12%] rounded-full bg-[radial-gradient(circle,oklch(0.75_0.1_165/0.35),transparent_70%)] blur-3xl" />
+              <div
+                aria-hidden
+                className="absolute inset-[12%] rounded-full bg-[radial-gradient(circle,oklch(0.75_0.1_165/0.35),transparent_70%)] blur-3xl"
+              />
               <div
                 aria-hidden
                 style={{ ...camera, opacity: deviceOpacity }}
@@ -269,7 +287,9 @@ export function WalkthroughPage() {
                     key={device}
                     className={cn(
                       "transition-[opacity,transform] duration-500 ease-out motion-reduce:transition-none",
-                      device === meta.device ? "relative opacity-100" : "pointer-events-none absolute top-1/2 left-1/2 -translate-x-1/2 -translate-y-1/2 scale-90 opacity-0",
+                      device === meta.device
+                        ? "relative opacity-100"
+                        : "pointer-events-none absolute top-1/2 left-1/2 -translate-x-1/2 -translate-y-1/2 scale-90 opacity-0",
                     )}
                   >
                     <Frame device={device} title={device === "laptop" ? meta.window?.(story) : undefined}>
@@ -305,7 +325,7 @@ export function WalkthroughPage() {
                   phase === "end" ? "opacity-100" : "pointer-events-none translate-y-6 opacity-0",
                 )}
               >
-                <div className="glass-strong flex flex-col items-center gap-4 rounded-[2rem] px-8 py-9 text-center">
+                <div className="flex flex-col items-center gap-4 rounded-[2rem] bg-white px-8 py-9 text-center shadow-[0_20px_50px_-20px_rgb(41_37_30/0.35)]">
                   <p className="font-display text-[28px] font-medium tracking-tight">{copy.endTitle}</p>
                   <div className="flex flex-wrap justify-center gap-3">
                     <Link

@@ -12,7 +12,7 @@ from app.core.events import REPORT_CONFIRMED, REPORT_REJECTED, DomainEvent
 from app.modules.demo.service import seed_id
 from app.modules.reports.service import localise_read_back
 from app.providers.registry import ProviderRegistry
-from tests.support import make_settings
+from tests.support import CONSENT, make_settings
 
 RAMESH = (
     "Ramesh, 68, cataract right eye, standard template, "
@@ -30,7 +30,13 @@ def db_of(client: TestClient) -> Database:
 def approve(client: TestClient, transcript: str = RAMESH) -> str:
     card = client.post("/api/v1/discharges/extract", json={"transcript": transcript}).json()["card"]
     draft = client.post("/api/v1/discharges", json=card).json()
-    assert client.post(f"/api/v1/discharges/{draft['id']}/approve").status_code == 200
+    assert (
+        client.post(
+            f"/api/v1/discharges/{draft['id']}/approve",
+            json=CONSENT,
+        ).status_code
+        == 200
+    )
     discharge_id: str = draft["id"]
     return discharge_id
 
@@ -304,3 +310,40 @@ def test_the_report_lists_who_to_call(client: TestClient) -> None:
         "phone": "+91 90000 10003",
     }
     assert all(c["phone"] for c in detail["contacts"])
+
+
+def test_recordings_are_deleted_after_the_retention_period_but_the_report_stays(
+    client: TestClient, ramesh: tuple[str, str]
+) -> None:
+    from datetime import UTC, datetime, timedelta
+
+    from app.modules.reports.retention import purge_old_audio
+
+    discharge_id, token = ramesh
+    report_id = speak(client, token, RED_EYE)["report_id"]
+    confirm(client, token, report_id, answer=True)
+    client.put(
+        f"/api/v1/patient/{token}/reports/{report_id}/audio",
+        content=b"words",
+        headers={"content-type": "audio/ogg"},
+    )
+    assert client.get(f"/api/v1/reports/{report_id}/audio").status_code == 200
+    app = client.app
+    settings = app.state.settings  # type: ignore[attr-defined]
+
+    def purge(days_later: int) -> int:
+        now = datetime.now(UTC) + timedelta(days=days_later)
+        with db_of(client).session() as session:
+            return purge_old_audio(session, app.state.bus, settings, now)  # type: ignore[attr-defined]
+
+    assert purge(400) == 0  # still open: nothing is deleted
+    client.post(f"/api/v1/discharges/{discharge_id}/close")
+    assert purge(settings.audio_retention_days - 1) == 0  # not yet
+    assert purge(settings.audio_retention_days + 1) == 1
+    assert purge(settings.audio_retention_days + 2) == 0  # once only
+    assert client.get(f"/api/v1/reports/{report_id}/audio").status_code == 404
+    report = client.get(f"/api/v1/reports/{report_id}").json()
+    assert report["audio_url"] is None
+    assert report["transcript_native"]  # the written report is kept
+    timeline = client.get(f"/api/v1/timeline/discharges/{discharge_id}").json()
+    assert any("recording deleted" in e["title"] for e in timeline["entries"])

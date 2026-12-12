@@ -1,0 +1,83 @@
+# Marathi lexicon: Devanagari and romanised. Drafted, not yet checked by a native speaker.
+# Negation and clause words join a list shared by every language: add only words that
+# cannot mean anything else in another language.
+language: mr
+label: मराठी
+names: [marathi, मराठी]
+
+concepts:
+  pain:
+    label: दुखणे
+    keywords: [dukhat, दुखत, dukhta, दुखतं, dukhna, दुखणं, vedana, वेदना]
+  redness:
+    label: लालसरपणा
+    keywords: [lal, लाल, lalsar, लालसर]
+  vision_loss:
+    label: न दिसणे
+    keywords: [disat nahi, दिसत नाही, dist nahi, disena, दिसेना, andhar, अंधार]
+  blur:
+    label: अंधुक दिसणे
+    keywords: [andhuk, अंधुक, dhusar, धूसर]
+  pus:
+    label: पू
+    keywords: [pu yet, पू येत, पू आला, pu aala]
+  discharge:
+    label: चिकट स्राव
+    keywords: [chikat, चिकट, srav, स्राव]
+  flashes:
+    label: चमक किंवा काळे ठिपके
+    keywords: [chamak, चमक, kale thipke, काळे ठिपके, thipke, ठिपके, padda, पडदा]
+  vomiting:
+    label: उलटी
+    keywords: [ulti, उलटी, ulati, okari, ओकारी]
+  nausea:
+    label: मळमळ
+    keywords: [malmal, मळमळ]
+  bleeding:
+    label: रक्तस्राव
+    keywords: [rakta, रक्त, raktasrav, रक्तस्राव, gathi, गाठी]
+  fever:
+    label: ताप
+    keywords: [taap, ताप, tap ala, tap aala, ताप आला, hudhudi, हुडहुडी]
+  swelling:
+    label: सूज
+    keywords: [suj, सूज, sujle, सुजले, sujan]
+  wound_problem:
+    label: टाके उघडणे
+    keywords: [take ughadle, टाके उघडले, jakham ughadli, जखम उघडली]
+  breathless:
+    label: दम लागणे किंवा छातीत दुखणे
+    keywords: [dam lagto, दम लागतो, shwas ghyayla tras, श्वास घ्यायला त्रास, chhatit dukhat, छातीत दुखत]
+  itching:
+    label: खाज
+    keywords: [khaj, खाज, khaaj, khajavta, खाजवत]
+  watering:
+    label: डोळ्यातून पाणी येणे
+    keywords: [pani yet, पाणी येत, ashru, अश्रू]
+  glare:
+    label: उजेडाने डोळे दिपणे
+    keywords: [dipat, दिपत, ujed tochto, उजेड टोचतो]
+  constipation:
+    label: बद्धकोष्ठता
+    keywords: [baddhakoshtha, बद्धकोष्ठता, malavrodh, मलावरोध]
+
+negation_before: []
+# "dukhat nahi" = no pain.
+negation_after: [nahi, नाही, nahee]
+negation_suffixes: []
+# "dukhna kami hot nahi" = the pain is NOT reducing: still escalate.
+negation_blockers: [kami, कमी, thambat, थांबत, bara, बरं]
+clause_breakers: [pan, पण, parantu, परंतु, ani, आणि]
+
+intensifiers: [khup, खूप, jast, जास्त, phar, फार]
+mild: [thoda, थोडं, thodasa, थोडासा, halka, हलका]
+onset_words: [kal, काल, aaj, आज, sakali, सकाळी, ratri, रात्री]
+duration_units: [divas, दिवस, tas, तास]
+
+"yes": [ho, हो, hoy, होय, barobar, बरोबर]
+"no": [nahi, नाही, chuk, चूक]
+
+read_back: "तुम्ही सांगितलं: {items}. हे बरोबर आहे का?"
+read_back_general: "तुमचं बोलणं तुमच्या डॉक्टरांना पाठवलं जाईल. चालेल का?"
+joiner: आणि
+very: खूप

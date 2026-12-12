@@ -64,3 +64,76 @@ en:
   - {id: en-12, template: c-section, text: "I'm short of breath and have chest pain", flags: [rf_breathless], type: alert}
   - {id: en-13, template: c-section, text: "Can I take a bath?", type: general}
   - {id: en-14, template: cataract, text: "Not much pain but the eye is red", flags: [rf_eye_pain, rf_redness], type: alert, note: "'not much' is not a negation"}
+
+# New languages (drafted lexicons, not yet checked by native speakers). Romanised and native
+# script, negations, fused negations and "not reducing", which must still escalate.
+bn:
+  - {id: bn-01, template: cataract, text: "chokh khub lal, byatha korche", flags: [rf_redness, rf_eye_pain], type: alert}
+  - {id: bn-02, template: cataract, text: "চোখ খুব লাল, ব্যথা করছে", flags: [rf_redness, rf_eye_pain], type: alert}
+  - {id: bn-03, template: cataract, text: "byatha nei, ektu chulkani ache", minors: [ms_itching], type: minor, note: negation}
+  - {id: bn-04, template: cataract, text: "চোখে ঝাপসা দেখছি", flags: [rf_vision_loss], type: alert}
+  - {id: bn-05, template: c-section, text: "onek rokto porche", flags: [rf_heavy_bleeding], type: alert}
+  - {id: bn-06, template: c-section, text: "kal raat theke jor ar kanpuni", flags: [rf_fever], type: alert}
+  - {id: bn-07, template: c-section, text: "byatha komche na", type: alert, note: "'not reducing' is not a negation"}
+  - {id: bn-08, template: cataract, text: "lal nei, byatha nei", type: general, note: negation}
+  - {id: bn-09, template: c-section, text: "paye fola", flags: [rf_leg_swelling], type: alert}
+
+te:
+  - {id: te-01, template: cataract, text: "kannu chaala erraga undi, noppiga undi", flags: [rf_redness, rf_eye_pain], type: alert}
+  - {id: te-02, template: cataract, text: "కన్ను చాలా ఎర్రగా ఉంది, నొప్పిగా ఉంది", flags: [rf_redness, rf_eye_pain], type: alert}
+  - {id: te-03, template: cataract, text: "noppi ledu, koncham durada undi", minors: [ms_itching], type: minor, note: negation}
+  - {id: te-04, template: cataract, text: "నొప్పిలేదు, కొంచెం దురద ఉంది", minors: [ms_itching], type: minor, note: "fused negation"}
+  - {id: te-05, template: cataract, text: "kannu kanipinchatledu", flags: [rf_vision_loss], type: alert, note: "the symptom itself ends in 'not'"}
+  - {id: te-06, template: c-section, text: "noppi taggadam ledu", type: alert, note: "'not reducing' is not a negation"}
+  - {id: te-07, template: c-section, text: "jvaram vachindi, vanuku kuda undi", flags: [rf_fever], type: alert}
+  - {id: te-08, template: c-section, text: "kadupu noppi chaala ekkuva", flags: [rf_severe_pain], type: alert}
+
+mr:
+  - {id: mr-01, template: cataract, text: "dola khup lal ahe ani dukhat ahe", flags: [rf_redness, rf_eye_pain], type: alert}
+  - {id: mr-02, template: cataract, text: "डोळा खूप लाल आहे आणि दुखत आहे", flags: [rf_redness, rf_eye_pain], type: alert}
+  - {id: mr-03, template: cataract, text: "dukhat nahi, thodi khaj yete", minors: [ms_itching], type: minor, note: negation}
+  - {id: mr-04, template: cataract, text: "neet disat nahi", flags: [rf_vision_loss], type: alert, note: "the symptom itself ends in 'not'"}
+  - {id: mr-05, template: c-section, text: "khup rakta jat ahe", flags: [rf_heavy_bleeding], type: alert}
+  - {id: mr-06, template: c-section, text: "dukhat kami hot nahi", type: alert, note: "'not reducing' is not a negation"}
+  - {id: mr-07, template: c-section, text: "kalpasun tap ala ahe", flags: [rf_fever], type: alert}
+  - {id: mr-08, template: c-section, text: "पायाला सूज आली आहे", flags: [rf_leg_swelling], type: alert}
+
+gu:
+  - {id: gu-01, template: cataract, text: "aankh bahu lal che ane dukhavo thay che", flags: [rf_redness, rf_eye_pain], type: alert}
+  - {id: gu-02, template: cataract, text: "આંખ બહુ લાલ છે અને દુખાવો થાય છે", flags: [rf_redness, rf_eye_pain], type: alert}
+  - {id: gu-03, template: cataract, text: "dukhavo nathi, thodi khanjval che", minors: [ms_itching], type: minor, note: negation}
+  - {id: gu-04, template: cataract, text: "barabar dekhatu nathi", flags: [rf_vision_loss], type: alert, note: "the symptom itself ends in 'not'"}
+  - {id: gu-05, template: c-section, text: "bahu lohi jay che", flags: [rf_heavy_bleeding], type: alert}
+  - {id: gu-06, template: c-section, text: "dukhavo ghatto nathi", type: alert, note: "'not reducing' is not a negation"}
+  - {id: gu-07, template: c-section, text: "gaikale thi taav ane dhrujari", flags: [rf_fever], type: alert}
+  - {id: gu-08, template: c-section, text: "શ્વાસ ચડે છે", flags: [rf_breathless], type: alert}
+
+ml:
+  - {id: ml-01, template: cataract, text: "kannu valare chuvannu, vedana undu", flags: [rf_redness, rf_eye_pain], type: alert}
+  - {id: ml-02, template: cataract, text: "കണ്ണ് വളരെ ചുവന്നു, വേദനയുണ്ട്", flags: [rf_redness, rf_eye_pain], type: alert}
+  - {id: ml-03, template: cataract, text: "vedana illa, kurachu chorichil undu", minors: [ms_itching], type: minor, note: negation}
+  - {id: ml-04, template: cataract, text: "വേദനയില്ല, ചൊറിച്ചിൽ ഉണ്ട്", minors: [ms_itching], type: minor, note: "fused negation"}
+  - {id: ml-05, template: cataract, text: "kannu kaanunnilla", flags: [rf_vision_loss], type: alert, note: "the symptom itself ends in 'not'"}
+  - {id: ml-06, template: c-section, text: "vedana kuravilla", type: alert, note: "'not less' is not a negation"}
+  - {id: ml-07, template: c-section, text: "പനിയും വിറയലും ഉണ്ട്", flags: [rf_fever], type: alert}
+  - {id: ml-08, template: c-section, text: "valare raktham pokunnu", flags: [rf_heavy_bleeding], type: alert}
+
+or:
+  - {id: or-01, template: cataract, text: "akhi bahut nali, jantrana heuchi", flags: [rf_redness, rf_eye_pain], type: alert}
+  - {id: or-02, template: cataract, text: "ଆଖି ବହୁତ ନାଲି, ଯନ୍ତ୍ରଣା ହେଉଛି", flags: [rf_redness, rf_eye_pain], type: alert}
+  - {id: or-03, template: cataract, text: "jantrana nahin, tike kundei heuchi", minors: [ms_itching], type: minor, note: negation}
+  - {id: or-04, template: cataract, text: "akhi dekha jauni", flags: [rf_vision_loss], type: alert, note: "the symptom itself ends in 'not'"}
+  - {id: or-05, template: c-section, text: "bahut rakta jauchi", flags: [rf_heavy_bleeding], type: alert}
+  - {id: or-06, template: c-section, text: "jwara heuchi, kampuchi", flags: [rf_fever], type: alert}
+  - {id: or-07, template: c-section, text: "peta byatha bahut", flags: [rf_severe_pain], type: alert}
+  - {id: or-08, template: c-section, text: "jantrana kami nahin", type: alert, note: "'not reducing' is not a negation"}
+
+pa:
+  - {id: pa-01, template: cataract, text: "akh bahut laal hai te dard ho reha", flags: [rf_redness, rf_eye_pain], type: alert}
+  - {id: pa-02, template: cataract, text: "ਅੱਖ ਬਹੁਤ ਲਾਲ ਹੈ ਤੇ ਦਰਦ ਹੋ ਰਿਹਾ", flags: [rf_redness, rf_eye_pain], type: alert}
+  - {id: pa-03, template: cataract, text: "dard nahi, thodi khaarish hai", minors: [ms_itching], type: minor, note: negation}
+  - {id: pa-04, template: cataract, text: "saaf dikhda nahi", flags: [rf_vision_loss], type: alert, note: "the symptom itself ends in 'not'"}
+  - {id: pa-05, template: c-section, text: "bahut khoon aa reha", flags: [rf_heavy_bleeding], type: alert}
+  - {id: pa-06, template: c-section, text: "dard ghat nahi ho reha", type: alert, note: "'not reducing' is not a negation"}
+  - {id: pa-07, template: c-section, text: "ਬੁਖਾਰ ਤੇ ਕਾਂਬਾ", flags: [rf_fever], type: alert}
+  - {id: pa-08, template: c-section, text: "latt vich soj", flags: [rf_leg_swelling], type: alert}

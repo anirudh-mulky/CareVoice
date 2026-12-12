@@ -9,6 +9,7 @@ from app.core import models as m
 from app.core.db import Database
 from app.core.events import TEACHBACK_SCORED
 from app.modules.demo.service import seed_id
+from tests.support import CONSENT
 
 RAMESH = (
     "Ramesh, 68, cataract right eye, standard template, "
@@ -28,7 +29,13 @@ def db_of(client: TestClient) -> Database:
 def approve(client: TestClient, transcript: str = RAMESH) -> str:
     card = client.post("/api/v1/discharges/extract", json={"transcript": transcript}).json()["card"]
     draft = client.post("/api/v1/discharges", json=card).json()
-    assert client.post(f"/api/v1/discharges/{draft['id']}/approve").status_code == 200
+    assert (
+        client.post(
+            f"/api/v1/discharges/{draft['id']}/approve",
+            json=CONSENT,
+        ).status_code
+        == 200
+    )
     discharge_id: str = draft["id"]
     return discharge_id
 
@@ -218,3 +225,12 @@ def test_a_seeded_understood_episode_is_complete(client: TestClient) -> None:
     state = client.get(f"/api/v1/patient/{token}/teachback").json()
     assert state["complete"] is True and state["discharge_status"] == "understood"
     assert state["language"] == "hi"
+
+
+def test_the_carer_is_asked_about_the_patient_by_name(client: TestClient) -> None:
+    discharge_id = approve(client)
+    links = tokens(client, discharge_id)
+    carer = client.get(f"/api/v1/patient/{links['carer']}/teachback").json()
+    patient = client.get(f"/api/v1/patient/{links['patient']}/teachback").json()
+    assert "Ramesh" in carer["question"]
+    assert "Ramesh" not in patient["question"]

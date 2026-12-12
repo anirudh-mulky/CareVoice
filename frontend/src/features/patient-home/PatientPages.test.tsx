@@ -21,11 +21,11 @@ const CARD = {
   follow_up: "7ನೇ ದಿನ ತಪಾಸಣೆಗೆ ಬನ್ನಿ",
   labels: { medicines: "ನಿಮ್ಮ ಔಷಧಿಗಳು", do: "ಹೀಗೆ ಮಾಡಿ", dont: "ಹೀಗೆ ಮಾಡಬೇಡಿ", extras: "ನಿಮ್ಮ ವೈದ್ಯರು ಇದನ್ನೂ ಹೇಳಿದ್ದಾರೆ" },
 };
-const home = (viewer: { type: string; name: string }, card = CARD) => ({
+const home = (viewer: { type: string; name: string }, card = CARD, demoNumber = false) => ({
   patient_name: "Ramesh",
   viewer,
   language: card.language,
-  hospital: { name: "CareVoice Demo Hospital", phone: "+91 90000 00000" },
+  hospital: { name: "CareVoice Demo Hospital", phone: "+91 90000 00000", demo_number: demoNumber },
   status: "sent",
   recovery_day: 3,
   card,
@@ -42,14 +42,24 @@ const NOTE = {
   created_at: "2026-11-27T10:00:00Z",
 };
 
-function server(viewer = { type: "patient", name: "Ramesh" }, card = CARD) {
+function server(viewer = { type: "patient", name: "Ramesh" }, card = CARD, demoNumber = false) {
   return fakeApi({
-    "GET /api/v1/patient/good": () => ({ body: home(viewer, card) }),
+    "GET /api/v1/patient/good": () => ({ body: home(viewer, card, demoNumber) }),
     "GET /api/v1/patient/good/messages": () => ({ body: [NOTE] }),
     "POST /api/v1/patient/good/messages/:id/played": () => ({ status: 204, body: null }),
     "GET /api/v1/patient/bad": () => ({
       status: 404,
       body: { error: { code: "link_invalid", message: "This link is not valid any more." } },
+    }),
+    "GET /api/v1/patient/closed": () => ({
+      status: 410,
+      body: {
+        error: {
+          code: "care_closed",
+          message: "Your care at home has finished.",
+          details: { hospital_phone: "+91 90000 00000", hospital_name: "CareVoice Demo Hospital", language: "kn" },
+        },
+      },
     }),
   });
 }
@@ -132,7 +142,9 @@ test("the bottom bar has the care card, a big Speak button and messages", async 
 test("play buttons are labelled in the screen's language even when the audio is in another", async () => {
   // An English screen whose care-card voice note was sent in Kannada.
   fakeApi({
-    "GET /api/v1/patient/good": () => ({ body: { ...home({ type: "patient", name: "Ramesh" }), ui_language: "en", language: "en" } }),
+    "GET /api/v1/patient/good": () => ({
+      body: { ...home({ type: "patient", name: "Ramesh" }), ui_language: "en", language: "en" },
+    }),
     "GET /api/v1/patient/good/messages": () => ({ body: [NOTE] }),
   });
   open("/p/good");
@@ -145,4 +157,41 @@ test("a card with lines added since translation says some lines are in English",
   server({ type: "patient", name: "Ramesh" }, { ...CARD, translated: true, partly_translated: true } as typeof CARD);
   open("/p/good");
   expect(await screen.findByRole("note")).toHaveTextContent("ಕೆಲವು ಸಾಲುಗಳು ಇತ್ತೀಚೆಗೆ ಬದಲಾಗಿವೆ");
+});
+
+test("a card translated automatically carries its note in the patient's language", async () => {
+  const note = "ಈ ಕಾರ್ಡ್ ಅನ್ನು ಸ್ವಯಂಚಾಲಿತವಾಗಿ ಅನುವಾದಿಸಲಾಗಿದೆ.";
+  server({ type: "patient", name: "Ramesh" }, { ...CARD, machine_note: note } as typeof CARD);
+  open("/p/good");
+  expect(await screen.findByRole("note")).toHaveTextContent(note);
+});
+
+test("a checked card has no automatic-translation note", async () => {
+  server({ type: "patient", name: "Ramesh" }, CARD);
+  open("/p/good");
+  await screen.findByRole("heading", { name: "Ramesh" });
+  expect(screen.queryByRole("note")).toBeNull();
+});
+
+test("a closed care episode shows a calm screen in the patient's language with the hospital's number", async () => {
+  server();
+  open("/p/closed");
+  expect(await screen.findByText("ಮನೆಯಲ್ಲಿನ ನಿಮ್ಮ ಆರೈಕೆ ಮುಗಿದಿದೆ. ನಿಮಗೆ ಚಿಂತೆ ಇದ್ದರೆ, ಆಸ್ಪತ್ರೆಗೆ ಕರೆ ಮಾಡಿ.")).toBeInTheDocument();
+  const call = screen.getAllByRole("link").find((a) => a.getAttribute("href") === "tel:+919000000000");
+  expect(call).toBeDefined();
+  // No "speak now" or care card: nothing to report into.
+  expect(screen.queryByRole("navigation")).not.toBeInTheDocument();
+});
+
+test("on the demo the hospital number is labelled as a demo number, in the patient's language", async () => {
+  server(undefined, CARD, true);
+  open("/p/good");
+  expect(await screen.findByText("ಡೆಮೊ ಸಂಖ್ಯೆ: +91 90000 00000")).toBeInTheDocument();
+});
+
+test("a real hospital number carries no demo label", async () => {
+  server();
+  open("/p/good");
+  await screen.findByRole("heading", { name: CARD.red_flags_title });
+  expect(screen.queryByText(/ಡೆಮೊ ಸಂಖ್ಯೆ/)).not.toBeInTheDocument();
 });

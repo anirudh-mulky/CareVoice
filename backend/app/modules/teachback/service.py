@@ -23,6 +23,7 @@ from app.core.config import Settings
 from app.core.errors import AppError, not_found
 from app.core.events import MESSAGE_SENT, TEACHBACK_SCORED, DomainEvent, EventBus
 from app.core.models import (
+    ActorType,
     Discharge,
     DischargeStatus,
     Event,
@@ -207,9 +208,15 @@ def state(session: Session, settings: Settings, access: PatientAccess) -> Teachb
     complete = (last is not None and last.outcome in FINAL) or (
         not tries and status in (DischargeStatus.understood, DischargeStatus.needs_followup)
     )
+    # The carer answers for the patient, so their question names the patient.
+    question = (
+        phrase(episode.lang, "question_carer", patient=episode.patient.name)
+        if access.recipient_type is ActorType.carer
+        else phrase(episode.lang, "question")
+    )
     return TeachbackState(
         language=episode.lang,
-        question=phrase(episode.lang, "question"),
+        question=question,
         complete=complete,
         tries_used=len(tries),
         max_tries=settings.teachback_max_tries,

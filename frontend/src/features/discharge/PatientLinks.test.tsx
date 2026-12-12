@@ -14,7 +14,14 @@ test("each link can go out on WhatsApp in the person's language, or be scanned a
     "POST /api/v1/delivery/discharges/:id/links": () => ({
       body: [
         { recipient_type: "patient", name: "Kamala", relation: null, language: "ta", url: "/p/tok-1", phone: null },
-        { recipient_type: "carer", name: "Family", relation: "daughter", language: "ta", url: "/p/tok-2", phone: "+91 98450 12345" },
+        {
+          recipient_type: "carer",
+          name: "Family",
+          relation: "daughter",
+          language: "ta",
+          url: "/p/tok-2",
+          phone: "+91 98450 12345",
+        },
       ],
     }),
   });
@@ -30,7 +37,9 @@ test("each link can go out on WhatsApp in the person's language, or be scanned a
   expect(href.startsWith("https://wa.me/919845012345?text=")).toBe(true);
   expect(decodeURIComponent(href.split("text=")[1] ?? "")).toContain("பராமரிப்பு அட்டை");
   // No number on file: WhatsApp opens and lets the nurse pick the chat.
-  expect(screen.getByRole("link", { name: "Send Kamala (patient) link on WhatsApp" }).getAttribute("href")).toMatch(/^https:\/\/wa\.me\/\?text=/);
+  expect(screen.getByRole("link", { name: "Send Kamala (patient) link on WhatsApp" }).getAttribute("href")).toMatch(
+    /^https:\/\/wa\.me\/\?text=/,
+  );
 
   await userEvent.click(screen.getByRole("button", { name: "Show QR code for Kamala (patient)" }));
   expect(await screen.findByRole("img", { name: "QR code that opens Kamala (patient)'s link" })).toHaveAttribute(

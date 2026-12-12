@@ -35,6 +35,9 @@ class CareCard(Schema):
     translated: bool  # false -> no verified translation yet, shown in English
     # true -> translated, but some lines changed since and are shown in English for now
     partly_translated: bool = False
+    # Set when the card was translated automatically and nobody has checked it yet: a short
+    # note in the patient's language, shown above the card.
+    machine_note: str | None = None
     title: str
     greeting: str
     red_flags_title: str
@@ -55,6 +58,8 @@ class Viewer(Schema):
 class HospitalInfo(Schema):
     name: str
     phone: str | None
+    # True on the demo deploy: the number is a placeholder, shown with a "demo number" label.
+    demo_number: bool = False
 
 
 class PatientHome(Schema):
@@ -113,3 +118,25 @@ class CardPreview(Schema):
 
     card: CareCard
     spoken: str  # the voice note's text, in the card's language
+
+
+class PushKey(Schema):
+    """The server's public web push key; None when web push is off on this server."""
+
+    public_key: str | None
+
+
+class PushKeys(Schema):
+    p256dh: str = Field(min_length=10, max_length=200)
+    auth: str = Field(min_length=8, max_length=100)
+
+
+class PushSubscriptionIn(Schema):
+    """What the browser's PushManager.subscribe() returns, as JSON."""
+
+    endpoint: str = Field(pattern=r"^https://", max_length=1000)
+    keys: PushKeys
+
+
+class PushEndpointIn(Schema):
+    endpoint: str = Field(max_length=1000)

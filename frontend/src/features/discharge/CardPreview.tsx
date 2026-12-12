@@ -48,9 +48,11 @@ export function CardPreview({
 
   if (!preview) {
     return (
-      <div className="flex flex-wrap items-center gap-3 rounded-2xl border border-dashed border-black/15 bg-white/50 px-4 py-3">
-        <Eye className="size-5 text-primary" aria-hidden />
-        <p className="flex-1 text-[14.5px] text-foreground/80">
+      <div className="flex flex-col items-start gap-3 rounded-[26px] bg-white p-5 shadow-[0_1px_2px_rgb(0_0_0/0.04)]">
+        <span className="flex size-10 items-center justify-center rounded-full bg-[oklch(0.93_0.03_150)] text-primary">
+          <Eye className="size-5" aria-hidden />
+        </span>
+        <p className="text-[14.5px] text-foreground/75">
           See exactly what {card.patient_name || "the patient"} will get, in {langLabel}, before you approve.
         </p>
         <Button variant="outline" size="sm" className="rounded-full" disabled={!draftId || busy} onClick={() => void load()}>
@@ -67,7 +69,10 @@ export function CardPreview({
 
   const c = preview.card;
   return (
-    <section aria-label="Patient preview" className="flex flex-col gap-3 rounded-2xl bg-black/[0.03] p-4">
+    <section
+      aria-label="Patient preview"
+      className="flex flex-col gap-3 rounded-[26px] bg-white p-4 shadow-[0_1px_2px_rgb(0_0_0/0.04)]"
+    >
       <div className="flex flex-wrap items-center justify-between gap-2">
         <p className="text-[14px] font-semibold">
           What {card.patient_name || "the patient"} gets · {isLang(c.language) ? LANGUAGES[c.language].label : c.language}
@@ -82,7 +87,10 @@ export function CardPreview({
           No verified translation for this template yet: the patient sees English.
         </p>
       )}
-      <div lang={c.language} className="mx-auto flex w-full max-w-sm flex-col gap-3 rounded-[28px] border border-black/10 bg-background p-4 shadow-sm">
+      <div
+        lang={c.language}
+        className="mx-auto flex w-full max-w-sm flex-col gap-3 rounded-[28px] bg-[oklch(0.955_0.005_90)] p-4 ring-[6px] ring-[oklch(0.24_0.04_168)]"
+      >
         <p className="font-display text-2xl font-medium">{card.patient_name}</p>
         <div className="rounded-2xl border-l-4 border-red-600 bg-red-50 p-3 ring-1 ring-red-100">
           <p className="flex items-start gap-1.5 text-[14px] font-semibold text-red-900">
