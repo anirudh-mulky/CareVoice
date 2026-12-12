@@ -114,7 +114,7 @@ export function VoiceEdit({
         <div
           role="dialog"
           aria-label="Proposed changes"
-          className="absolute top-full right-0 z-30 mt-2 flex w-[min(92vw,26rem)] flex-col gap-3 rounded-2xl bg-white p-4 text-left shadow-xl ring-1 ring-black/[0.08]"
+          className="fixed inset-x-3 bottom-24 z-30 flex max-h-[70vh] flex-col gap-3 overflow-y-auto rounded-2xl bg-white p-4 text-left shadow-xl ring-1 ring-black/[0.08] sm:absolute sm:inset-x-auto sm:top-full sm:right-0 sm:bottom-auto sm:mt-2 sm:w-[26rem]"
         >
           <div className="flex items-start justify-between gap-2">
             <p className="text-[14px] text-foreground/70">
