@@ -31,6 +31,8 @@ _LINE = {
         r"(?:hospital no|uhid|mrn|reg(?:istration)? no)\.?\s*[:\-]\s*([A-Za-z0-9/-]+)", re.I
     ),
     "ip": re.compile(r"\b(?:ip|ipd) no\.?\s*[:\-]\s*([A-Za-z0-9/-]+)", re.I),
+    "ward": re.compile(r"\bward\s*[:\-]\s*([A-Za-z0-9/ -]+?)(?:\s{2,}|$)", re.I | re.M),
+    "bed": re.compile(r"\bbed(?: no)?\.?\s*[:\-]\s*([A-Za-z0-9/-]+)", re.I),
     "condition": re.compile(r"condition (?:at|on) discharge\s*[:\-]\s*([^\n]+)", re.I),
     "course": re.compile(r"course in (?:the )?hospital\s*[:\-]\s*([^\n]+)", re.I),
 }
@@ -129,7 +131,9 @@ def _line_for(name: str, lines: list[str]) -> str:
 
 def extract_case_record(data: ExtractCaseRecordInput) -> CaseRecord:
     pages = sorted(data.pages, key=lambda p: p.n)
-    text = "\n".join(p.text for p in pages)
+    # A page break ends a section: "Past history" at the foot of page 1 must not run on into
+    # page 2's heading. "Next page:" reads as a heading the summary rules do not use.
+    text = "\nNext page:\n".join(p.text for p in pages)
     summary = extract_summary(ExtractSummaryInput(summary_text=text, templates=data.templates))
     medicine_lines = sections(text).get("medicines", [])
     rec = CaseRecord(
@@ -169,6 +173,8 @@ def extract_case_record(data: ExtractCaseRecordInput) -> CaseRecord:
             rec.department = m.group(1).strip()
     rec.uhid = line("uhid")
     rec.ip_number = line("ip")
+    rec.ward = line("ward")
+    rec.bed = line("bed")
     if condition := line("condition"):
         rec.condition_at_discharge_text = condition
         low = condition.lower()
@@ -190,6 +196,8 @@ def extract_case_record(data: ExtractCaseRecordInput) -> CaseRecord:
         "course_in_hospital": rec.course_in_hospital,
         "condition_at_discharge": rec.condition_at_discharge_text,
         "uhid": rec.uhid,
+        "ward": f"Ward: {rec.ward}" if rec.ward else None,
+        "bed": f"Bed: {rec.bed}" if rec.bed else None,
         "discharged_at": line("discharged_at"),
         "admitted_at": line("admitted_at"),
     }

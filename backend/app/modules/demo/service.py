@@ -15,6 +15,9 @@ from typing import Any
 from sqlalchemy import func, select
 from sqlalchemy.orm import Session
 
+from app.ai.tasks.common import TemplateRef
+from app.ai.tasks.extract_case_record.rules import run as read_case_record
+from app.ai.tasks.extract_case_record.schema import ExtractCaseRecordInput, PageText
 from app.core import models as m
 from app.core.config import Settings
 from app.core.db import Base, Database
@@ -193,6 +196,61 @@ def seed(
     for d in _load("discharges", seed_dir):
         _seed_discharge(session, d, templates, hospital_of_patient, now)
     session.flush()
+
+    if (seed_dir / "case_uploads.json").exists():
+        for u in _load("case_uploads", seed_dir):
+            _seed_case_upload(session, u, now)
+        session.flush()
+
+
+def _seed_case_upload(session: Session, u: dict[str, Any], now: datetime) -> None:
+    """A case sheet already read, from synthetic page text (no photos, no AI key needed), so
+    the record screen and its hand-off to the care card can be shown in demo mode."""
+    hospital_id = seed_id(u["hospital"])
+    upload = m.CaseUpload(
+        id=seed_id(u["key"]),
+        hospital_id=hospital_id,
+        created_by=seed_id(u["created_by"]),
+        status=m.UploadStatus.ready,
+        created_at=now - timedelta(minutes=20),
+        updated_at=now - timedelta(minutes=18),
+    )
+    session.add(upload)
+    session.flush()  # pages point at the upload
+    pages = [PageText(n=i, text=text) for i, text in enumerate(u["pages"], start=1)]
+    for page in pages:
+        session.add(
+            m.CasePage(
+                hospital_id=hospital_id,
+                upload_id=upload.id,
+                n=page.n,
+                kind="text",
+                content_type="text/plain",
+                size_bytes=len(page.text.encode("utf-8")),
+                storage_key=None,
+                status=m.PageStatus.read,
+                text=page.text,
+            )
+        )
+    templates = [
+        TemplateRef(name=t.name, condition=t.condition)
+        for t in session.scalars(select(m.Template).where(m.Template.hospital_id == hospital_id))
+    ]
+    rec = read_case_record(ExtractCaseRecordInput(pages=pages, templates=templates))
+    hospital = session.get(m.Hospital, hospital_id)
+    rec.hospital_name = hospital.name if hospital else rec.hospital_name
+    record = m.CaseRecordRow(
+        id=seed_id(f"{u['key']}:record"),
+        hospital_id=hospital_id,
+        upload_id=upload.id,
+        data=rec.model_dump(mode="json", exclude={"unclear_fields", "provenance"}),
+        provenance=dict(rec.provenance),
+        unclear_fields=list(rec.unclear_fields),
+        status=m.CaseRecordStatus.draft,
+    )
+    session.add(record)
+    session.flush()
+    upload.record_id = record.id
 
 
 def _seed_hierarchy(session: Session, seed_dir: Path) -> None:

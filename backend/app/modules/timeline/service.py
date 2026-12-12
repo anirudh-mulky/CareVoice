@@ -18,6 +18,9 @@ from app.core.events import (
     ALERT_ESCALATED,
     ALERT_HANDLED,
     AUDIO_PURGED,
+    CASE_PHOTOS_DELETED,
+    CASE_RECORD_APPROVED,
+    CASE_RECORD_HANDED_OFF,
     DEMO_DAY_ADVANCED,
     DISCHARGE_APPROVED,
     DOCTOR_REPLIED,
@@ -225,6 +228,23 @@ def _purged(e: Event, look: Lookup) -> Line:
     return title, "The written reports are kept.", "neutral", None
 
 
+def _handed_off(e: Event, look: Lookup) -> Line:
+    return (
+        "Care card drafted from the case record",
+        "Read from photos of the case sheet.",
+        "neutral",
+        None,
+    )
+
+
+def _photos_deleted(e: Event, look: Lookup) -> Line:
+    n = int(e.payload.get("pages", 0))
+    what = f"{n} case sheet photo{'s' if n != 1 else ''} deleted"
+    if e.payload.get("reason") == "retention":
+        what += f" ({e.payload.get('retention_days')} days after approval)"
+    return what, "What was read from them is kept.", "neutral", None
+
+
 def _closed(e: Event, look: Lookup) -> Line:
     return "Care episode closed; patient and carer links stopped working", None, "neutral", None
 
@@ -270,6 +290,9 @@ DESCRIBE: dict[str, Callable[[Event, Lookup], Line | None]] = {
     ALERT_HANDLED: _handled,
     ALERT_ESCALATED: _escalated,
     AUDIO_PURGED: _purged,
+    CASE_RECORD_HANDED_OFF: _handed_off,
+    CASE_PHOTOS_DELETED: _photos_deleted,
+    CASE_RECORD_APPROVED: lambda e, look: None,  # the approval line already says it
     EPISODE_CLOSED: _closed,
     REMINDERS_SCHEDULED: _scheduled,
     REMINDER_DUE: _reminder,
