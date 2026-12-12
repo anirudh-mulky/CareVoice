@@ -1,0 +1,15 @@
+# Manipuri: a light pack. Drafted, not yet checked by a native speaker.
+# No red-flag keywords and no negation or clause words on purpose: a red flag in Manipuri is
+# caught from Sarvam's English translation (real mode), and nothing here can change how
+# another language is read. Holds what the app says back and the yes/no words only.
+language: mni
+label: "মৈতৈলোন্"
+names: ["manipuri", "meitei", "meiteilon", "মৈতৈলোন্", "ꯃꯤꯇꯩꯂꯣꯟ"]
+
+"yes": ["hoy", "হোয়"]
+"no": ["natte", "নত্তে"]
+
+read_back: "নহাক্না হায়খি: {items}। মসি চুম্মি?"
+read_back_general: "নহাক্কী ৱা নহাক্কী দাক্তরদা থাগনি। ঠিক ওইব্রা?"
+joiner: "অমসুং"
+very: "য়াম্না"

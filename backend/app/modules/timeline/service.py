@@ -15,7 +15,9 @@ from sqlalchemy.orm import Session
 
 from app.core.errors import not_found
 from app.core.events import (
+    ALERT_ESCALATED,
     ALERT_HANDLED,
+    AUDIO_PURGED,
     DEMO_DAY_ADVANCED,
     DISCHARGE_APPROVED,
     DOCTOR_REPLIED,
@@ -80,7 +82,7 @@ def _text(message: Message | None) -> str | None:
 
 
 def _failed(payload: dict[str, Any]) -> str:
-    bad = [d for d in payload.get("deliveries", []) if d.get("state") != "sent"]
+    bad = [d for d in payload.get("deliveries", []) if d.get("state") == "failed"]
     return f" (not delivered to {len(bad)} recipient(s))" if bad else ""
 
 
@@ -172,9 +174,53 @@ def _replied(e: Event, look: Lookup) -> Line:
     return f"Doctor replied{note}", _text(look.message(e.payload)), "good", None
 
 
+ALERT_ACTIONS = {
+    "called_patient": "called the patient",
+    "called_carer": "called the carer",
+    "asked_to_come_in": "asked them to come in",
+    "sent_to_emergency": "sent them to emergency",
+    "no_action_needed": "no action needed",
+}
+
+
+def _waited(seconds: object) -> str:
+    if not isinstance(seconds, int):
+        return ""
+    if seconds < 3600:
+        return f"{max(1, seconds // 60)} min"
+    if seconds < 86400:
+        return f"{seconds // 3600} h"
+    return f"{seconds // 86400} days"
+
+
 def _handled(e: Event, look: Lookup) -> Line:
-    after = str(e.payload.get("status_after", "")).replace("_", " ")
-    return f"Doctor marked the alert handled (now {after})", None, "good", None
+    action = ALERT_ACTIONS.get(str(e.payload.get("action", "")))
+    waited = _waited(e.payload.get("waited_seconds"))
+    title = "Doctor handled the alert" + (f": {action}" if action else "")
+    if waited:
+        title += f" (after {waited})"
+    note = e.payload.get("note")
+    return title, (str(note) if note else None), "good", None
+
+
+def _escalated(e: Event, look: Lookup) -> Line:
+    waited = int(e.payload.get("waited_minutes", 0))
+    if e.payload.get("to") == "ward":
+        phone = e.payload.get("ward_phone") or "the ward"
+        return (
+            f"Alert unopened for {waited} min: escalated to the ward ({phone})",
+            None,
+            "bad",
+            None,
+        )
+    return f"Alert unopened for {waited} min: escalated to the other doctors", None, "bad", None
+
+
+def _purged(e: Event, look: Lookup) -> Line:
+    n = int(e.payload.get("recordings", 0))
+    days = e.payload.get("retention_days")
+    title = f"{n} recording{'s' if n != 1 else ''} deleted ({days} days after care ended)"
+    return title, "The written reports are kept.", "neutral", None
 
 
 def _closed(e: Event, look: Lookup) -> Line:
@@ -220,6 +266,8 @@ DESCRIBE: dict[str, Callable[[Event, Lookup], Line | None]] = {
     REMEDY_APPROVED: _remedy,
     DOCTOR_REPLIED: _replied,
     ALERT_HANDLED: _handled,
+    ALERT_ESCALATED: _escalated,
+    AUDIO_PURGED: _purged,
     EPISODE_CLOSED: _closed,
     REMINDERS_SCHEDULED: _scheduled,
     REMINDER_DUE: _reminder,

@@ -5,9 +5,10 @@ import { Badge } from "@/shared/ui/badge";
 
 /**
  * Staff header badge: demo mode (no keys), live providers, or "Key not set" when a real provider
- * was asked for without its key and the app fell back to demo for it.
+ * was asked for without its key and the app fell back to demo for it. With `warningsOnly`, plain
+ * demo mode shows nothing: only "Key not set" or "Server unreachable" appear.
  */
-export function ModeBadge() {
+export function ModeBadge({ warningsOnly = false }: { warningsOnly?: boolean } = {}) {
   const health = useQuery({ queryKey: ["health"], queryFn: getHealth });
   const status = useQuery({ queryKey: ["system-status"], queryFn: getSystemStatus, staleTime: 60_000 });
 
@@ -36,10 +37,9 @@ export function ModeBadge() {
     );
   }
 
-  if (!health.data) return null;
+  if (!health.data || warningsOnly) return null;
   // PROVIDER_MODE=real with every provider still on browser/demo is, in practice, demo mode.
-  const live =
-    health.data.mode === "real" && (providers.length === 0 || providers.some((p) => p.mode === "real"));
+  const live = health.data.mode === "real" && (providers.length === 0 || providers.some((p) => p.mode === "real"));
   return (
     <Badge variant={live ? "default" : "secondary"} role="status">
       <span className="size-1.5 rounded-full bg-current" aria-hidden />

@@ -11,8 +11,8 @@ The doctor reads each report in English, with red flags first.
 Built for the Scaler x Wispr hackathon, Round 2, in the Healthcare access theme.
 
 - **Demo video:** _link to add_
-- **Live link:** -(real mode: Sarvam AI voices
-  and speech, Groq LLM. Use Chrome; allow the microphone.)
+- **Live link:** https://carevoice-production-49fcbb4c.up.railway.app (real mode: Sarvam AI voices
+  and speech, Groq AI. Use Chrome; allow the microphone.)
 - **Pitch deck:** _link to add_
 
 ## Quick start
@@ -86,13 +86,30 @@ How to trigger every error case on purpose is in [docs/error-handling.md](docs/e
 
 ## Demo mode and real mode
 
+**AI provider:** dictation and symptom reports are read by **Groq** (model `openai/gpt-oss-120b`). Claude (`LLM_PROVIDER=anthropic`) also works. With no key set, the built-in rule engine reads them instead and the staff screens show a **Key not set, using demo mode** badge; nothing crashes.
+
 | | Demo mode (default) | Real mode |
 |---|---|---|
-| Keys needed | None | Your own Sarvam AI and/or Groq or Anthropic keys |
+| Keys needed | None | Your own Sarvam AI and Groq keys (or a Claude key instead of Groq) |
 | Speech to text | Browser Web Speech API (Chrome) | Sarvam AI, on the server |
 | Spoken voice | Browser speech synthesis | Sarvam AI, stored as audio |
 | Translation | Pre-translated templates and demo phrases | Sarvam AI, or the LLM |
-| Understanding dictation and reports | Rule engine with Kannada, Hindi, Tamil and English word lists | Groq or Claude, with the rule engine as fallback |
+| Understanding dictation and reports | Rule engine with word lists for 11 languages | Groq, with the rule engine as fallback |
+
+### Languages
+
+Patients can choose English or any of India's 22 scheduled languages. Support comes in two tiers:
+
+| | Languages | What works |
+|---|---|---|
+| Spoken | Hindi, Bengali, Telugu, Marathi, Tamil, Gujarati, Kannada, Malayalam, Odia, Punjabi | Screens, phrases, spoken voice (Sarvam) and the rule engine's red-flag word lists |
+| Text | Urdu, Assamese, Maithili, Santali, Kashmiri, Nepali, Sindhi, Dogri, Konkani, Manipuri, Bodo, Sanskrit | Screens and phrases in the language; the phone's own voice, where it has one. In real mode, Sarvam speech-to-text and translation. Red flags are found after translation to English, so **real mode is needed** to catch them in these languages |
+
+Kannada, Tamil and Hindi were there first. Every other language was drafted by the team and **no
+native speaker has checked it yet**: the screen text, the patient phrases and the red-flag word
+lists. A template's medical content (red flags, medicines) reaches a patient only through
+translations a person has checked. Until a language has them, the patient sees that content in
+English, marked as not yet translated.
 
 Demo mode starts with no setup. To see real mode without any keys, open the live link above. To use
 real mode on your own machine:
@@ -104,6 +121,11 @@ real mode on your own machine:
    in `LLM_API_KEY`. `LLM_MODEL` is optional (Groq default: `openai/gpt-oss-120b`).
 3. Run `docker compose up -d --build`. Then check http://localhost:3000/api/v1/system/status: each
    provider should report `"mode": "real"`.
+
+To translate for free, set `TRANSLATE_PROVIDER=bhashini` with `BHASHINI_USER_ID` and
+`BHASHINI_API_KEY` (register at https://bhashini.gov.in/ulca/user/register; both are on the My
+Profile page). Bhashini, the Government of India's service, covers all 22 scheduled languages.
+With `SARVAM_API_KEY` also set, Sarvam translates whenever Bhashini fails.
 
 Any provider whose key is missing falls back to demo mode. The staff screens then show a **Key not
 set, using demo mode** badge; nothing crashes. If a real provider fails during use, the app also
@@ -158,6 +180,65 @@ make reset     # restore the demo data in the local database
 ```
 
 CI runs the lint, type checks, tests, a secret scan (gitleaks) and a Docker build on every push.
+
+Test counts today: **622 backend tests** (pytest) and **197 frontend tests** (Vitest). The backend
+count includes a safety eval of **111 spoken symptom phrases** in 11 languages (13 Kannada,
+14 Hindi, 13 Tamil, 14 English, 9 Bengali, and 8 each in Telugu, Marathi, Gujarati, Malayalam,
+Odia and Punjabi) that must each land on the right red flag, minor symptom or "escalate". The
+team wrote all of them; no native speaker has checked the 57 in the newer languages.
+
+## Deploying
+
+The Dockerfile builds one container that serves the app and the API on port 3000. A deploy
+built from it is **closed by default**: no doctor sign-up and no demo endpoints. Run two
+services from the same repo, each with its own variables:
+
+| | Demo (the link for judges) | Pilot (real patients) |
+|---|---|---|
+| `DEMO_ENDPOINTS` | `true` | `false` (default) |
+| `ALLOW_STAFF_SIGNUP` | `false` (default) | `false` (default) |
+| `SEED_ON_STARTUP` | `true` (default): fake patients | `false`: no seed data |
+| `HOSPITAL_PHONE` | a placeholder, shown as "demo number" | the hospital's real number |
+| Doctor account | the demo doctor button | `python -m app.create_doctor` |
+
+On the pilot, create the first doctor once from the service's shell:
+
+```bash
+DOCTOR_EMAIL=... DOCTOR_PASSWORD=... DOCTOR_NAME="Dr. ..." python -m app.create_doctor
+```
+
+It also creates the hospital (`HOSPITAL_NAME`, `HOSPITAL_CITY`) if there is none, and does
+nothing if the account already exists. SQLite lives in `/app/data`: mount a volume there so
+data survives a redeploy.
+
+Every variable has a safe default, so the app starts with none set. Provider keys go only
+in the host's variables (Railway), never in the repo.
+
+| Variable | Default | What it does |
+|---|---|---|
+| `PROVIDER_MODE` | `demo` | `real` uses the keys below; any missing key falls back to demo and shows "Key not set" |
+| `SARVAM_API_KEY` | empty | Sarvam speech-to-text, voices and translation |
+| `GEMINI_API_KEY`, `GEMINI_VISION_MODEL` | empty, `gemini-3.8-flash` | reads photos and scanned PDFs of discharge summaries first, with the LLM as backup. Free tier: Google may use what is sent, so demo summaries only; real patients need a paid key |
+| `BHASHINI_USER_ID`, `BHASHINI_API_KEY` | empty | free translation with `TRANSLATE_PROVIDER=bhashini`; Sarvam is the backup |
+| `LLM_PROVIDER`, `LLM_MODEL`, `LLM_API_KEY` | empty | the AI that reads dictation and reports: `groq` (or `anthropic`); empty = the rule engine |
+| `FRONTEND_ORIGIN` | `http://localhost:5173` | allowed browser origin (CORS): set to the deploy's own URL |
+| `DEMO_ENDPOINTS` | `false` | demo doctor sign-in, Reset demo, Simulate next day, demo patient links |
+| `ALLOW_STAFF_SIGNUP` | `false` | doctors can create their own account |
+| `SEED_ON_STARTUP` | `true` | add the fake demo patients to an empty database |
+| `HOSPITAL_PHONE` | empty | number on the "Call hospital" button and in ward escalations; empty hides the button |
+| `TRUSTED_PROXY_HOPS` | `1` | proxies in front of the app (Railway: 1); the rate limiter reads the caller's address from them |
+| `DATABASE_URL` | SQLite in `data/` | the database |
+| `ENABLED_CHANNELS` | `in_app` | delivery channels; `in_app,webpush` adds reminders on the patient's phone |
+| `VAPID_PUBLIC_KEY`, `VAPID_PRIVATE_KEY` | empty | web push keys, from `python -m app.gen_vapid`; empty turns web push off |
+| `VAPID_SUBJECT` | `mailto:admin@example.org` | contact the push services see; set the hospital's address |
+| `SMS_PROVIDER` | empty | `twilio` sends the ward SMS for alerts nobody opened; empty only logs it |
+| `SMS_ACCOUNT_SID`, `SMS_AUTH_TOKEN`, `SMS_FROM` | empty | the SMS provider's account, key and sender number |
+| `ALERT_ESCALATE_AFTER_MINUTES`, `ALERT_WARD_AFTER_MINUTES` | `30`, `60` | when an unopened alert goes to the other doctors, then the ward |
+| `AUDIO_RETENTION_DAYS` | `90` | voice recordings are deleted this many days after care ends |
+| `CONSENT_VERSION` | `2026-12-v1` | saved with each patient's consent; change it when the wording changes |
+
+`.env.example` lists the rest, each with a comment. `docker compose up` turns the demo on for
+local runs (demo endpoints, sign-up, a placeholder hospital number).
 
 ## Team
 

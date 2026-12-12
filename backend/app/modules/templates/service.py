@@ -6,6 +6,7 @@ older version keeps exactly the instructions the patient was given.
 
 import uuid
 from collections import defaultdict
+from datetime import UTC, datetime
 from typing import Any
 
 from sqlalchemy import func, select
@@ -13,21 +14,32 @@ from sqlalchemy.orm import Session
 
 from app.core.context import Staff
 from app.core.errors import not_found
-from app.core.models import Template, TemplateTranslation
-from app.modules.templates.schemas import TemplateBody, TemplateOut, TemplateSave, TemplateSummary
+from app.core.events import TRANSLATION_CHECKED, DomainEvent, EventBus
+from app.core.models import ActorType, Template, TemplateTranslation
+from app.modules.templates.schemas import (
+    TemplateBody,
+    TemplateOut,
+    TemplateSave,
+    TemplateSummary,
+    TranslationCheck,
+)
 
 
-def _languages(session: Session, hospital_id: uuid.UUID) -> dict[tuple[uuid.UUID, int], list[str]]:
+def _translated(
+    session: Session, hospital_id: uuid.UUID
+) -> dict[tuple[uuid.UUID, int], list[tuple[str, bool]]]:
+    """Per template version: (language, checked by a native speaker). English is the source."""
     rows = session.execute(
         select(
             TemplateTranslation.template_id,
             TemplateTranslation.version,
             TemplateTranslation.language,
+            TemplateTranslation.verified_by,
         ).where(TemplateTranslation.hospital_id == hospital_id)
     ).all()
-    out: dict[tuple[uuid.UUID, int], list[str]] = defaultdict(lambda: ["en"])
-    for tid, version, lang in rows:
-        out[(tid, version)].append(lang)
+    out: dict[tuple[uuid.UUID, int], list[tuple[str, bool]]] = defaultdict(lambda: [("en", True)])
+    for tid, version, lang, verified_by in rows:
+        out[(tid, version)].append((lang, verified_by is not None))
     return out
 
 
@@ -48,7 +60,7 @@ def _latest(session: Session, hospital_id: uuid.UUID) -> list[Template]:
 
 
 def list_templates(session: Session, staff: Staff) -> list[TemplateSummary]:
-    langs = _languages(session, staff.hospital_id)
+    translated = _translated(session, staff.hospital_id)
     return [
         TemplateSummary(
             id=t.id,
@@ -58,7 +70,10 @@ def list_templates(session: Session, staff: Staff) -> list[TemplateSummary]:
             medicines=len(t.medicines),
             red_flags=len(t.red_flags),
             minor_symptoms=len(t.minor_symptoms),
-            languages=sorted(langs[(t.id, t.version)]),
+            languages=sorted(lang for lang, _ in translated[(t.id, t.version)]),
+            unchecked_languages=sorted(
+                lang for lang, checked in translated[(t.id, t.version)] if not checked
+            ),
             created_at=t.created_at,
         )
         for t in _latest(session, staff.hospital_id)
@@ -79,15 +94,21 @@ def get_template(
         raise not_found("Template")
     tpl = session.get(Template, (template_id, version or versions[-1]))
     assert tpl is not None
-    translations = {
-        tr.language: tr.content
-        for tr in session.scalars(
+    rows = list(
+        session.scalars(
             select(TemplateTranslation).where(
                 TemplateTranslation.template_id == tpl.id,
                 TemplateTranslation.version == tpl.version,
             )
         )
-    }
+    )
+    translations = {tr.language: tr.content for tr in rows}
+    checks = [
+        TranslationCheck(
+            language=tr.language, verified_by=tr.verified_by, verified_at=tr.verified_at
+        )
+        for tr in sorted(rows, key=lambda r: r.language)
+    ]
     return TemplateOut(
         id=tpl.id,
         version=tpl.version,
@@ -103,8 +124,43 @@ def get_template(
         follow_up_day=tpl.follow_up_day,
         languages=sorted(["en", *translations]),
         translations=translations,
+        checks=checks,
         created_at=tpl.created_at,
     )
+
+
+def mark_checked(
+    session: Session,
+    bus: EventBus,
+    staff: Staff,
+    template_id: uuid.UUID,
+    language: str,
+    version: int | None = None,
+) -> TemplateOut:
+    """A signed-in doctor confirms a native speaker checked this language of this version."""
+    current = get_template(session, staff, template_id, version)
+    tr = session.get(TemplateTranslation, (template_id, current.version, language))
+    if tr is None or tr.hospital_id != staff.hospital_id:
+        raise not_found("Translation")
+    tr.verified_by = staff.name
+    tr.verified_at = datetime.now(UTC)
+    bus.publish(
+        session,
+        DomainEvent(
+            type=TRANSLATION_CHECKED,
+            hospital_id=staff.hospital_id,
+            actor_type=ActorType.doctor,
+            actor_id=staff.id,
+            payload={
+                "template_id": str(template_id),
+                "version": current.version,
+                "language": language,
+                "template": current.name,
+            },
+        ),
+    )
+    session.flush()
+    return get_template(session, staff, template_id, current.version)
 
 
 def _medicine_key(m: dict[str, Any]) -> tuple[Any, ...]:
@@ -208,9 +264,9 @@ def save_template(session: Session, staff: Staff, body: TemplateSave) -> Templat
                     version=new.version,
                     language=tr.language,
                     hospital_id=tr.hospital_id,
-                    content=carry_translations(old, new, tr.content or {}),
-                    verified_by=tr.verified_by,
-                    verified_at=tr.verified_at,
+                    content=(carried := carry_translations(old, new, tr.content or {})),
+                    verified_by=tr.verified_by if carried == (tr.content or {}) else None,
+                    verified_at=tr.verified_at if carried == (tr.content or {}) else None,
                 )
             )
         session.flush()

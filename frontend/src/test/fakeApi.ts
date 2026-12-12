@@ -3,10 +3,19 @@ import { vi } from "vitest";
 
 type Handler = (body: unknown, url: URL) => { status?: number; body: unknown };
 
-export function fakeApi(routes: Record<string, Handler>) {
+/** Signed in as the demo doctor unless a test overrides these. */
+const DEFAULT_ROUTES: Record<string, Handler> = {
+  "GET /api/v1/auth/me": () => ({
+    body: { id: "dr-priya", name: "Dr. Priya", role: "doctor", hospital: "CareVoice Demo Hospital", demo: true },
+  }),
+  "GET /api/v1/auth/options": () => ({ body: { demo_login: true, signup: true } }),
+};
+
+export function fakeApi(given: Record<string, Handler>) {
+  const routes = { ...DEFAULT_ROUTES, ...given };
   const calls: { method: string; path: string; body: unknown; headers: Headers }[] = [];
-  const fetchMock = vi.fn(async (input: Request | string) => {
-    const request = typeof input === "string" ? new Request(input) : input;
+  const fetchMock = vi.fn(async (input: Request | string, init?: RequestInit) => {
+    const request = typeof input === "string" ? new Request(input, init) : input;
     const url = new URL(request.url);
     const text = request.method === "GET" ? "" : await request.text();
     const body = text ? JSON.parse(text) : undefined;

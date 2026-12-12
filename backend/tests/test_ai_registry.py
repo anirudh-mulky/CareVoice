@@ -6,7 +6,8 @@ import pytest
 from pydantic import BaseModel
 
 from app.ai.registry import TASKS, Source, install_demo_rules, run_task
-from app.ai.tasks.common import TemplateRef
+from app.ai.tasks.analyse_symptom.schema import AnalyseSymptomInput
+from app.ai.tasks.common import FlagSpec, TemplateRef, for_llm
 from app.ai.tasks.extract_discharge.schema import Discharge, ExtractDischargeInput
 from app.providers.base import ProviderError, ProviderKind
 from app.providers.registry import ProviderRegistry
@@ -27,10 +28,11 @@ def registry(tmp_path: Path) -> ProviderRegistry:
     return providers
 
 
-def test_four_tasks_each_with_schema_prompt_and_rules() -> None:
+def test_five_tasks_each_with_schema_prompt_and_rules() -> None:
     assert sorted(TASKS) == [
         "analyse_symptom",
         "extract_discharge",
+        "extract_summary",
         "extract_template",
         "score_teachback",
     ]
@@ -108,3 +110,18 @@ async def test_wrong_input_type_is_rejected(tmp_path: Path) -> None:
 async def test_unknown_task_is_rejected(tmp_path: Path) -> None:
     with pytest.raises(KeyError):
         await run_task(registry(tmp_path), "diagnose", DATA)
+
+
+def test_the_llm_gets_keywords_only_in_english_and_the_patients_language() -> None:
+    flag = FlagSpec(
+        id="rf_redness",
+        label_en="Redness",
+        keywords={"en": ["red"], "kn": ["kempu"], "bn": ["lal"]},
+    )
+    data = AnalyseSymptomInput(
+        transcript_native="x", language="kn-IN", red_flags=[flag], minor_symptoms=[]
+    )
+    sent = for_llm(data)
+    assert isinstance(sent, AnalyseSymptomInput)
+    assert set(sent.red_flags[0].keywords) == {"en", "kn"}
+    assert set(data.red_flags[0].keywords) == {"en", "kn", "bn"}  # rules still get them all

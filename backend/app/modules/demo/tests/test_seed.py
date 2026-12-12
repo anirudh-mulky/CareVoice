@@ -10,9 +10,11 @@ from app.core.events import EventBus
 from app.main import create_app
 from app.modules.demo import service
 from app.modules.demo.service import seed_id
+from app.rules.languages import LANGUAGES
 from tests.support import make_settings
 
-LANGS = {"en", "kn", "hi", "ta"}
+# Every language with its own red-flag word list; the others rely on the English translation.
+LANGS = {c for c, lang in LANGUAGES.items() if lang.keywords}
 
 
 def seeded_counts(db: Database) -> dict[str, int]:

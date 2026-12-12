@@ -9,7 +9,7 @@ from fastapi import FastAPI
 from fastapi.testclient import TestClient
 
 from app.main import create_app
-from tests.support import make_settings
+from tests.support import CONSENT, make_settings
 
 RAMESH = (
     "Ramesh, 68, cataract right eye, standard template, "
@@ -20,7 +20,10 @@ RAMESH = (
 def start(client: TestClient) -> tuple[str, dict[str, str]]:
     card = client.post("/api/v1/discharges/extract", json={"transcript": RAMESH}).json()["card"]
     discharge_id: str = client.post("/api/v1/discharges", json=card).json()["id"]
-    client.post(f"/api/v1/discharges/{discharge_id}/approve")
+    client.post(
+        f"/api/v1/discharges/{discharge_id}/approve",
+        json=CONSENT,
+    )
     links = client.post(f"/api/v1/delivery/discharges/{discharge_id}/links").json()
     tokens = {x["recipient_type"]: x["url"].removeprefix("/p/") for x in links}
     return discharge_id, tokens
@@ -43,6 +46,7 @@ def confirm_and_read(client: TestClient, token: str, report_id: str) -> dict[str
 def failing(tmp_path: Path) -> Iterator[TestClient]:
     app = create_app(make_settings(tmp_path, simulate_failures="llm,translate"))
     with TestClient(app) as client:
+        client.post("/api/v1/auth/demo").raise_for_status()
         yield client
 
 

@@ -1,0 +1,84 @@
+# Punjabi lexicon: Gurmukhi and romanised. Drafted, not yet checked by a native speaker.
+# Negation and clause words join a list shared by every language: add only words that
+# cannot mean anything else in another language. Romanised "pas" (pus) is left out on
+# purpose: in Hindi it means "near".
+language: pa
+label: ਪੰਜਾਬੀ
+names: [punjabi, panjabi, ਪੰਜਾਬੀ]
+
+concepts:
+  pain:
+    label: ਦਰਦ
+    keywords: [dard, ਦਰਦ, peed, ਪੀੜ]
+  redness:
+    label: ਲਾਲੀ
+    keywords: [laal, ਲਾਲ, lal, laali, ਲਾਲੀ]
+  vision_loss:
+    label: ਦਿਖਾਈ ਨਾ ਦੇਣਾ
+    keywords: [dikhda nahi, ਦਿਖਦਾ ਨਹੀਂ, nazar nahi aunda, ਨਜ਼ਰ ਨਹੀਂ ਆਉਂਦਾ, hanera, ਹਨੇਰਾ]
+  blur:
+    label: ਧੁੰਦਲਾ ਦਿਖਣਾ
+    keywords: [dhundla, ਧੁੰਦਲਾ]
+  pus:
+    label: ਪੀਕ
+    keywords: [peek, ਪੀਕ, ਪਸ]
+  discharge:
+    label: ਚਿਪਚਿਪਾ ਰਿਸਾਅ
+    keywords: [chipchipa, ਚਿਪਚਿਪਾ, risaa, ਰਿਸਾਅ]
+  flashes:
+    label: ਚਮਕ ਜਾਂ ਧੱਬੇ
+    keywords: [chamak, ਚਮਕ, dhabbe, ਧੱਬੇ, parda, ਪਰਦਾ]
+  vomiting:
+    label: ਉਲਟੀ
+    keywords: [ulti, ਉਲਟੀ, ultiyan, ਉਲਟੀਆਂ]
+  nausea:
+    label: ਜੀ ਕੱਚਾ ਹੋਣਾ
+    keywords: [ji kachha, ਜੀ ਕੱਚਾ, kachiyan, ਕੱਚੀਆਂ]
+  bleeding:
+    label: ਖੂਨ ਵਗਣਾ
+    keywords: [khoon, ਖੂਨ, khun, lahu, ਲਹੂ]
+  fever:
+    label: ਬੁਖਾਰ
+    keywords: [bukhar, ਬੁਖਾਰ, bukhaar, kamba, ਕਾਂਬਾ]
+  swelling:
+    label: ਸੋਜ
+    keywords: [soj, ਸੋਜ, sojh, sujja, ਸੁੱਜ]
+  wound_problem:
+    label: ਟਾਂਕੇ ਖੁੱਲ੍ਹਣਾ
+    keywords: [tanke khul, ਟਾਂਕੇ ਖੁੱਲ, taanke khul, zakham khul]
+  breathless:
+    label: ਸਾਹ ਚੜ੍ਹਨਾ ਜਾਂ ਛਾਤੀ ਵਿੱਚ ਦਰਦ
+    keywords: [saah charhda, ਸਾਹ ਚੜ੍ਹਦਾ, saah nahi aunda, ਸਾਹ ਨਹੀਂ ਆਉਂਦਾ, chhati vich dard, ਛਾਤੀ ਵਿੱਚ ਦਰਦ]
+  itching:
+    label: ਖਾਰਸ਼
+    keywords: [khaarish, ਖਾਰਸ਼, kharish, khujli, ਖੁਜਲੀ]
+  watering:
+    label: ਅੱਖ ਵਿੱਚੋਂ ਪਾਣੀ ਆਉਣਾ
+    keywords: [paani aunda, ਪਾਣੀ ਆਉਂਦਾ, hanjhu, ਹੰਝੂ]
+  glare:
+    label: ਰੋਸ਼ਨੀ ਚੁਭਣਾ
+    keywords: [roshni chubhdi, ਰੋਸ਼ਨੀ ਚੁਭਦੀ, chundh, ਚੁੰਧ]
+  constipation:
+    label: ਕਬਜ਼
+    keywords: [kabz, ਕਬਜ਼, kabaz]
+
+negation_before: []
+# "dard nahi" = no pain.
+negation_after: [nahi, ਨਹੀਂ, nahin, ਨਾ]
+negation_suffixes: []
+# "dard ghat nahi ho reha" = the pain is NOT reducing: still escalate.
+negation_blockers: [ghat, ਘੱਟ, ruk, ਰੁਕ, theek, ਠੀਕ]
+clause_breakers: [par, ਪਰ, lekin, ਲੇਕਿਨ, ate, ਅਤੇ]
+
+intensifiers: [bahut, ਬਹੁਤ, zyada, ਜ਼ਿਆਦਾ, bada, ਬੜਾ]
+mild: [thoda, ਥੋੜਾ, thodi, ਥੋੜ੍ਹੀ, halka, ਹਲਕਾ]
+onset_words: [kal, ਕੱਲ੍ਹ, ajj, ਅੱਜ, savere, ਸਵੇਰੇ, raat, ਰਾਤ]
+duration_units: [din, ਦਿਨ, ghante, ਘੰਟੇ]
+
+"yes": [haan, ਹਾਂ, ji, ਜੀ, theek, ਠੀਕ, sahi, ਸਹੀ]
+"no": [nahi, ਨਹੀਂ, na, ਨਾ, galat, ਗਲਤ]
+
+read_back: "ਤੁਸੀਂ ਦੱਸਿਆ: {items}। ਕੀ ਇਹ ਸਹੀ ਹੈ?"
+read_back_general: "ਤੁਹਾਡੀ ਗੱਲ ਤੁਹਾਡੇ ਡਾਕਟਰ ਨੂੰ ਭੇਜੀ ਜਾਵੇਗੀ। ਠੀਕ ਹੈ?"
+joiner: ਅਤੇ
+very: ਬਹੁਤ

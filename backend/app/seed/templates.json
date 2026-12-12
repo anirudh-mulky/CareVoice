@@ -73,6 +73,62 @@
             "கண் தெரியவில்லை",
             "mangalaaga",
             "மங்கலாக"
+          ],
+          "bn": [
+            "dekhte pachchi na",
+            "দেখতে পাচ্ছি না",
+            "jhapsa",
+            "ঝাপসা",
+            "andhokar",
+            "অন্ধকার"
+          ],
+          "te": [
+            "kanipinchatledu",
+            "కనిపించట్లేదు",
+            "masaka",
+            "మసక",
+            "cheekati",
+            "చీకటి"
+          ],
+          "mr": [
+            "disat nahi",
+            "दिसत नाही",
+            "andhuk",
+            "अंधुक",
+            "andhar",
+            "अंधार"
+          ],
+          "gu": [
+            "dekhatu nathi",
+            "દેખાતું નથી",
+            "jhankhu",
+            "ઝાંખું",
+            "andharu",
+            "અંધારું"
+          ],
+          "ml": [
+            "kaanunnilla",
+            "കാണുന്നില്ല",
+            "mangal",
+            "മങ്ങൽ",
+            "iruttu",
+            "ഇരുട്ട്"
+          ],
+          "or": [
+            "dekha jauni",
+            "ଦେଖାଯାଉନି",
+            "jhapsa",
+            "ଝାପସା",
+            "andhara",
+            "ଅନ୍ଧାର"
+          ],
+          "pa": [
+            "dikhda nahi",
+            "ਦਿਖਦਾ ਨਹੀਂ",
+            "dhundla",
+            "ਧੁੰਦਲਾ",
+            "hanera",
+            "ਹਨੇਰਾ"
           ]
         },
         "concepts": [
@@ -103,6 +159,48 @@
             "வலி",
             "valikkuthu",
             "வலிக்குது"
+          ],
+          "bn": [
+            "byatha",
+            "ব্যথা",
+            "chokhe byatha",
+            "চোখে ব্যথা"
+          ],
+          "te": [
+            "noppi",
+            "నొప్పి",
+            "kanti noppi",
+            "కంటి నొప్పి"
+          ],
+          "mr": [
+            "dukhat",
+            "दुखत",
+            "dola dukhto",
+            "डोळा दुखतो"
+          ],
+          "gu": [
+            "dukhavo",
+            "દુખાવો",
+            "aankh dukhe",
+            "આંખ દુખે"
+          ],
+          "ml": [
+            "vedana",
+            "വേദന",
+            "kannu vedana",
+            "കണ്ണുവേദന"
+          ],
+          "or": [
+            "jantrana",
+            "ଯନ୍ତ୍ରଣା",
+            "akhi byatha",
+            "ଆଖି ବ୍ୟଥା"
+          ],
+          "pa": [
+            "dard",
+            "ਦਰਦ",
+            "akh vich dard",
+            "ਅੱਖ ਵਿੱਚ ਦਰਦ"
           ]
         },
         "concepts": [
@@ -133,6 +231,48 @@
             "சிவப்பு",
             "sivappa",
             "சிவப்பா"
+          ],
+          "bn": [
+            "lal",
+            "লাল",
+            "chokh lal",
+            "চোখ লাল"
+          ],
+          "te": [
+            "erra",
+            "ఎర్ర",
+            "errabaddi",
+            "ఎర్రబడి"
+          ],
+          "mr": [
+            "lal",
+            "लाल",
+            "lalsar",
+            "लालसर"
+          ],
+          "gu": [
+            "lal",
+            "લાલ",
+            "lalash",
+            "લાલાશ"
+          ],
+          "ml": [
+            "chuvappu",
+            "ചുവപ്പ്",
+            "chuvannu",
+            "ചുവന്നു"
+          ],
+          "or": [
+            "nali",
+            "ନାଲି",
+            "lal",
+            "ଲାଲ"
+          ],
+          "pa": [
+            "laal",
+            "ਲਾਲ",
+            "laali",
+            "ਲਾਲੀ"
           ]
         },
         "concepts": [
@@ -166,6 +306,48 @@
             "சீழ்",
             "pisupisuppu",
             "பிசுபிசுப்பு"
+          ],
+          "bn": [
+            "puj",
+            "পুঁজ",
+            "chatchate",
+            "চটচটে"
+          ],
+          "te": [
+            "cheemu",
+            "చీము",
+            "jigata",
+            "జిగట"
+          ],
+          "mr": [
+            "pu yet",
+            "पू येत",
+            "chikat",
+            "चिकट"
+          ],
+          "gu": [
+            "paru",
+            "પરુ",
+            "chikanu",
+            "ચીકણું"
+          ],
+          "ml": [
+            "pazhuppu",
+            "പഴുപ്പ്",
+            "ottal",
+            "ഒട്ടൽ"
+          ],
+          "or": [
+            "pija",
+            "ପିଜ",
+            "chatchatia",
+            "ଚଟଚଟିଆ"
+          ],
+          "pa": [
+            "peek",
+            "ਪੀਕ",
+            "chipchipa",
+            "ਚਿਪਚਿਪਾ"
           ]
         },
         "concepts": [
@@ -206,6 +388,62 @@
             "புள்ளி",
             "thirai",
             "திரை"
+          ],
+          "bn": [
+            "jhilik",
+            "ঝিলিক",
+            "kalo dag",
+            "কালো দাগ",
+            "porda",
+            "পর্দা"
+          ],
+          "te": [
+            "merupulu",
+            "మెరుపులు",
+            "nalla chukkalu",
+            "నల్ల చుక్కలు",
+            "tera",
+            "తెర"
+          ],
+          "mr": [
+            "chamak",
+            "चमक",
+            "kale thipke",
+            "काळे ठिपके",
+            "padda",
+            "पडदा"
+          ],
+          "gu": [
+            "chamkara",
+            "ચમકારા",
+            "kala tapka",
+            "કાળા ટપકાં",
+            "parado",
+            "પડદો"
+          ],
+          "ml": [
+            "minnal",
+            "മിന്നൽ",
+            "karutha pulli",
+            "കറുത്ത പുള്ളി",
+            "thirasheela",
+            "തിരശ്ശീല"
+          ],
+          "or": [
+            "jhalaka",
+            "ଝଲକ",
+            "kala daga",
+            "କଳା ଦାଗ",
+            "parda",
+            "ପରଦା"
+          ],
+          "pa": [
+            "chamak",
+            "ਚਮਕ",
+            "dhabbe",
+            "ਧੱਬੇ",
+            "parda",
+            "ਪਰਦਾ"
           ]
         },
         "concepts": [
@@ -239,6 +477,46 @@
             "வாந்தி",
             "kumattal",
             "குமட்டல்"
+          ],
+          "bn": [
+            "bomi",
+            "বমি",
+            "ga gulono",
+            "গা গুলোনো"
+          ],
+          "te": [
+            "vaanti",
+            "వాంతి",
+            "vikaram",
+            "వికారం"
+          ],
+          "mr": [
+            "ulti",
+            "उलटी",
+            "malmal",
+            "मळमळ"
+          ],
+          "gu": [
+            "ulti",
+            "ઉલટી",
+            "ubka",
+            "ઉબકા"
+          ],
+          "ml": [
+            "chardi",
+            "ഛർദ്ദി",
+            "okkanam",
+            "ഓക്കാനം"
+          ],
+          "or": [
+            "banti",
+            "ବାନ୍ତି"
+          ],
+          "pa": [
+            "ulti",
+            "ਉਲਟੀ",
+            "ji kachha",
+            "ਜੀ ਕੱਚਾ"
           ]
         },
         "concepts": [
@@ -276,6 +554,48 @@
             "அரிப்பு",
             "manal",
             "மணல்"
+          ],
+          "bn": [
+            "chulkani",
+            "চুলকানি",
+            "kirkir",
+            "কিরকির"
+          ],
+          "te": [
+            "durada",
+            "దురద",
+            "isuka",
+            "ఇసుక"
+          ],
+          "mr": [
+            "khaj",
+            "खाज",
+            "kirkir",
+            "किरकिर"
+          ],
+          "gu": [
+            "khanjval",
+            "ખંજવાળ",
+            "kakra",
+            "કાકરા"
+          ],
+          "ml": [
+            "chorichil",
+            "ചൊറിച്ചിൽ",
+            "manal",
+            "മണൽ"
+          ],
+          "or": [
+            "kundei",
+            "କୁଣ୍ଡେଇ",
+            "bali",
+            "ବାଲି"
+          ],
+          "pa": [
+            "khaarish",
+            "ਖਾਰਸ਼",
+            "rait",
+            "ਰੇਤ"
           ]
         },
         "concepts": [
@@ -307,6 +627,48 @@
             "நீர்",
             "thanneer",
             "தண்ணீர்"
+          ],
+          "bn": [
+            "jol pore",
+            "জল পড়ে",
+            "chokher jol",
+            "চোখের জল"
+          ],
+          "te": [
+            "neeru kaarutundi",
+            "నీరు కారుతుంది",
+            "kanneeru",
+            "కన్నీరు"
+          ],
+          "mr": [
+            "pani yet",
+            "पाणी येत",
+            "ashru",
+            "अश्रू"
+          ],
+          "gu": [
+            "paani aave",
+            "પાણી આવે",
+            "aansu",
+            "આંસુ"
+          ],
+          "ml": [
+            "vellam varunnu",
+            "വെള്ളം വരുന്നു",
+            "kanneer",
+            "കണ്ണീർ"
+          ],
+          "or": [
+            "pani bohuchi",
+            "ପାଣି ବୋହୁଛି",
+            "luha",
+            "ଲୁହ"
+          ],
+          "pa": [
+            "paani aunda",
+            "ਪਾਣੀ ਆਉਂਦਾ",
+            "hanjhu",
+            "ਹੰਝੂ"
           ]
         },
         "concepts": [
@@ -340,6 +702,46 @@
             "கூசுது",
             "velicham",
             "வெளிச்சம்"
+          ],
+          "bn": [
+            "alo chokhe lage",
+            "আলো চোখে লাগে",
+            "chokh dhadhay",
+            "চোখ ধাঁধায়"
+          ],
+          "te": [
+            "velugu guchchu",
+            "వెలుగు గుచ్చు",
+            "kallu jigelu",
+            "కళ్ళు జిగేలు"
+          ],
+          "mr": [
+            "dipat",
+            "दिपत",
+            "ujed tochto",
+            "उजेड टोचतो"
+          ],
+          "gu": [
+            "ajvalu khunche",
+            "અજવાળું ખૂંચે",
+            "aankh anjay",
+            "આંખ અંજાય"
+          ],
+          "ml": [
+            "velicham sahikkan",
+            "വെളിച്ചം സഹിക്കാൻ",
+            "kannu manjalikkunnu",
+            "കണ്ണ് മഞ്ഞളിക്കുന്നു"
+          ],
+          "or": [
+            "chakmak",
+            "ଚକମକ"
+          ],
+          "pa": [
+            "roshni chubhdi",
+            "ਰੋਸ਼ਨੀ ਚੁਭਦੀ",
+            "chundh",
+            "ਚੁੰਧ"
           ]
         },
         "concepts": [
@@ -439,6 +841,48 @@
             "இரத்தம்",
             "rattham",
             "ரத்தம்"
+          ],
+          "bn": [
+            "rokto",
+            "রক্ত",
+            "rokter dela",
+            "রক্তের দলা"
+          ],
+          "te": [
+            "raktham",
+            "రక్తం",
+            "gaddalu",
+            "గడ్డలు"
+          ],
+          "mr": [
+            "rakta",
+            "रक्त",
+            "gathi",
+            "गाठी"
+          ],
+          "gu": [
+            "lohi",
+            "લોહી",
+            "gathha",
+            "ગઠ્ઠા"
+          ],
+          "ml": [
+            "raktham",
+            "രക്തം",
+            "chora",
+            "ചോര"
+          ],
+          "or": [
+            "rakta",
+            "ରକ୍ତ",
+            "raktasraba",
+            "ରକ୍ତସ୍ରାବ"
+          ],
+          "pa": [
+            "khoon",
+            "ਖੂਨ",
+            "lahu",
+            "ਲਹੂ"
           ]
         },
         "concepts": [
@@ -472,6 +916,48 @@
             "காய்ச்சல்",
             "nadukkam",
             "நடுக்கம்"
+          ],
+          "bn": [
+            "jor",
+            "জ্বর",
+            "kanpuni",
+            "কাঁপুনি"
+          ],
+          "te": [
+            "jvaram",
+            "జ్వరం",
+            "vanuku",
+            "వణుకు"
+          ],
+          "mr": [
+            "taap",
+            "ताप",
+            "hudhudi",
+            "हुडहुडी"
+          ],
+          "gu": [
+            "taav",
+            "તાવ",
+            "dhrujari",
+            "ધ્રુજારી"
+          ],
+          "ml": [
+            "പനി",
+            "panikkunnu",
+            "virayal",
+            "വിറയൽ"
+          ],
+          "or": [
+            "jwara",
+            "ଜ୍ୱର",
+            "kampuchi",
+            "କମ୍ପୁଛି"
+          ],
+          "pa": [
+            "bukhar",
+            "ਬੁਖਾਰ",
+            "kamba",
+            "ਕਾਂਬਾ"
           ]
         },
         "concepts": [
@@ -513,6 +999,62 @@
             "தையல் பிரிந்து",
             "punnil sivappu",
             "புண்ணில் சிவப்பு"
+          ],
+          "bn": [
+            "puj",
+            "পুঁজ",
+            "selai khule",
+            "সেলাই খুলে",
+            "selaiye lal",
+            "সেলাইয়ে লাল"
+          ],
+          "te": [
+            "cheemu",
+            "చీము",
+            "kuttlu vidipoyayi",
+            "కుట్లు విడిపోయాయి",
+            "kuttla daggara erra",
+            "కుట్ల దగ్గర ఎర్ర"
+          ],
+          "mr": [
+            "pu yet",
+            "पू येत",
+            "take ughadle",
+            "टाके उघडले",
+            "takyanpashi lal",
+            "टाक्यांपाशी लाल"
+          ],
+          "gu": [
+            "paru",
+            "પરુ",
+            "taka khuli",
+            "ટાંકા ખૂલી",
+            "taka pase lal",
+            "ટાંકા પાસે લાલ"
+          ],
+          "ml": [
+            "pazhuppu",
+            "പഴുപ്പ്",
+            "thunnal azhinju",
+            "തുന്നൽ അഴിഞ്ഞു",
+            "murivil chuvappu",
+            "മുറിവിൽ ചുവപ്പ്"
+          ],
+          "or": [
+            "pija",
+            "ପିଜ",
+            "silai khuli",
+            "ସିଲେଇ ଖୋଲି",
+            "ghaa nali",
+            "ଘା ନାଲି"
+          ],
+          "pa": [
+            "peek",
+            "ਪੀਕ",
+            "tanke khul",
+            "ਟਾਂਕੇ ਖੁੱਲ",
+            "tanke laal",
+            "ਟਾਂਕੇ ਲਾਲ"
           ]
         },
         "concepts": [
@@ -544,6 +1086,48 @@
           "ta": [
             "vayiru vali",
             "வயிறு வலி"
+          ],
+          "bn": [
+            "pete byatha",
+            "পেটে ব্যথা",
+            "pet byatha",
+            "পেট ব্যথা"
+          ],
+          "te": [
+            "kadupu noppi",
+            "కడుపు నొప్పి",
+            "kadupulo noppi",
+            "కడుపులో నొప్పి"
+          ],
+          "mr": [
+            "potat dukhat",
+            "पोटात दुखत",
+            "pot dukhat",
+            "पोट दुखत"
+          ],
+          "gu": [
+            "pet ma dukhavo",
+            "પેટમાં દુખાવો",
+            "pet dukhe",
+            "પેટ દુખે"
+          ],
+          "ml": [
+            "vayaru vedana",
+            "വയറുവേദന",
+            "vayattil vedana",
+            "വയറ്റിൽ വേദന"
+          ],
+          "or": [
+            "peta byatha",
+            "ପେଟ ବ୍ୟଥା",
+            "peta jantrana",
+            "ପେଟ ଯନ୍ତ୍ରଣା"
+          ],
+          "pa": [
+            "dhid vich dard",
+            "ਢਿੱਡ ਵਿੱਚ ਦਰਦ",
+            "pet vich dard",
+            "ਪੇਟ ਵਿੱਚ ਦਰਦ"
           ]
         },
         "concepts": []
@@ -578,6 +1162,52 @@
             "கால் வீக்கம்",
             "kaal vali",
             "கால் வலி"
+          ],
+          "bn": [
+            "paye fola",
+            "পায়ে ফোলা",
+            "pa fule",
+            "পা ফুলে",
+            "paye byatha",
+            "পায়ে ব্যথা"
+          ],
+          "te": [
+            "kaalu vaapu",
+            "కాలు వాపు",
+            "kaalu noppi",
+            "కాలు నొప్పి"
+          ],
+          "mr": [
+            "payala suj",
+            "पायाला सूज",
+            "pay dukhat",
+            "पाय दुखत"
+          ],
+          "gu": [
+            "pag ma sojo",
+            "પગમાં સોજો",
+            "pag dukhe",
+            "પગ દુખે"
+          ],
+          "ml": [
+            "kaalil neerkettu",
+            "കാലിൽ നീർക്കെട്ട്",
+            "kaal vedana",
+            "കാൽ വേദന",
+            "kaalil neer",
+            "കാലിൽ നീര്"
+          ],
+          "or": [
+            "goda phula",
+            "ଗୋଡ ଫୁଲା",
+            "goda byatha",
+            "ଗୋଡ ବ୍ୟଥା"
+          ],
+          "pa": [
+            "latt vich soj",
+            "ਲੱਤ ਵਿੱਚ ਸੋਜ",
+            "latt dard",
+            "ਲੱਤ ਦਰਦ"
           ]
         },
         "concepts": []
@@ -611,6 +1241,48 @@
             "மூச்சு திணறல்",
             "nenju vali",
             "நெஞ்சு வலி"
+          ],
+          "bn": [
+            "shwas kosto",
+            "শ্বাসকষ্ট",
+            "buke byatha",
+            "বুকে ব্যথা"
+          ],
+          "te": [
+            "aayasam",
+            "ఆయాసం",
+            "chathi noppi",
+            "ఛాతి నొప్పి"
+          ],
+          "mr": [
+            "dam lagto",
+            "दम लागतो",
+            "chhatit dukhat",
+            "छातीत दुखत"
+          ],
+          "gu": [
+            "shvas chadhe",
+            "શ્વાસ ચડે",
+            "chhati ma dukhavo",
+            "છાતીમાં દુખાવો"
+          ],
+          "ml": [
+            "shwasam muttal",
+            "ശ്വാസം മുട്ടൽ",
+            "nenjuvedana",
+            "നെഞ്ചുവേദന"
+          ],
+          "or": [
+            "nishwas kasta",
+            "ନିଶ୍ୱାସ କଷ୍ଟ",
+            "chhati byatha",
+            "ଛାତି ବ୍ୟଥା"
+          ],
+          "pa": [
+            "saah charhda",
+            "ਸਾਹ ਚੜ੍ਹਦਾ",
+            "chhati vich dard",
+            "ਛਾਤੀ ਵਿੱਚ ਦਰਦ"
           ]
         },
         "concepts": [
@@ -640,6 +1312,34 @@
           "ta": [
             "arippu",
             "அரிப்பு"
+          ],
+          "bn": [
+            "chulkani",
+            "চুলকানি"
+          ],
+          "te": [
+            "durada",
+            "దురద"
+          ],
+          "mr": [
+            "khaj",
+            "खाज"
+          ],
+          "gu": [
+            "khanjval",
+            "ખંજવાળ"
+          ],
+          "ml": [
+            "chorichil",
+            "ചൊറിച്ചിൽ"
+          ],
+          "or": [
+            "kundei",
+            "କୁଣ୍ଡେଇ"
+          ],
+          "pa": [
+            "khaarish",
+            "ਖਾਰਸ਼"
           ]
         },
         "concepts": [
@@ -669,6 +1369,34 @@
           "ta": [
             "malachikkal",
             "மலச்சிக்கல்"
+          ],
+          "bn": [
+            "koshthokathinno",
+            "কোষ্ঠকাঠিন্য"
+          ],
+          "te": [
+            "malabaddhakam",
+            "మలబద్ధకం"
+          ],
+          "mr": [
+            "baddhakoshtha",
+            "बद्धकोष्ठता"
+          ],
+          "gu": [
+            "kabjiyat",
+            "કબજિયાત"
+          ],
+          "ml": [
+            "malabandham",
+            "മലബന്ധം"
+          ],
+          "or": [
+            "koshthakathinya",
+            "କୋଷ୍ଠକାଠିନ୍ୟ"
+          ],
+          "pa": [
+            "kabz",
+            "ਕਬਜ਼"
           ]
         },
         "concepts": [
@@ -698,6 +1426,37 @@
             "கொஞ்சம் வலி",
             "lesaana vali",
             "லேசான வலி"
+          ],
+          "bn": [
+            "olpo byatha",
+            "অল্প ব্যথা",
+            "halka byatha",
+            "হালকা ব্যথা"
+          ],
+          "te": [
+            "koncham noppi",
+            "కొంచెం నొప్పి"
+          ],
+          "mr": [
+            "thoda dukhat",
+            "थोडं दुखत"
+          ],
+          "gu": [
+            "thodo dukhavo",
+            "થોડો દુખાવો"
+          ],
+          "ml": [
+            "kurachu vedana",
+            "കുറച്ച് വേദന"
+          ],
+          "or": [
+            "tike byatha",
+            "ଟିକେ ବ୍ୟଥା"
+          ],
+          "pa": [
+            "ਥੋੜਾ ਦਰਦ",
+            "ਹਲਕਾ ਦਰਦ",
+            "halka dard"
           ]
         },
         "concepts": []

@@ -1,0 +1,15 @@
+# Santali: a light pack. Drafted, not yet checked by a native speaker.
+# No red-flag keywords and no negation or clause words on purpose: a red flag in Santali is
+# caught from Sarvam's English translation (real mode), and nothing here can change how
+# another language is read. Holds what the app says back and the yes/no words only.
+language: sat
+label: "ᱥᱟᱱᱛᱟᱲᱤ"
+names: ["santali", "santhali", "ᱥᱟᱱᱛᱟᱲᱤ"]
+
+"yes": ["hen", "ᱦᱮᱸ"]
+"no": ["ban", "ᱵᱟᱝ"]
+
+read_back: "ᱟᱢ ᱢᱮᱱ ᱠᱮᱫᱟ: {items}᱾ ᱱᱚᱶᱟ ᱴᱷᱤᱠ ᱜᱮᱭᱟ ᱥᱮ?"
+read_back_general: "ᱟᱢᱟᱜ ᱠᱟᱛᱷᱟ ᱟᱢᱟᱜ ᱰᱟᱠᱴᱟᱨ ᱴᱷᱮᱱ ᱵᱷᱮᱡᱟᱣᱜ ᱠᱟᱱᱟ᱾ ᱴᱷᱤᱠ ᱜᱮᱭᱟ ᱥᱮ?"
+joiner: "ᱟᱨ"
+very: "ᱟᱹᱰᱤ"

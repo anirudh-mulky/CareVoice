@@ -121,9 +121,28 @@ function doctorServer() {
     "GET /api/v1/discharges": () => ({ body: [] }),
     "GET /api/v1/reminders/discharges/d-1": () => ({
       body: [
-        { id: "j-3", day: 3, time: "09:00", text_en: "Time for your eye drops.", due_at: "2026-11-28T03:30:00Z", status: "done", message_id: "m-r3" },
-        { id: "j-6", day: 6, time: "10:00", text_en: "Your eye check-up is tomorrow.", due_at: "2026-12-01T04:30:00Z", status: "pending", message_id: null },
+        {
+          id: "j-3",
+          day: 3,
+          time: "09:00",
+          text_en: "Time for your eye drops.",
+          due_at: "2026-11-28T03:30:00Z",
+          status: "done",
+          message_id: "m-r3",
+        },
+        {
+          id: "j-6",
+          day: 6,
+          time: "10:00",
+          text_en: "Your eye check-up is tomorrow.",
+          due_at: "2026-12-01T04:30:00Z",
+          status: "pending",
+          message_id: null,
+        },
       ],
+    }),
+    "GET /api/v1/reminders/discharges/d-1/adherence": () => ({
+      body: { doses_sent: 8, doses_taken: 6, unscheduled: ["Mystery drops"] },
     }),
     "GET /api/v1/timeline/discharges/d-1": () => ({
       body: {
@@ -131,9 +150,36 @@ function doctorServer() {
         patient_name: "Ramesh",
         status: "understood",
         entries: [
-          { id: "e1", at: "2026-11-26T05:00:00Z", type: "discharge.approved", actor: "doctor", title: "Discharge approved; care card sent to patient and carer", detail: null, tone: "neutral", report_id: null },
-          { id: "e2", at: "2026-11-26T05:10:00Z", type: "teachback.scored", actor: "patient", title: "Teach-back try 1 (patient): named 6 of 6 warning signs, understood", detail: null, tone: "good", report_id: null },
-          { id: "e3", at: "2026-11-28T03:30:00Z", type: "reminder.due", actor: "system", title: "Reminder sent (day 3, 09:00)", detail: "Time for your eye drops.", tone: "neutral", report_id: null },
+          {
+            id: "e1",
+            at: "2026-11-26T05:00:00Z",
+            type: "discharge.approved",
+            actor: "doctor",
+            title: "Discharge approved; care card sent to patient and carer",
+            detail: null,
+            tone: "neutral",
+            report_id: null,
+          },
+          {
+            id: "e2",
+            at: "2026-11-26T05:10:00Z",
+            type: "teachback.scored",
+            actor: "patient",
+            title: "Teach-back try 1 (patient): named 6 of 6 warning signs, understood",
+            detail: null,
+            tone: "good",
+            report_id: null,
+          },
+          {
+            id: "e3",
+            at: "2026-11-28T03:30:00Z",
+            type: "reminder.due",
+            actor: "system",
+            title: "Reminder sent (day 3, 09:00)",
+            detail: "Time for your eye drops.",
+            tone: "neutral",
+            report_id: null,
+          },
         ],
       },
     }),
@@ -158,6 +204,46 @@ test("the patient record shows reminders and a timeline with times", async () =>
   const reminders = screen.getByRole("list", { name: "Reminders" });
   expect(within(reminders).getByText("Sent")).toBeInTheDocument();
   expect(within(reminders).getByText("Upcoming")).toBeInTheDocument();
+  expect(await screen.findByText(/6 of 8/)).toBeInTheDocument();
+  expect(screen.getByText("75%")).toBeInTheDocument();
+  expect(screen.getByText(/No reminders for Mystery drops/)).toBeInTheDocument();
+});
+
+test("a sent dose has an I-took-it button, and tapping it records the dose", async () => {
+  installSynthesis([voice("kn-IN")]);
+  let taken = false;
+  const calls = fakeApi({
+    "GET /api/v1/patient/good": () => ({ body: home }),
+    "GET /api/v1/patient/good/messages": () => ({ body: [] }),
+    "GET /api/v1/patient/good/reminders/today": () => ({
+      body: {
+        recovery_day: 3,
+        language: "kn",
+        reminders: [
+          {
+            kind: "dose",
+            job_id: "j-d1",
+            taken,
+            day: 3,
+            time: "08:00",
+            text: "ಔಷಧಿ ತೆಗೆದುಕೊಳ್ಳುವ ಸಮಯ: Moxifloxacin (1 ಹನಿ).",
+            state: "sent",
+            message_id: "m-d1",
+            played: true,
+          },
+        ],
+      },
+    }),
+    "POST /api/v1/patient/good/reminders/j-d1/taken": () => {
+      taken = true;
+      return { body: { job_id: "j-d1", taken: true } };
+    },
+  });
+  open("/p/good");
+  const card = await screen.findByRole("region", { name: "ಇಂದಿನ ಜ್ಞಾಪನೆ" });
+  await userEvent.click(within(card).getByRole("button", { name: /ತೆಗೆದುಕೊಂಡೆ/ }));
+  expect(await within(card).findByText("ತೆಗೆದುಕೊಳ್ಳಲಾಗಿದೆ")).toBeInTheDocument();
+  expect(calls.some((c) => c.path.endsWith("/j-d1/taken"))).toBe(true);
 });
 
 test("simulate next day reports the new day and reminders sent", async () => {

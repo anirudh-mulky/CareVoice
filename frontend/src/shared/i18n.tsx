@@ -1,14 +1,16 @@
 import { createContext, type ReactNode, useCallback, useContext, useMemo, useState } from "react";
 import en from "@/i18n/en.json";
-import hi from "@/i18n/hi.json";
-import kn from "@/i18n/kn.json";
-import ta from "@/i18n/ta.json";
-import { isLang, type Lang } from "./languages";
+import { isLang, LANG_CODES, type Lang } from "./languages";
 
 export type MessageKey = keyof typeof en;
 type Messages = Record<MessageKey, string>;
 
-export const MESSAGES: Record<Lang, Partial<Messages>> = { en, kn, hi, ta };
+// One file per language in src/i18n/; a key missing from one falls back to English.
+const FILES = import.meta.glob<Partial<Messages>>("../i18n/*.json", { eager: true, import: "default" });
+
+export const MESSAGES = Object.fromEntries(
+  LANG_CODES.map((code) => [code, FILES[`../i18n/${code}.json`] ?? {}]),
+) as Record<Lang, Partial<Messages>>;
 
 /** Look up a UI string in a language, falling back to English, and fill {placeholders}. */
 export function translate(

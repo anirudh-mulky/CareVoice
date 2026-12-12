@@ -1,5 +1,6 @@
 from pathlib import Path
 
+import pytest
 from fastapi import FastAPI
 from fastapi.testclient import TestClient
 
@@ -30,16 +31,41 @@ def test_removing_a_module_from_the_list_turns_it_off(tmp_path: Path) -> None:
         assert client.post("/api/v1/discharges", json={}).status_code == 404
 
 
-def test_old_demo_database_is_rebuilt_instead_of_crashing(tmp_path: Path) -> None:
+def test_old_database_is_upgraded_in_place_without_losing_data(tmp_path: Path) -> None:
+    from sqlalchemy import inspect, text
+
+    from app.core.db import Database
+
+    settings = make_settings(tmp_path)
+    with TestClient(create_app(settings)):
+        pass  # seed demo data
+    old = Database(settings.database_url)
+    with old.engine.begin() as conn:
+        before = conn.execute(text("SELECT count(*) FROM discharges")).scalar_one()
+        conn.execute(text("ALTER TABLE users DROP COLUMN password_hash"))
+    old.engine.dispose()
+    with TestClient(create_app(settings)) as client:
+        client.post("/api/v1/auth/demo").raise_for_status()
+        assert len(client.get("/api/v1/discharges").json()) == before
+    engine = Database(settings.database_url).engine
+    assert "password_hash" in {c["name"] for c in inspect(engine).get_columns("users")}
+    engine.dispose()
+
+
+def test_a_change_that_needs_a_migration_stops_startup_and_keeps_the_data(tmp_path: Path) -> None:
     from sqlalchemy import text
 
     from app.core.db import Database
 
     settings = make_settings(tmp_path)
+    with TestClient(create_app(settings)):
+        pass
     old = Database(settings.database_url)
-    old.create_all()
     with old.engine.begin() as conn:
-        conn.execute(text("ALTER TABLE discharges DROP COLUMN side"))
+        before = conn.execute(text("SELECT count(*) FROM hospitals")).scalar_one()
+        conn.execute(text("ALTER TABLE hospitals DROP COLUMN city"))  # NOT NULL: can't be added
+    with pytest.raises(RuntimeError, match="out of date"), TestClient(create_app(settings)):
+        pass
+    with old.engine.begin() as conn:
+        assert conn.execute(text("SELECT count(*) FROM hospitals")).scalar_one() == before
     old.engine.dispose()
-    with TestClient(create_app(settings)) as client:
-        assert client.get("/api/v1/discharges").status_code == 200

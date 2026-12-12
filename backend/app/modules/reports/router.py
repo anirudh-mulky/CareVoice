@@ -4,7 +4,7 @@ from fastapi import APIRouter, Depends, Query, Request
 from fastapi.responses import FileResponse, Response
 from sqlalchemy.orm import Session
 
-from app.core.context import current_doctor
+from app.core.context import current_doctor, require_staff
 from app.core.db import get_session
 from app.core.errors import AppError
 from app.core.models import ReportStatus, ReportType
@@ -23,7 +23,9 @@ from app.modules.reports.schemas import (
 # Patient and carer: no login, the link token is the key.
 patient_router = APIRouter(prefix="/api/v1/patient", tags=["patient"])
 # Doctor: confirmed reports only.
-staff_router = APIRouter(prefix="/api/v1/reports", tags=["reports"])
+staff_router = APIRouter(
+    prefix="/api/v1/reports", tags=["reports"], dependencies=[Depends(require_staff)]
+)
 
 
 @patient_router.post("/{token}/reports", response_model=ReadBack, status_code=201)

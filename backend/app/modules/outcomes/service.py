@@ -11,7 +11,7 @@
 """
 
 import uuid
-from datetime import datetime
+from datetime import UTC, datetime
 from functools import lru_cache
 from pathlib import Path
 from typing import Any, cast
@@ -59,6 +59,7 @@ from app.modules.outcomes.schemas import (
     SentMessage,
 )
 from app.providers.registry import ProviderRegistry
+from app.rules.lexicon import get_lexicon
 
 HERE = Path(__file__).parent
 PATIENT_KINDS = (MessageKind.safety, MessageKind.remedy, MessageKind.doctor_reply)
@@ -112,7 +113,19 @@ class Episode:
         template = session.get(Template, (discharge.template_id, discharge.template_version))
         assert patient is not None and template is not None
         self.discharge, self.patient, self.template = discharge, patient, template
-        self.lang = patient.preferred_language
+        # Replies follow the language the patient last spoke in (spec), not only the one set
+        # at discharge: a Kannada patient who reported in Tamil gets the answer in Tamil.
+        last = session.scalars(
+            select(Report.detected_language)
+            .where(
+                Report.discharge_id == discharge.id,
+                Report.confirmed_by_patient.is_(True),
+                Report.detected_language.is_not(None),
+            )
+            .order_by(Report.created_at.desc())
+        ).first()
+        spoken = last if last in get_lexicon().languages else None
+        self.lang = spoken or patient.preferred_language
         self.translation = session.get(
             TemplateTranslation, (template.id, template.version, self.lang)
         )
@@ -473,14 +486,23 @@ def _discharge(session: Session, hospital_id: uuid.UUID, discharge_id: uuid.UUID
     return discharge
 
 
+def _aware(value: datetime) -> datetime:
+    return value if value.tzinfo else value.replace(tzinfo=UTC)
+
+
 def handle_alert(
     session: Session,
     bus: EventBus,
     hospital_id: uuid.UUID,
     doctor_id: uuid.UUID,
     discharge_id: uuid.UUID,
+    action: str = "no_action_needed",
+    note: str | None = None,
+    actor_type: ActorType = ActorType.doctor,
 ) -> ActionResult:
-    """The doctor has dealt with the alert: return to where the episode was before it."""
+    """The doctor has dealt with the alert: return to where the episode was before it.
+
+    What they did (and an optional note) goes into the event, the audit trail."""
     discharge = _discharge(session, hospital_id, discharge_id)
     if discharge.status is not DischargeStatus.alert:
         raise AppError(409, "not_alert", "This patient has no open alert.")
@@ -510,9 +532,16 @@ def handle_alert(
             type=ALERT_HANDLED,
             hospital_id=discharge.hospital_id,
             discharge_id=discharge.id,
-            actor_type=ActorType.doctor,
+            actor_type=actor_type,
             actor_id=doctor_id,
             payload={
+                "action": action,
+                "note": note,
+                "waited_seconds": int(
+                    (datetime.now(UTC) - _aware(last_alert.created_at)).total_seconds()
+                )
+                if last_alert
+                else None,
                 "status_after": discharge.status.value,
                 "reports_marked_seen": int(getattr(seen, "rowcount", 0) or 0),
             },

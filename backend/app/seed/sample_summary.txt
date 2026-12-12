@@ -1,0 +1,27 @@
+CITY EYE HOSPITAL, BENGALURU                      SYNTHETIC DEMO DOCUMENT - NOT A REAL PATIENT
+DISCHARGE SUMMARY
+
+Name: Mr. Ramesh Kumar          Age/Sex: 68 / M          Hospital No: DEMO-0042
+Phone: 98450 12345              Date of admission: 10/12/2026          Date of discharge: 11/12/2026
+Consultant: Dr. A. Rao (Ophthalmology)
+
+Diagnosis: Senile mature cataract, right eye
+Procedure: Phacoemulsification with foldable IOL, right eye, on 10/12/2026
+Allergies: Sulfa drugs (rash)
+Past history: Type 2 diabetes mellitus, Hypertension
+Course in hospital: Uneventful. Vision on day 1: 6/12 in the right eye.
+Condition at discharge: Stable
+
+Medicines on discharge:
+1. E/D Moxifloxacin 0.5% 1 drop 4 times a day in right eye x 1 week
+2. E/D Prednisolone acetate 1% 1 drop 4 times a day in right eye x 4 weeks
+3. Tab Metformin 500 mg BD after food (usual medicine, continue)
+4. Tab Amlodipine 5 mg OD (usual medicine, continue)
+
+Advice:
+- Do not rub or press the operated eye
+- Wear the eye shield while sleeping for 1 week
+- Do not wash your head for 1 week
+- Check your blood sugar every morning
+Follow up: Eye OPD, on 18/12/2026, with this summary
+In case of emergency call the hospital.

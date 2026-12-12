@@ -1,0 +1,87 @@
+# Bengali lexicon: Bengali script and romanised. Drafted, not yet checked by a native speaker.
+# Negation and clause words join a list shared by every language: add only words that
+# cannot mean anything else in another language.
+language: bn
+label: বাংলা
+names: [bengali, bangla, বাংলা]
+
+concepts:
+  pain:
+    label: ব্যথা
+    keywords: [byatha, ব্যথা, betha, bytha, jontrona, যন্ত্রণা]
+  redness:
+    label: লাল ভাব
+    keywords: [lal, লাল, lalche, লালচে]
+  vision_loss:
+    label: দেখতে না পাওয়া
+    keywords: [dekhte pachchi na, dekhte pacchi na, দেখতে পাচ্ছি না, dekhte pai na, দেখতে পাই না, andhokar, অন্ধকার]
+  blur:
+    label: ঝাপসা দেখা
+    keywords: [jhapsa, ঝাপসা, jhapsha, ghola, ঘোলা]
+  pus:
+    label: পুঁজ
+    keywords: [puj, পুঁজ, pooj]
+  discharge:
+    label: চটচটে রস
+    keywords: [chatchate, চটচটে, athalo, আঠালো]
+  flashes:
+    label: আলোর ঝিলিক বা কালো দাগ
+    keywords: [jhilik, ঝিলিক, kalo dag, কালো দাগ, porda, পর্দা]
+  vomiting:
+    label: বমি
+    keywords: [bomi, বমি, boumi]
+  nausea:
+    label: গা গোলানো
+    keywords: [ga gulono, গা গুলোনো, ga golano, গা গোলানো]
+  bleeding:
+    label: রক্তপাত
+    keywords: [rokto, রক্ত, roktopat, রক্তপাত, rokter dela, রক্তের দলা]
+  fever:
+    label: জ্বর
+    keywords: [jor, জ্বর, jwor, kanpuni, কাঁপুনি, kapuni]
+  swelling:
+    label: ফোলা
+    keywords: [fola, ফোলা, fule geche, ফুলে গেছে, phola]
+  wound_problem:
+    label: সেলাই খুলে যাওয়া
+    keywords: [selai khule, সেলাই খুলে, ghaa khule, ঘা খুলে]
+  breathless:
+    label: শ্বাসকষ্ট বা বুকে ব্যথা
+    keywords: [shwas kosto, শ্বাসকষ্ট, shash kosto, nishwas nite kosto, buke byatha, বুকে ব্যথা]
+  itching:
+    label: চুলকানি
+    keywords: [chulkani, চুলকানি, chulkacche, চুলকাচ্ছে, kirkir, কিরকির]
+  watering:
+    label: চোখ দিয়ে জল পড়া
+    keywords: [jol pore, জল পড়ে, jol porche, জল পড়ছে, chokher jol, চোখের জল]
+  glare:
+    label: আলো চোখে লাগা
+    keywords: [alo chokhe lage, আলো চোখে লাগে, chokh dhadhay, চোখ ধাঁধায়]
+  constipation:
+    label: কোষ্ঠকাঠিন্য
+    keywords: [koshthokathinno, কোষ্ঠকাঠিন্য, kosto kathinno, paykhana hocche na, পায়খানা হচ্ছে না]
+
+negation_before: []
+# "byatha nei" = no pain.
+negation_after: [na, না, nei, নেই, nai, নাই]
+negation_suffixes: []
+# "byatha komche na" = the pain is NOT reducing: still escalate.
+negation_blockers: [kom, কম, komche, কমছে, thamche, থামছে, sarche, সারছে]
+clause_breakers: [kintu, কিন্তু, tobe, তবে, ebong, এবং]
+
+# Everyday Bengali words that another language's keyword would read as a symptom:
+# "ache" (আছে) means "there is", not the English "ache".
+false_friends: [ache, achhe]
+
+intensifiers: [khub, খুব, bhishon, ভীষণ, onek, অনেক, beshi, বেশি]
+mild: [olpo, অল্প, ektu, একটু, halka, হালকা]
+onset_words: [kal, কাল, gotokal, গতকাল, aaj, আজ, sokale, সকালে, raate, রাতে]
+duration_units: [din, দিন, ghonta, ঘণ্টা]
+
+"yes": [ha, হ্যাঁ, haan, hya, thik, ঠিক]
+"no": [na, না, bhul, ভুল, noy, নয়]
+
+read_back: "আপনি বললেন: {items}। এটা কি ঠিক?"
+read_back_general: "আপনার কথা আপনার ডাক্তারের কাছে পাঠানো হবে। ঠিক আছে?"
+joiner: আর
+very: খুব

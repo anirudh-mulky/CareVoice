@@ -16,6 +16,7 @@ from app.core.events import (
     REPORT_ALERT,
 )
 from app.modules.demo.service import seed_id
+from tests.support import CONSENT
 
 RAMESH = (
     "Ramesh, 68, cataract right eye, standard template, "
@@ -35,7 +36,13 @@ def db_of(client: TestClient) -> Database:
 def approve(client: TestClient) -> str:
     card = client.post("/api/v1/discharges/extract", json={"transcript": RAMESH}).json()["card"]
     draft = client.post("/api/v1/discharges", json=card).json()
-    assert client.post(f"/api/v1/discharges/{draft['id']}/approve").status_code == 200
+    assert (
+        client.post(
+            f"/api/v1/discharges/{draft['id']}/approve",
+            json=CONSENT,
+        ).status_code
+        == 200
+    )
     discharge_id: str = draft["id"]
     return discharge_id
 
@@ -130,20 +137,30 @@ def test_handling_the_alert_returns_to_the_status_before_it(
     assert status_of(client, discharge_id) == "understood"
     rid = report(client, token, RED_EYE)
     assert status_of(client, discharge_id) == "alert"
+    row = next(d for d in client.get("/api/v1/discharges").json() if d["id"] == discharge_id)
+    assert row["alert_since"] and row["alert_report_id"] == rid and row["alert_opened"] is False
 
-    res = client.post(f"/api/v1/discharges/{discharge_id}/alert/handled")
+    url = f"/api/v1/discharges/{discharge_id}/alert/handled"
+    assert client.post(url, json={}).status_code == 422  # the doctor must say what they did
+    res = client.post(url, json={"action": "called_patient", "note": "Coming in at 4 pm."})
     assert res.status_code == 200
     assert res.json()["discharge_status"] == "understood"
     assert status_of(client, discharge_id) == "understood"
     assert client.get(f"/api/v1/reports/{rid}").json()["status"] == "seen"
-    assert len(events(client, ALERT_HANDLED, discharge_id)) == 1
-    again = client.post(f"/api/v1/discharges/{discharge_id}/alert/handled")
+    handled = events(client, ALERT_HANDLED, discharge_id)
+    assert len(handled) == 1
+    assert handled[0].payload["action"] == "called_patient"
+    assert handled[0].payload["note"] == "Coming in at 4 pm."
+    assert handled[0].payload["waited_seconds"] >= 0
+    again = client.post(url, json={"action": "called_patient"})
     assert again.status_code == 409
 
 
 def test_the_seeded_alert_can_be_handled(client: TestClient) -> None:
     murugan = str(seed_id("discharge:murugan"))
-    res = client.post(f"/api/v1/discharges/{murugan}/alert/handled")
+    res = client.post(
+        f"/api/v1/discharges/{murugan}/alert/handled", json={"action": "asked_to_come_in"}
+    )
     assert res.status_code == 200 and res.json()["discharge_status"] == "sent"
 
 
@@ -316,11 +333,33 @@ def test_closing_the_episode_stops_the_links(client: TestClient, ramesh: tuple[s
     res = client.post(f"/api/v1/discharges/{discharge_id}/close")
     assert res.status_code == 200 and res.json()["discharge_status"] == "closed"
     assert status_of(client, discharge_id) == "closed"
-    assert client.get(f"/api/v1/patient/{token}").status_code == 404
+    closed_page = client.get(f"/api/v1/patient/{token}")
+    assert closed_page.status_code == 410
+    assert closed_page.json()["error"]["code"] == "care_closed"
+    assert closed_page.json()["error"]["details"]["hospital_phone"]
+    assert closed_page.json()["error"]["details"]["language"] == "kn"
+    # No new links for a closed episode, and it is not in the demo patient picker.
+    assert client.post(f"/api/v1/delivery/discharges/{discharge_id}/links").status_code == 409
+    names = [d["patient_name"] for d in client.get("/api/v1/delivery/demo-links").json()]
+    assert "Ramesh" not in names
     assert client.post(f"/api/v1/reports/{rid}/reply", json={"text": "Hi"}).status_code == 409
     assert client.get(f"/api/v1/reports/{rid}/actions").json()["can_close"] is False
     closed = events(client, EPISODE_CLOSED, discharge_id)
-    # Two links from delivery and two from the doctor's "Links" button: all revoked.
-    assert closed[0].payload["links_revoked"] == 4
+    # The doctor's "Links" button replaced delivery's two links; closing revokes the live two.
+    assert closed[0].payload["links_revoked"] == 2
     # Closing twice is harmless.
     assert client.post(f"/api/v1/discharges/{discharge_id}/close").status_code == 200
+
+
+def test_the_reply_goes_in_the_language_the_patient_last_spoke(
+    client: TestClient, ramesh: tuple[str, str]
+) -> None:
+    """Seen live: a Kannada patient reported in Tamil; the reply box still said Kannada."""
+    _, token = ramesh
+    rid = report(client, token, "என் பரிசோதனை எப்போது?", language="ta")
+    actions = client.get(f"/api/v1/reports/{rid}/actions").json()
+    assert actions["language"] == "ta"
+    preview = client.post(
+        f"/api/v1/reports/{rid}/reply/preview", json={"text": "Please come to the hospital today."}
+    ).json()
+    assert preview["language"] == "ta"

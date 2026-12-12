@@ -14,7 +14,18 @@ from sqlalchemy import select, update
 from sqlalchemy.orm import Session
 
 from app.core.errors import AppError
-from app.core.models import AccessToken, ActorType, Discharge, Template
+from app.core.hospital import hospital_phone
+from app.core.models import (
+    AccessToken,
+    ActorType,
+    Carer,
+    Discharge,
+    DischargeStatus,
+    Hospital,
+    Patient,
+    PushSubscription,
+    Template,
+)
 
 LINK_PREFIX = "/p/"
 GRACE_DAYS = 30
@@ -56,6 +67,7 @@ class PatientAccess:
     hospital_id: uuid.UUID
     recipient_type: ActorType  # patient or carer
     recipient_id: uuid.UUID
+    token_id: uuid.UUID | None = None  # the link itself (web push subscriptions hang off it)
 
 
 def _aware(value: datetime) -> datetime:
@@ -67,9 +79,31 @@ def resolve_token(session: Session, token: str) -> PatientAccess:
     row = None
     if 10 <= len(token) <= 64:
         row = session.scalar(select(AccessToken).where(AccessToken.token_hash == _hash(token)))
+    if row is not None and (
+        row.revoked_at is not None or _aware(row.expires_at) < datetime.now(UTC)
+    ):
+        # A closed episode gets its own kind screen with the hospital's number, not "invalid".
+        discharge = session.get(Discharge, row.discharge_id)
+        if discharge is not None and discharge.status is DischargeStatus.closed:
+            hospital = session.get(Hospital, discharge.hospital_id)
+            person = session.get(
+                Carer if row.recipient_type is ActorType.carer else Patient, row.recipient_id
+            )
+            raise AppError(
+                410,
+                "care_closed",
+                "Your care at home has finished. If you are worried, call the hospital.",
+                {
+                    "hospital_phone": hospital_phone(hospital),
+                    "hospital_name": hospital.name if hospital else None,
+                    "language": getattr(person, "preferred_language", None),
+                },
+            )
     if row is None or row.revoked_at is not None or _aware(row.expires_at) < datetime.now(UTC):
         raise AppError(404, "link_invalid", "This link is not valid any more.")
-    return PatientAccess(row.discharge_id, row.hospital_id, row.recipient_type, row.recipient_id)
+    return PatientAccess(
+        row.discharge_id, row.hospital_id, row.recipient_type, row.recipient_id, row.id
+    )
 
 
 def revoke_tokens(session: Session, discharge_id: uuid.UUID) -> int:
@@ -77,6 +111,34 @@ def revoke_tokens(session: Session, discharge_id: uuid.UUID) -> int:
     result = session.execute(
         update(AccessToken)
         .where(AccessToken.discharge_id == discharge_id, AccessToken.revoked_at.is_(None))
+        .values(revoked_at=datetime.now(UTC))
+    )
+    # The phones that turned on reminders from those links stop getting them too.
+    session.execute(
+        update(PushSubscription)
+        .where(PushSubscription.discharge_id == discharge_id, PushSubscription.revoked_at.is_(None))
+        .values(revoked_at=datetime.now(UTC))
+    )
+    return int(getattr(result, "rowcount", 0) or 0)
+
+
+def revoke_recipient_tokens(
+    session: Session, discharge_id: uuid.UUID, recipient_id: uuid.UUID
+) -> int:
+    """Revoke one person's earlier links for an episode (a new link replaces them)."""
+    result = session.execute(
+        update(AccessToken)
+        .where(
+            AccessToken.discharge_id == discharge_id,
+            AccessToken.recipient_id == recipient_id,
+            AccessToken.revoked_at.is_(None),
+        )
+        .values(revoked_at=datetime.now(UTC))
+    )
+    # The phones that turned on reminders from those links stop getting them too.
+    session.execute(
+        update(PushSubscription)
+        .where(PushSubscription.discharge_id == discharge_id, PushSubscription.revoked_at.is_(None))
         .values(revoked_at=datetime.now(UTC))
     )
     return int(getattr(result, "rowcount", 0) or 0)

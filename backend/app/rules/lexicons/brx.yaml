@@ -1,0 +1,15 @@
+# Bodo: a light pack. Drafted, not yet checked by a native speaker.
+# No red-flag keywords and no negation or clause words on purpose: a red flag in Bodo is
+# caught from Sarvam's English translation (real mode), and nothing here can change how
+# another language is read. Holds what the app says back and the yes/no words only.
+language: brx
+label: "बर'"
+names: ["bodo", "boro", "बर'"]
+
+"yes": ["hoi", "हय"]
+"no": ["nonga", "नंगा"]
+
+read_back: "नों बुङो: {items}। बेयो थार नामा?"
+read_back_general: "नोंनि खौरांखौ नोंनि डाक्टरआव दैथि होनो। जायगौ नामा?"
+joiner: "आरो"
+very: "जोबोद"

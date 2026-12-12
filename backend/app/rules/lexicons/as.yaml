@@ -1,0 +1,15 @@
+# Assamese: a light pack. Drafted, not yet checked by a native speaker.
+# No red-flag keywords and no negation or clause words on purpose: a red flag in Assamese is
+# caught from Sarvam's English translation (real mode), and nothing here can change how
+# another language is read. Holds what the app says back and the yes/no words only.
+language: as
+label: "অসমীয়া"
+names: ["assamese", "asamiya", "অসমীয়া"]
+
+"yes": ["hoy", "হয়", "thik", "ঠিক"]
+"no": ["nohoy", "নহয়", "bhul", "ভুল"]
+
+read_back: "আপুনি ক'লে: {items}। এইটো শুদ্ধ নে?"
+read_back_general: "আপোনাৰ কথা আপোনাৰ চিকিৎসকলৈ পঠিওৱা হ'ব। ঠিক আছে নে?"
+joiner: "আৰু"
+very: "বৰ"

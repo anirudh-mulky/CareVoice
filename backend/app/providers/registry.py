@@ -25,13 +25,16 @@ from app.providers.base import (
     Translator,
     TTSProvider,
 )
+from app.providers.bhashini.client import BhashiniClient, BhashiniTranslator
 from app.providers.failover import (
+    ChainTranslator,
     FailingLLM,
     FailingTranslator,
     FailoverTranslator,
     ToEnglishTranslator,
     simulated,
 )
+from app.providers.gemini.reader import GeminiReader
 from app.providers.llm.anthropic import AnthropicLLM
 from app.providers.llm.demo import DemoLLM
 from app.providers.llm.groq import GroqLLM
@@ -67,6 +70,19 @@ LLM_ADAPTERS: dict[str, Factory] = {
 }
 
 
+def _bhashini_translator(api_key: str, settings: Settings) -> Any:
+    """Bhashini first (free); Sarvam answers when Bhashini fails, if its key is set."""
+    if not settings.bhashini_user_id.strip():
+        raise ProviderError("BHASHINI_USER_ID is not set")
+    bhashini = BhashiniTranslator(
+        BhashiniClient(settings.bhashini_user_id.strip(), api_key, settings)
+    )
+    sarvam_key = _secret(settings, "sarvam_api_key")
+    if not sarvam_key:
+        return bhashini
+    return ChainTranslator(bhashini, SarvamTranslator(SarvamClient(sarvam_key, settings)))
+
+
 def _llm(api_key: str, settings: Settings) -> Any:
     """The configured LLM adapter, for LLM translation."""
     name = settings.llm_provider.strip().lower()
@@ -88,7 +104,7 @@ REAL_PROVIDERS: dict[ProviderKind, dict[str, RealSpec]] = {
     },
     ProviderKind.translator: {
         "sarvam": RealSpec("sarvam_api_key", lambda key, s: SarvamTranslator(SarvamClient(key, s))),
-        "bhashini": RealSpec("bhashini_api_key"),
+        "bhashini": RealSpec("bhashini_api_key", _bhashini_translator),
         # Translate live texts with the configured LLM (one LLM key is enough).
         "llm": RealSpec("llm_api_key", lambda key, s: LLMTranslator(_llm(key, s))),
     },
@@ -130,6 +146,13 @@ class ProviderRegistry:
         for kind in ProviderKind:
             self._active[kind], self._status[kind] = self._resolve(kind)
         self._simulate_failures(simulated(settings.simulate_failures))
+        # Photos of discharge summaries: Gemini first when its key is set (real mode only).
+        gemini_key = _secret(settings, "gemini_api_key")
+        self.photo_reader: Any = (
+            GeminiReader(gemini_key, settings)
+            if settings.provider_mode != "demo" and gemini_key
+            else None
+        )
         # Translation fails over to the phrasebook, then keeps the original wording.
         self._active[ProviderKind.translator] = FailoverTranslator(
             self._active[ProviderKind.translator], self._demo[ProviderKind.translator]

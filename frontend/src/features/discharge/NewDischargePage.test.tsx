@@ -1,5 +1,5 @@
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
-import { render, screen, waitFor, within } from "@testing-library/react";
+import { fireEvent, render, screen, waitFor, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { MemoryRouter } from "react-router-dom";
 import { afterEach } from "vitest";
@@ -18,12 +18,27 @@ const card = (extra: string[]) => ({
   carer_phone: null,
   extra_instructions: extra,
 });
-const out = (extra: string[], unclear: string[], status = "draft") => ({
+let CONSENTED = true; // Ramesh agreed at an earlier discharge
+const TIMOLO = "Timolos eye drops 1 drop every week";
+const hintsOf = (extras: string[], checked: string[] = []) =>
+  extras.includes(TIMOLO) && !checked.includes("Timolos Eye Drops")
+    ? {
+        "extra_instructions[0]": {
+          message: '"Timolos Eye Drops" is not a medicine we know. Did you mean Timolol? Fix the name, or confirm it.',
+          suggestion: "Timolol",
+          misheard: "Timolos",
+          medicine_name: "Timolos Eye Drops",
+          can_confirm: true,
+        },
+      }
+    : {};
+const out = (extra: string[], unclear: string[], status = "draft", checked: string[] = []) => ({
+  hints: hintsOf(extra, checked),
   id: "d-1",
   status,
   card: card(extra),
   unclear_fields: unclear,
-  patient: { id: "p-1", name: "Ramesh", age: 68, preferred_language: "kn" },
+  patient: { id: "p-1", name: "Ramesh", age: 68, preferred_language: "kn", consented: CONSENTED },
   template_version: 1,
   discharged_on: "2026-11-27",
   recovery_day: 1,
@@ -32,18 +47,25 @@ const out = (extra: string[], unclear: string[], status = "draft") => ({
 });
 
 /** Unclear while any extra mentions drops without a dose, like the real server. */
-const unclearOf = (extras: string[]) =>
-  extras.flatMap((e, i) => (/drops/i.test(e) && !/\d/.test(e) ? [`extra_instructions[${i}]`] : []));
+const unclearOf = (extras: string[], checked: string[] = []) =>
+  extras.flatMap((e, i) =>
+    (/drops/i.test(e) && !/\d/.test(e)) || (e === TIMOLO && !checked.includes("Timolos Eye Drops"))
+      ? [`extra_instructions[${i}]`]
+      : [],
+  );
 
-function renderPage() {
+function renderPage({ dictate = true }: { dictate?: boolean } = {}) {
   const client = new QueryClient({ defaultOptions: { queries: { retry: false } } });
-  return render(
+  const view = render(
     <QueryClientProvider client={client}>
       <MemoryRouter>
         <NewDischargePage />
       </MemoryRouter>
     </QueryClientProvider>,
   );
+  // The page opens on "Snap the summary"; these tests dictate.
+  if (dictate) fireEvent.click(screen.getByRole("tab", { name: /Dictate/ }));
+  return view;
 }
 
 function serverWith(extras: string[]) {
@@ -66,7 +88,8 @@ function serverWith(extras: string[]) {
     },
     "PATCH /api/v1/discharges/:id": (body) => {
       current = (body as { extra_instructions: string[] }).extra_instructions;
-      return { body: out(current, unclearOf(current)) };
+      const checked = (body as { checked_medicines?: string[] }).checked_medicines ?? [];
+      return { body: out(current, unclearOf(current, checked), "draft", checked) };
     },
     "GET /api/v1/delivery/discharges/:id/preview": () => ({
       body: {
@@ -90,12 +113,16 @@ function serverWith(extras: string[]) {
     }),
     "POST /api/v1/discharges/:id/approve": () =>
       unclearOf(current).length
-        ? { status: 422, body: { error: { code: "unclear_fields", message: "Fix", details: { unclear_fields: unclearOf(current) } } } }
+        ? {
+            status: 422,
+            body: { error: { code: "unclear_fields", message: "Fix", details: { unclear_fields: unclearOf(current) } } },
+          }
         : { body: { outcome: "approved", discharge: out(current, [], "sent") } },
   });
 }
 
 afterEach(() => {
+  CONSENTED = true;
   vi.unstubAllGlobals();
   removeRecognition();
 });
@@ -164,7 +191,7 @@ test("the steps show where the doctor is, and the example sentence can be used",
   const calls = serverWith([]);
   renderPage();
   const steps = screen.getByRole("list", { name: "Discharge steps" });
-  expect(within(steps).getByText("Dictate").closest("li")).toHaveAttribute("aria-current", "step");
+  expect(within(steps).getByText("Capture").closest("li")).toHaveAttribute("aria-current", "step");
 
   await userEvent.click(screen.getByRole("button", { name: /Use the example sentence/ }));
   await screen.findByText("Discharge card");
@@ -184,4 +211,92 @@ test("the doctor previews the patient's Kannada card before approving", async ()
   const preview = await screen.findByRole("region", { name: "Patient preview" });
   expect(within(preview).getByText(/ಕಣ್ಣು ಹೆಚ್ಚು ಕೆಂಪಾಗುತ್ತಿದ್ದರೆ/)).toBeInTheDocument();
   expect(within(preview).getByText("Not translated: shown in English")).toBeInTheDocument();
+});
+
+test("a new patient's consent is asked once, then sent with the approval", async () => {
+  CONSENTED = false;
+  const calls = serverWith([]);
+  renderPage();
+  await dictate("Ramesh, 68, cataract right eye, language Kannada");
+  expect(await screen.findByText(/Consent · first time only/)).toBeInTheDocument();
+  const approve = screen.getByRole("button", { name: /approve and send/i });
+  expect(approve).toBeDisabled();
+  await userEvent.click(screen.getByRole("button", { name: "Carer" }));
+  expect(approve).toBeDisabled(); // and how they agreed
+  await userEvent.click(screen.getByRole("button", { name: "Said yes" }));
+  await waitFor(() => expect(approve).toBeEnabled());
+  await userEvent.click(approve);
+  await screen.findByText("Discharge approved");
+  expect(calls.find((c) => c.path.endsWith("/approve"))?.body).toEqual({ consent_by: "carer", consent_method: "spoken" });
+});
+
+test("a misheard medicine name says what it may be, and one tap fixes it", async () => {
+  const calls = serverWith([TIMOLO]);
+  renderPage();
+  await dictate("Raghav, 70, cataract left eye, Timolos eye drops 1 drop every week, language Kannada");
+  expect(await screen.findByText(/Did you mean Timolol\?/)).toBeInTheDocument();
+  expect(screen.getByRole("button", { name: /approve and send/i })).toBeDisabled();
+  await userEvent.click(screen.getByRole("button", { name: "Use Timolol" }));
+  expect(screen.getByLabelText("Instruction 1")).toHaveValue("Timolol eye drops 1 drop every week");
+  await waitFor(
+    () =>
+      expect(calls.filter((c) => c.method === "PATCH").at(-1)?.body).toMatchObject({
+        extra_instructions: ["Timolol eye drops 1 drop every week"],
+      }),
+    { timeout: 3000 },
+  );
+});
+
+test("a medicine the app does not know can be confirmed by the doctor", async () => {
+  const calls = serverWith([TIMOLO]);
+  renderPage();
+  await dictate("Raghav, 70, cataract left eye, Timolos eye drops 1 drop every week, language Kannada");
+  await userEvent.click(await screen.findByRole("button", { name: /Timolos Eye Drops is correct/ }));
+  await waitFor(
+    () =>
+      expect(calls.filter((c) => c.method === "PATCH").at(-1)?.body).toMatchObject({
+        checked_medicines: ["Timolos Eye Drops"],
+      }),
+    { timeout: 3000 },
+  );
+  await waitFor(() => expect(screen.queryByText(/Did you mean Timolol/)).not.toBeInTheDocument());
+});
+
+test("the nurse snaps the sample summary and the card shows what it read", async () => {
+  fakeApi({
+    "GET /api/v1/discharges/templates": () => ({ body: [CATARACT] }),
+    "GET /api/v1/discharges/summary/sample": () => ({ body: "Name: Ramesh Kumar\nAllergies: Sulfa drugs" }),
+    "POST /api/v1/discharges/summary": () => ({
+      body: {
+        transcript: "Name: Ramesh Kumar\nAllergies: Sulfa drugs",
+        card: {
+          ...card(["Metformin 500 mg twice a day, after food"]),
+          language: null,
+          source: "summary",
+          diagnosis: "Senile cataract, right eye",
+          allergies: ["Sulfa drugs"],
+          conditions: ["Type 2 diabetes"],
+          allergy_checked: false,
+        },
+        unclear_fields: ["language"],
+        hints: {},
+        source: "rules",
+        needs_review: false,
+        read_via: "text",
+        notes: ["Moxifloxacin: the template already lists Moxifloxacin 0.5% eye drops. Check it matches the summary."],
+      },
+    }),
+    "POST /api/v1/discharges": () => ({ status: 201, body: out([], ["language"]) }),
+  });
+  renderPage({ dictate: false });
+
+  expect(screen.getByRole("tab", { name: /Snap the summary/ })).toHaveAttribute("aria-selected", "true");
+  await userEvent.click(screen.getByRole("button", { name: /Use the sample summary/ }));
+
+  await screen.findByText("Discharge card");
+  expect(screen.getByText("Read from the summary's text")).toBeTruthy();
+  expect(screen.getByText(/the template already lists Moxifloxacin/)).toBeTruthy();
+  expect(screen.getByLabelText("Allergies")).toHaveValue("Sulfa drugs");
+  expect(screen.getByLabelText("Diagnosis and procedure")).toHaveValue("Senile cataract, right eye");
+  expect(screen.getByRole("button", { name: /Start again/ })).toBeTruthy();
 });

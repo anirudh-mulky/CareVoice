@@ -1,14 +1,15 @@
-import { ArrowRight, Eye, EyeOff, Loader2, Sparkles } from "lucide-react";
+import { ArrowRight, Eye, EyeOff, Loader2, MessageCircle, Sparkles } from "lucide-react";
+import { useQueryClient } from "@tanstack/react-query";
 import { type FormEvent, useState } from "react";
 import { Link, useNavigate, useSearchParams } from "react-router-dom";
-import { toEmail } from "@/shared/dictation";
-import { WithMic } from "@/shared/FieldMic";
+import { ApiError } from "@/shared/api/client";
+import { demoLogin, ME_KEY, staffLogin, useAuthOptions } from "@/shared/auth";
 import { toast } from "@/shared/toast";
 import { Button } from "@/shared/ui/button";
-import { AuthLayout, FieldLabel, RoleSwitch } from "./AuthLayout";
+import { AuthHeading, AuthLayout, FieldLabel, FormError, RoleSwitch } from "./AuthLayout";
 import { PhoneCode } from "./PhoneCode";
-import { nameFromEmail, type Role, signIn } from "./session";
-import { authInput } from "./styles";
+import { type Role, signIn } from "./session";
+import { authInput, authPrimary, authSoft } from "./styles";
 
 const EMAIL = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
 
@@ -16,9 +17,11 @@ function home(role: Role) {
   return role === "doctor" ? "/doctor" : "/patient";
 }
 
-/** Mock sign-in: doctors with email and password, patients with phone and a one-time code. */
+/** Doctors sign in for real (email and password, or the demo doctor while the demo is on).
+ *  Patients use the link their hospital sends; the phone-code screen opens the demo picker. */
 export function LoginPage() {
   const navigate = useNavigate();
+  const queryClient = useQueryClient();
   const [params, setParams] = useSearchParams();
   const role: Role = params.get("role") === "patient" ? "patient" : "doctor";
   const [email, setEmail] = useState("");
@@ -26,6 +29,10 @@ export function LoginPage() {
   const [show, setShow] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
+  // What this server allows. Until it answers, show neither: a closed deploy never flashes them.
+  const options = useAuthOptions().data;
+  const canDemo = options?.demo_login === true;
+  const canSignUp = options?.signup === true;
 
   const finish = (r: Role, name: string, message: string) => {
     signIn(r, name);
@@ -33,121 +40,151 @@ export function LoginPage() {
     navigate(home(r));
   };
 
-  const doctorSignIn = (e: FormEvent) => {
+  const next = params.get("next");
+  const doctorHome = next && next.startsWith("/doctor") ? next : "/doctor";
+
+  const staffSignedIn = (me: { name: string }, message: string) => {
+    queryClient.setQueryData(ME_KEY, me);
+    toast(message, "success", { nextScreen: true });
+    navigate(doctorHome);
+  };
+
+  const doctorSignIn = async (e: FormEvent) => {
     e.preventDefault();
     if (!EMAIL.test(email)) return setError("Enter your work email.");
-    if (password.length < 6) return setError("Enter your password (at least 6 characters).");
+    if (!password) return setError("Enter your password.");
     setError(null);
     setBusy(true);
-    const name = nameFromEmail(email);
-    setTimeout(() => finish("doctor", name ? `Dr. ${name}` : "Doctor", `Welcome back${name ? `, Dr. ${name}` : ""}.`), 400);
+    try {
+      const me = await staffLogin(email.trim(), password);
+      staffSignedIn(me, `Welcome back, ${me.name}.`);
+    } catch (err) {
+      setError(err instanceof ApiError ? err.message : "Could not sign in. Check your connection.");
+      setBusy(false);
+    }
+  };
+
+  const demo = async (staffRole: "doctor" | "nurse" = "doctor") => {
+    if (role === "patient") return finish("patient", "", "Pick a demo patient to open their link.");
+    try {
+      staffSignedIn(await demoLogin(staffRole), `Signed in as the demo ${staffRole}.`);
+    } catch {
+      setError(`The demo ${staffRole} is not available on this server.`);
+    }
   };
 
   return (
-    <AuthLayout>
-      <div className="glass-strong rounded-[28px] p-7 sm:p-8">
-        <h1 className="font-display text-[34px] leading-tight font-medium tracking-tight">Welcome back</h1>
-        <p className="mt-1 text-[15px] text-muted-foreground">
-          {role === "doctor" ? "Sign in to your ward." : "See your care card and talk to your care team."}
+    <AuthLayout
+      footer={
+        canSignUp ? (
+          <>
+            New to CareVoice?{" "}
+            <Link to={`/signup?role=${role}`} className="font-semibold text-primary underline-offset-4 hover:underline">
+              Create an account
+            </Link>
+          </>
+        ) : (
+          <>No account yet? Ask your hospital admin.</>
+        )
+      }
+    >
+      <AuthHeading title="Welcome back">Who&apos;s signing in today?</AuthHeading>
+
+      <div className="mt-8">
+        <RoleSwitch
+          role={role}
+          onChange={(r) => {
+            setError(null);
+            setParams({ role: r }, { replace: true });
+          }}
+        />
+      </div>
+
+      <div key={role} className="animate-rise mt-7">
+        <p className="mb-5 text-[14.5px] leading-relaxed text-muted-foreground">
+          {role === "doctor"
+            ? "Your ward, your discharges, and every report that came in overnight."
+            : "Use the mobile number you gave the hospital. We'll text you a code."}
         </p>
-
-        <div className="mt-6">
-          <RoleSwitch role={role} onChange={(r) => { setError(null); setParams({ role: r }, { replace: true }); }} />
-        </div>
-
-        <div className="mt-6">
-          {role === "doctor" ? (
-            <form onSubmit={doctorSignIn} className="flex flex-col gap-4" noValidate>
-              <div className="flex flex-col gap-1.5">
-                <FieldLabel htmlFor="email">Work email</FieldLabel>
-                <WithMic
-                  label="Speak your work email"
-                  parse={toEmail}
-                  hint='Say it like "priya at hospital dot in".'
-                  onValue={setEmail}
-                >
-                  <input
-                    id="email"
-                    type="email"
-                    autoComplete="email"
-                    placeholder="priya@hospital.in"
-                    className={authInput}
-                    value={email}
-                    onChange={(e) => setEmail(e.target.value)}
-                  />
-                </WithMic>
-              </div>
-              <div className="flex flex-col gap-1.5">
-                <FieldLabel
-                  htmlFor="password"
-                  hint={
-                    <button type="button" className="underline underline-offset-4" onClick={() => toast("Demo: password reset is not part of this build.", "info")}>
-                      Forgot password?
-                    </button>
-                  }
-                >
-                  Password
-                </FieldLabel>
-                <div className="relative">
-                  <input
-                    id="password"
-                    type={show ? "text" : "password"}
-                    autoComplete="current-password"
-                    className={`${authInput} pr-11`}
-                    value={password}
-                    onChange={(e) => setPassword(e.target.value)}
-                  />
+        {role === "doctor" ? (
+          <form onSubmit={doctorSignIn} className="flex flex-col gap-4" noValidate>
+            <div className="flex flex-col gap-1.5">
+              <FieldLabel htmlFor="email">Work email</FieldLabel>
+              <input
+                id="email"
+                type="email"
+                autoComplete="email"
+                placeholder="priya@hospital.in"
+                className={authInput}
+                value={email}
+                onChange={(e) => setEmail(e.target.value)}
+              />
+            </div>
+            <div className="flex flex-col gap-1.5">
+              <FieldLabel
+                htmlFor="password"
+                hint={
                   <button
                     type="button"
-                    aria-label={show ? "Hide password" : "Show password"}
-                    onClick={() => setShow((s) => !s)}
-                    className="absolute top-1/2 right-2 -translate-y-1/2 rounded-full p-1.5 text-muted-foreground hover:text-foreground"
+                    className="font-medium text-primary underline-offset-4 hover:underline"
+                    onClick={() => toast("Demo: password reset is not part of this build.", "info")}
                   >
-                    {show ? <EyeOff className="size-4" /> : <Eye className="size-4" />}
+                    Forgot password?
                   </button>
-                </div>
+                }
+              >
+                Password
+              </FieldLabel>
+              <div className="relative">
+                <input
+                  id="password"
+                  type={show ? "text" : "password"}
+                  autoComplete="current-password"
+                  placeholder="Your password"
+                  className={`${authInput} pr-12`}
+                  value={password}
+                  onChange={(e) => setPassword(e.target.value)}
+                />
+                <button
+                  type="button"
+                  aria-label={show ? "Hide password" : "Show password"}
+                  onClick={() => setShow((s) => !s)}
+                  className="absolute top-1/2 right-2 -translate-y-1/2 rounded-lg p-2 text-muted-foreground hover:bg-black/[0.04] hover:text-foreground"
+                >
+                  {show ? <EyeOff className="size-4" /> : <Eye className="size-4" />}
+                </button>
               </div>
-              {error && (
-                <p role="alert" className="text-[14px] text-red-700">
-                  {error}
-                </p>
-              )}
-              <Button type="submit" size="lg" className="min-h-12 rounded-full text-[15px]" disabled={busy}>
-                {busy ? <Loader2 className="animate-spin" aria-hidden /> : null} Sign in <ArrowRight aria-hidden />
-              </Button>
-            </form>
-          ) : (
-            <>
-              <PhoneCode submitLabel="Sign in" onVerified={() => finish("patient", "", "You're signed in.")} />
-              <p className="mt-4 rounded-2xl bg-accent/70 px-4 py-3 text-[14px] text-accent-foreground">
-                Got a link from the hospital on WhatsApp or SMS? Just open it: no sign-in needed.
-              </p>
-            </>
-          )}
-        </div>
+            </div>
+            {error && <FormError>{error}</FormError>}
+            <Button type="submit" className={`${authPrimary} mt-2`} disabled={busy}>
+              {busy ? <Loader2 className="animate-spin" aria-hidden /> : null} Sign in <ArrowRight aria-hidden />
+            </Button>
+          </form>
+        ) : (
+          <PhoneCode submitLabel="Sign in" onVerified={() => finish("patient", "", "You're signed in.")} />
+        )}
 
-        <div className="my-6 flex items-center gap-3 text-[13px] text-muted-foreground">
-          <span className="h-px flex-1 bg-black/10" /> or <span className="h-px flex-1 bg-black/10" />
-        </div>
-        <Button
-          variant="outline"
-          size="lg"
-          className="min-h-12 w-full rounded-full text-[15px]"
-          onClick={() =>
-            role === "doctor"
-              ? finish("doctor", "Dr. Priya", "Signed in as the demo doctor.")
-              : finish("patient", "", "Pick a demo patient to open their link.")
-          }
-        >
-          <Sparkles aria-hidden /> Continue as demo {role === "doctor" ? "doctor" : "patient"}
-        </Button>
+        {canDemo && (
+          <button type="button" className={`${authSoft} mt-3`} onClick={() => void demo()}>
+            <Sparkles className="size-4 text-primary" aria-hidden />
+            Continue as demo {role === "doctor" ? "doctor" : "patient"}
+            <span className="hidden font-normal text-muted-foreground min-[420px]:inline">· no account needed</span>
+          </button>
+        )}
+        {canDemo && role === "doctor" && (
+          <button type="button" className={`${authSoft} mt-2`} onClick={() => void demo("nurse")}>
+            <Sparkles className="size-4 text-primary" aria-hidden />
+            Continue as demo nurse
+            <span className="hidden font-normal text-muted-foreground min-[420px]:inline">· snaps the summary, sends the card</span>
+          </button>
+        )}
 
-        <p className="mt-6 text-center text-[14.5px] text-muted-foreground">
-          New to CareVoice?{" "}
-          <Link to={`/signup?role=${role}`} className="font-semibold text-primary underline-offset-4 hover:underline">
-            Create an account
-          </Link>
-        </p>
+        {role === "patient" && (
+          <p className="mt-5 flex items-start gap-3 rounded-2xl bg-accent/70 px-4 py-3.5 text-[14px] text-accent-foreground">
+            <MessageCircle className="mt-0.5 size-4 shrink-0" aria-hidden />
+            <span>Got a link from the hospital on WhatsApp or SMS? Just open it: no sign-in needed.</span>
+          </p>
+        )}
       </div>
     </AuthLayout>
   );

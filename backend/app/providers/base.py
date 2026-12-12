@@ -74,3 +74,19 @@ class LLM(Protocol):
     name: str
 
     async def json(self, task: str, prompt: str, schema: type[SchemaT]) -> SchemaT: ...
+
+
+# Asked of a vision model to turn a photo or scanned PDF into text; extraction comes after.
+READ_DOCUMENT_PROMPT = (
+    "Transcribe this printed hospital discharge summary into plain text, line by line. Keep "
+    "every heading (such as 'Diagnosis:', 'Allergies:', 'Medicines on discharge:') and the "
+    "numbered medicine list exactly as printed. Copy; do not correct, summarise, translate or "
+    "add anything. Write [illegible] for anything you cannot read. Output only the text."
+)
+
+
+@runtime_checkable
+class DocumentReader(Protocol):
+    """An LLM that can read a photo (or a scanned PDF) of a printed document."""
+
+    async def read_document(self, data: bytes, mime_type: str) -> str: ...

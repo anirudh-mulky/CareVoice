@@ -1,0 +1,15 @@
+# Nepali: a light pack. Drafted, not yet checked by a native speaker.
+# No red-flag keywords and no negation or clause words on purpose: a red flag in Nepali is
+# caught from Sarvam's English translation (real mode), and nothing here can change how
+# another language is read. Holds what the app says back and the yes/no words only.
+language: ne
+label: "नेपाली"
+names: ["nepali", "नेपाली"]
+
+"yes": ["ho", "हो", "hajur", "हजुर", "thik", "ठीक"]
+"no": ["hoina", "होइन", "galat", "गलत"]
+
+read_back: "तपाईंले भन्नुभयो: {items}। के यो ठीक हो?"
+read_back_general: "तपाईंको कुरा तपाईंको डाक्टरलाई पठाइनेछ। ठीक छ?"
+joiner: "र"
+very: "धेरै"

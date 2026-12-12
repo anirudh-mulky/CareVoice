@@ -1,18 +1,23 @@
-from fastapi import APIRouter, Depends, Request
+from fastapi import APIRouter, Depends, Request, Response
 from sqlalchemy.orm import Session
 
-from app.core.context import current_doctor
+from app.core.context import current_doctor, demo_doctor, require_staff, start_session
 from app.core.db import get_session
 from app.modules.demo import service
 from app.modules.demo.schemas import AdvancedPatient, AdvanceResult, ResetResult
 
-router = APIRouter(prefix="/api/v1/demo", tags=["demo"])
+router = APIRouter(prefix="/api/v1/demo", tags=["demo"], dependencies=[Depends(require_staff)])
 
 
 @router.post("/reset", response_model=ResetResult)
-def reset_demo(request: Request) -> ResetResult:
-    """Restore the seeded demo data. Only available when DEMO_ENDPOINTS=true."""
+def reset_demo(request: Request, response: Response) -> ResetResult:
+    """Restore the seeded demo data. Signed-in staff only, and only when DEMO_ENDPOINTS=true.
+
+    Every account and session is reseeded too, so the caller is signed in again as the
+    demo doctor."""
     counts = service.reset(request.app.state.db, request.app.state.bus)
+    with request.app.state.db.session() as session:
+        start_session(session, demo_doctor(session), request, response)
     return ResetResult(counts=counts)
 
 
