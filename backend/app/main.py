@@ -25,6 +25,7 @@ from app.core.errors import register_error_handlers
 from app.core.events import EventBus
 from app.core.modules import load_modules
 from app.core.system import build_system_router
+from app.create_doctor import ensure_admin
 from app.providers.registry import ProviderRegistry
 
 logger = logging.getLogger("carevoice")
@@ -112,6 +113,9 @@ def create_app(settings: Settings | None = None) -> FastAPI:
             )
         for hook in app.state.startup_hooks:
             hook(db, bus)
+        # A real deploy's way in (ADMIN_EMAIL, ADMIN_PASSWORD): after the hooks, so the admin
+        # joins the hospital that is already there.
+        ensure_admin(db, bus, settings)
         tasks = [asyncio.create_task(loop()) for loop in app.state.background_loops]
         logger.warning(
             "CareVoice ready on :%s (%s mode, modules: %s)",

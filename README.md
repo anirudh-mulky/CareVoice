@@ -250,17 +250,17 @@ services from the same repo, each with its own variables:
 | `ALLOW_STAFF_SIGNUP` | `false` (default) | `false` (default) |
 | `SEED_ON_STARTUP` | `true` (default): fake patients | `false`: no seed data |
 | `HOSPITAL_PHONE` | a placeholder, shown as "demo number" | the hospital's real number |
-| Staff accounts | "Try as" on the sign-in page | the group admin, then invite links |
+| Staff accounts | "Try as" on the sign-in page | `ADMIN_EMAIL` / `ADMIN_PASSWORD`, then invite links |
 
-On the pilot, create the group admin once from the service's shell. They then invite everyone
-else from the **Staff** page:
+**Getting in (no terminal needed):** in the host's variables set `ADMIN_EMAIL` and
+`ADMIN_PASSWORD` (10+ characters), and optionally `ADMIN_NAME` and `HOSPITAL_NAME`, then deploy.
+On start the app creates that person as the group admin: sign in with them, then invite
+everyone else from the **Staff** page. On a deploy with the demo data the admin joins that
+hospital; on an empty database (`SEED_ON_STARTUP=false`) it creates the hospital. Changing
+the variables later never touches the account; the admin changes their password from
+**My profile**. (`python -m app.create_doctor` does the same from a shell.)
 
-```bash
-DOCTOR_EMAIL=... DOCTOR_PASSWORD=... DOCTOR_NAME="..." STAFF_DESIGNATION=org_admin python -m app.create_doctor
-```
-
-It also creates the hospital (`HOSPITAL_NAME`, `HOSPITAL_CITY`) and a first branch
-(`BRANCH_CODE`, `BRANCH_NAME`) if there are none, and does nothing if the account already exists. SQLite lives in `/app/data`: mount a volume there so
+SQLite lives in `/app/data`: mount a volume there so
 data survives a redeploy.
 
 Every variable has a safe default, so the app starts with none set. Provider keys go only
@@ -278,6 +278,8 @@ in the host's variables (Railway), never in the repo.
 | `ALLOW_STAFF_SIGNUP` | `false` | doctors can create their own account (local dev only; hospitals use invite links) |
 | `DEMO_STAFF_PASSWORD` | empty | demo deploy only: the password the seeded staff sign in with; empty leaves only "Try as" |
 | `SEED_ON_STARTUP` | `true` | add the fake demo patients to an empty database |
+| `ADMIN_EMAIL`, `ADMIN_PASSWORD` | empty | the first group admin, created on start if no account has that email; the way into a deploy |
+| `ADMIN_NAME`, `HOSPITAL_NAME`, `HOSPITAL_CITY` | `Hospital admin`, `Hospital`, empty | the admin's name, and the hospital's if the database has none |
 | `HOSPITAL_PHONE` | empty | number on the "Call hospital" button and in ward escalations; empty hides the button |
 | `TRUSTED_PROXY_HOPS` | `1` | proxies in front of the app (Railway: 1); the rate limiter reads the caller's address from them |
 | `DATABASE_URL` | SQLite in `data/` | the database |

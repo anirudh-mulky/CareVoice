@@ -15,20 +15,29 @@ branch BRANCH_CODE, which is created if the hospital has none with that code.
 
 Creates the hospital too if the database has none (HOSPITAL_NAME, HOSPITAL_CITY). Running it
 again with the same email changes nothing, so it is safe in a start-up script.
+
+A deploy normally needs neither: with ADMIN_EMAIL and ADMIN_PASSWORD set, the app creates the
+group admin itself when it starts (ensure_admin below).
 """
 
+import logging
 import os
 import sys
 
 from sqlalchemy import func, select
 from sqlalchemy.orm import Session
 
-from app.core.config import get_settings
+from app.core import events
+from app.core.config import Settings, get_settings
 from app.core.context import hash_password
 from app.core.db import Database
+from app.core.events import DomainEvent, EventBus
 from app.core.models import Branch, Designation, Hospital, Role, StaffAssignment, User
 from app.core.permissions import DESIGNATION_ROLE
 from app.rules.languages import LANGUAGES
+
+logger = logging.getLogger("carevoice.accounts")
+ADMIN_PASSWORD_MIN = 10  # the same rule as an invited person's password
 
 
 def create_doctor(
@@ -85,6 +94,59 @@ def create_doctor(
                 )
             )
     return "created"
+
+
+def ensure_admin(db: Database, bus: EventBus, settings: Settings) -> str:
+    """At start-up: create the group admin from ADMIN_EMAIL / ADMIN_PASSWORD if no account has
+    that email. Returns "created", "exists" or "off". A bad setting is logged, never a crash."""
+    email = settings.admin_email.strip().lower()
+    password = settings.admin_password.get_secret_value()
+    if not email and not password:
+        return "off"
+    if not email or len(password) < ADMIN_PASSWORD_MIN or "@" not in email:
+        logger.error(
+            "First admin not created: set ADMIN_EMAIL to an email address and ADMIN_PASSWORD "
+            "to at least %s characters.",
+            ADMIN_PASSWORD_MIN,
+        )
+        return "off"
+    # create_doctor reads these for a new hospital; an empty value means the default.
+    os.environ["HOSPITAL_NAME"] = settings.hospital_name.strip() or "Hospital"
+    os.environ["HOSPITAL_CITY"] = settings.hospital_city.strip()
+    result = create_doctor(
+        db,
+        email,
+        password,
+        settings.admin_name,
+        designation=Designation.org_admin,
+        branch_code=_admin_branch(db),
+    )
+    if result == "created":
+        with db.session() as session:
+            user = session.scalars(select(User).where(func.lower(User.email) == email)).one()
+            bus.publish(
+                session,
+                DomainEvent(
+                    type=events.ADMIN_CREATED,
+                    payload={"user_id": str(user.id)},  # never the email or the password
+                    hospital_id=user.hospital_id,
+                ),
+            )
+        logger.warning("First admin account created; sign in with ADMIN_EMAIL.")
+    return result
+
+
+def _admin_branch(db: Database) -> str:
+    """Where the new admin sits: beside an existing group admin, else the first branch, else a
+    new "Main branch" (MAIN) in a hospital that has none."""
+    with db.session() as session:
+        code = session.scalar(
+            select(Branch.short_code)
+            .join(User, User.primary_branch_id == Branch.id)
+            .where(User.designation == Designation.org_admin)
+            .limit(1)
+        ) or session.scalar(select(Branch.short_code).order_by(Branch.created_at).limit(1))
+    return code or "MAIN"
 
 
 def _branch(session: Session, hospital: Hospital, code: str, name: str) -> Branch:

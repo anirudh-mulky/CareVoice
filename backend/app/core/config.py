@@ -101,6 +101,17 @@ class Settings(BaseSettings):
     # Doctors may create their own account. Off by default: accounts come from the
     # create_doctor command (python -m app.create_doctor). Local dev turns it on.
     allow_staff_signup: bool = False
+    # The hospital's first admin (group admin), created at start-up when no account has this
+    # email: the way into a real deploy, where nobody signs themselves up. Set both in the
+    # host's variables (Railway: Variables), deploy, sign in, then invite everyone from Staff.
+    # Changing them later never touches an existing account; its owner changes the password
+    # from My profile. Empty: no admin is created (the create_doctor command still works).
+    admin_email: str = ""
+    admin_password: SecretStr = SecretStr("")
+    admin_name: str = "Hospital admin"
+    # Used only when the first admin creates the hospital (the database has none yet).
+    hospital_name: str = "Hospital"
+    hospital_city: str = ""
     # Demo deploy only (with DEMO_ENDPOINTS=true): the password every seeded person signs in
     # with, by work email or employee ID. Empty: seeded people can only use "Try as".
     demo_staff_password: SecretStr = SecretStr("")
