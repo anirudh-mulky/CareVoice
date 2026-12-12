@@ -213,6 +213,26 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/case-records/layout": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Record Layout
+         * @description Sections and fields of the record screen, Patient fields first (from the schema).
+         */
+        get: operations["record_layout_api_v1_case_records_layout_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/case-records/{record_id}": {
         parameters: {
             query?: never;
@@ -227,6 +247,31 @@ export interface paths {
         get: operations["get_record_api_v1_case_records__record_id__get"];
         put?: never;
         post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        /**
+         * Edit Record
+         * @description Typed edits: a partial record ({"allergies": ["Sulfa"], "follow_up": {"date": ...}}).
+         */
+        patch: operations["edit_record_api_v1_case_records__record_id__patch"];
+        trace?: never;
+    };
+    "/api/v1/case-records/{record_id}/to-discharge": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Case Record To Discharge
+         * @description The case record's Patient fields -> a draft care card. The usual review, consent and
+         *     approval follow; nothing reaches the patient before approval.
+         */
+        post: operations["case_record_to_discharge_api_v1_case_records__record_id__to_discharge_post"];
         delete?: never;
         options?: never;
         head?: never;
@@ -1708,6 +1753,15 @@ export interface components {
             /** Name */
             name: string;
         };
+        /**
+         * CaseHandOff
+         * @description A case record made into a draft care card: the draft, and what to show while checking it
+         *     (the page text it came from, notes and the fields to check).
+         */
+        CaseHandOff: {
+            discharge: components["schemas"]["DischargeOut"];
+            read: components["schemas"]["ExtractResponse"];
+        };
         /** CaseRecordOut */
         CaseRecordOut: {
             /** Approved At */
@@ -1787,6 +1841,20 @@ export interface components {
             text: string;
             /** Text En */
             text_en: string | null;
+        };
+        /** Column */
+        Column: {
+            /**
+             * Kind
+             * @enum {string}
+             */
+            kind: "text" | "longtext" | "number" | "date" | "datetime" | "bool" | "choice";
+            /** Label */
+            label: string;
+            /** Options */
+            options?: string[] | null;
+            /** Path */
+            path: string;
         };
         /**
          * ConfirmIn
@@ -2124,7 +2192,7 @@ export interface components {
              * @default dictation
              * @enum {string}
              */
-            read_via: "dictation" | "text" | "pdf_text" | "photo";
+            read_via: "dictation" | "text" | "pdf_text" | "photo" | "case_record";
             /** Source */
             source: string;
             /** Transcript */
@@ -2675,6 +2743,34 @@ export interface components {
             report_id: string;
             /** Suggested Language */
             suggested_language: string | null;
+        };
+        /** RecordField */
+        RecordField: {
+            /** Columns */
+            columns?: components["schemas"]["Column"][] | null;
+            /**
+             * Kind
+             * @enum {string}
+             */
+            kind: "text" | "longtext" | "number" | "date" | "datetime" | "bool" | "choice" | "list" | "table";
+            /** Label */
+            label: string;
+            /** Options */
+            options?: string[] | null;
+            /** Path */
+            path: string;
+        };
+        /** RecordSection */
+        RecordSection: {
+            /**
+             * Audience
+             * @enum {string}
+             */
+            audience: "patient" | "staff";
+            /** Fields */
+            fields: components["schemas"]["RecordField"][];
+            /** Title */
+            title: string;
         };
         /** RecoveryBrief */
         RecoveryBrief: {
@@ -3888,6 +3984,26 @@ export interface operations {
             };
         };
     };
+    record_layout_api_v1_case_records_layout_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["RecordSection"][];
+                };
+            };
+        };
+    };
     get_record_api_v1_case_records__record_id__get: {
         parameters: {
             query?: never;
@@ -3906,6 +4022,74 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["CaseRecordOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    edit_record_api_v1_case_records__record_id__patch: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                record_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": {
+                    [key: string]: unknown;
+                };
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["CaseRecordOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    case_record_to_discharge_api_v1_case_records__record_id__to_discharge_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                record_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["CaseHandOff"];
                 };
             };
             /** @description Validation Error */

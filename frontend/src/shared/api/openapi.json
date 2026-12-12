@@ -707,6 +707,23 @@
         "title": "CareMedicine",
         "type": "object"
       },
+      "CaseHandOff": {
+        "description": "A case record made into a draft care card: the draft, and what to show while checking it\n(the page text it came from, notes and the fields to check).",
+        "properties": {
+          "discharge": {
+            "$ref": "#/components/schemas/DischargeOut"
+          },
+          "read": {
+            "$ref": "#/components/schemas/ExtractResponse"
+          }
+        },
+        "required": [
+          "discharge",
+          "read"
+        ],
+        "title": "CaseHandOff",
+        "type": "object"
+      },
       "CaseRecordOut": {
         "properties": {
           "approved_at": {
@@ -930,6 +947,52 @@
           "created_at"
         ],
         "title": "ChatMessage",
+        "type": "object"
+      },
+      "Column": {
+        "properties": {
+          "kind": {
+            "enum": [
+              "text",
+              "longtext",
+              "number",
+              "date",
+              "datetime",
+              "bool",
+              "choice"
+            ],
+            "title": "Kind",
+            "type": "string"
+          },
+          "label": {
+            "title": "Label",
+            "type": "string"
+          },
+          "options": {
+            "anyOf": [
+              {
+                "items": {
+                  "type": "string"
+                },
+                "type": "array"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Options"
+          },
+          "path": {
+            "title": "Path",
+            "type": "string"
+          }
+        },
+        "required": [
+          "path",
+          "label",
+          "kind"
+        ],
+        "title": "Column",
         "type": "object"
       },
       "ConfirmIn": {
@@ -2055,7 +2118,8 @@
               "dictation",
               "text",
               "pdf_text",
-              "photo"
+              "photo",
+              "case_record"
             ],
             "title": "Read Via",
             "type": "string"
@@ -3740,6 +3804,98 @@
           "suggested_language"
         ],
         "title": "ReadBack",
+        "type": "object"
+      },
+      "RecordField": {
+        "properties": {
+          "columns": {
+            "anyOf": [
+              {
+                "items": {
+                  "$ref": "#/components/schemas/Column"
+                },
+                "type": "array"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Columns"
+          },
+          "kind": {
+            "enum": [
+              "text",
+              "longtext",
+              "number",
+              "date",
+              "datetime",
+              "bool",
+              "choice",
+              "list",
+              "table"
+            ],
+            "title": "Kind",
+            "type": "string"
+          },
+          "label": {
+            "title": "Label",
+            "type": "string"
+          },
+          "options": {
+            "anyOf": [
+              {
+                "items": {
+                  "type": "string"
+                },
+                "type": "array"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Options"
+          },
+          "path": {
+            "title": "Path",
+            "type": "string"
+          }
+        },
+        "required": [
+          "path",
+          "label",
+          "kind"
+        ],
+        "title": "RecordField",
+        "type": "object"
+      },
+      "RecordSection": {
+        "properties": {
+          "audience": {
+            "enum": [
+              "patient",
+              "staff"
+            ],
+            "title": "Audience",
+            "type": "string"
+          },
+          "fields": {
+            "items": {
+              "$ref": "#/components/schemas/RecordField"
+            },
+            "title": "Fields",
+            "type": "array"
+          },
+          "title": {
+            "title": "Title",
+            "type": "string"
+          }
+        },
+        "required": [
+          "title",
+          "audience",
+          "fields"
+        ],
+        "title": "RecordSection",
         "type": "object"
       },
       "RecoveryBrief": {
@@ -6725,6 +6881,32 @@
         ]
       }
     },
+    "/api/v1/case-records/layout": {
+      "get": {
+        "description": "Sections and fields of the record screen, Patient fields first (from the schema).",
+        "operationId": "record_layout_api_v1_case_records_layout_get",
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "items": {
+                    "$ref": "#/components/schemas/RecordSection"
+                  },
+                  "title": "Response Record Layout Api V1 Case Records Layout Get",
+                  "type": "array"
+                }
+              }
+            },
+            "description": "Successful Response"
+          }
+        },
+        "summary": "Record Layout",
+        "tags": [
+          "capture"
+        ]
+      }
+    },
     "/api/v1/case-records/{record_id}": {
       "get": {
         "description": "The case record with its unclear fields, where each field came from, and hints.",
@@ -6766,6 +6948,104 @@
         "summary": "Get Record",
         "tags": [
           "capture"
+        ]
+      },
+      "patch": {
+        "description": "Typed edits: a partial record ({\"allergies\": [\"Sulfa\"], \"follow_up\": {\"date\": ...}}).",
+        "operationId": "edit_record_api_v1_case_records__record_id__patch",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "record_id",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "title": "Record Id",
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "additionalProperties": true,
+                "title": "Body",
+                "type": "object"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/CaseRecordOut"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Edit Record",
+        "tags": [
+          "capture"
+        ]
+      }
+    },
+    "/api/v1/case-records/{record_id}/to-discharge": {
+      "post": {
+        "description": "The case record's Patient fields -> a draft care card. The usual review, consent and\napproval follow; nothing reaches the patient before approval.",
+        "operationId": "case_record_to_discharge_api_v1_case_records__record_id__to_discharge_post",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "record_id",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "title": "Record Id",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/CaseHandOff"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Case Record To Discharge",
+        "tags": [
+          "discharges"
         ]
       }
     },

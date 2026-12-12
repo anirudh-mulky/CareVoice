@@ -7,7 +7,7 @@ case record is fixed by typing or voice, then handed to the discharge card.
 
 from fastapi import FastAPI
 
-from app.core.events import EventBus
+from app.core.events import DISCHARGE_APPROVED, EventBus
 from app.core.modules import on_startup
 from app.core.storage import document_store
 from app.modules.capture import service
@@ -18,3 +18,6 @@ def register(app: FastAPI, bus: EventBus) -> None:
     app.state.document_store = document_store(app.state.settings)
     app.include_router(router)
     on_startup(app, service.fail_interrupted)
+    bus.subscribe(
+        DISCHARGE_APPROVED, lambda event, session: service.on_approved(bus, event, session)
+    )

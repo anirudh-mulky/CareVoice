@@ -1,4 +1,11 @@
-import { Camera, ClipboardPaste, FileUp, Loader2, Printer, Sparkles } from "lucide-react";
+import {
+  Camera,
+  ClipboardPaste,
+  FileUp,
+  Loader2,
+  Printer,
+  Sparkles,
+} from "lucide-react";
 import { type ChangeEvent, useState } from "react";
 import { Button } from "@/shared/ui/button";
 import { sampleSummary, shrinkImage } from "./api";
@@ -25,7 +32,8 @@ export function SummaryCapture({ busy, onRead }: Props) {
     e.target.value = ""; // the same file can be chosen again
     if (!file) return;
     if (file.type === "application/pdf") return onRead(file, file.type);
-    if (!file.type.startsWith("image/")) return setError("Choose a photo or a PDF.");
+    if (!file.type.startsWith("image/"))
+      return setError("Choose a photo or a PDF.");
     const blob = await shrinkImage(file);
     onRead(blob, blob.type || file.type);
   };
@@ -42,7 +50,8 @@ export function SummaryCapture({ busy, onRead }: Props) {
   if (busy) {
     return (
       <p role="status" className="flex items-center gap-2 py-12 text-lg">
-        <Loader2 className="size-5 animate-spin" aria-hidden /> Reading the summary…
+        <Loader2 className="size-5 animate-spin" aria-hidden /> Reading the
+        summary…
       </p>
     );
   }
@@ -52,13 +61,17 @@ export function SummaryCapture({ busy, onRead }: Props) {
   return (
     <div className="flex w-full max-w-md flex-col items-center gap-4">
       <div>
-        <h2 className="text-[22px] font-semibold tracking-tight">Snap the discharge summary</h2>
+        <h2 className="text-[22px] font-semibold tracking-tight">
+          Snap the discharge summary
+        </h2>
         <p className="mt-1 text-[15px] text-muted-foreground">
           The signed summary is the source. Nobody types it twice.
         </p>
       </div>
       <div className="flex w-full flex-col gap-2.5">
-        <label className={`${pick} bg-[oklch(0.24_0.04_168)] text-white hover:bg-[oklch(0.3_0.045_168)]`}>
+        <label
+          className={`${pick} bg-[oklch(0.24_0.04_168)] text-white hover:bg-[oklch(0.3_0.045_168)]`}
+        >
           <Camera className="size-5" aria-hidden /> Take a photo
           <input
             type="file"
@@ -69,7 +82,9 @@ export function SummaryCapture({ busy, onRead }: Props) {
             onChange={(e) => void onFile(e)}
           />
         </label>
-        <label className={`${pick} bg-white text-foreground ring-1 ring-black/10 hover:bg-black/[0.03]`}>
+        <label
+          className={`${pick} bg-white text-foreground ring-1 ring-black/10 hover:bg-black/[0.03]`}
+        >
           <FileUp className="size-5" aria-hidden /> Upload the PDF or a photo
           <input
             type="file"
@@ -82,7 +97,10 @@ export function SummaryCapture({ busy, onRead }: Props) {
       </div>
       {pasting ? (
         <div className="flex w-full flex-col gap-2 text-left">
-          <label htmlFor="summary-text" className="text-[13.5px] font-medium text-foreground/70">
+          <label
+            htmlFor="summary-text"
+            className="text-[13.5px] font-medium text-foreground/70"
+          >
             The summary's text
           </label>
           <textarea
@@ -90,24 +108,42 @@ export function SummaryCapture({ busy, onRead }: Props) {
             rows={8}
             value={text}
             onChange={(e) => setText(e.target.value)}
-            placeholder={"Name: …\nDiagnosis: …\nAllergies: …\nMedicines on discharge:\n1. …"}
+            placeholder={
+              "Name: …\nDiagnosis: …\nAllergies: …\nMedicines on discharge:\n1. …"
+            }
             className="w-full rounded-xl border border-transparent bg-[oklch(0.965_0.004_90)] p-3 font-mono text-[13.5px] outline-none focus-visible:border-primary/40 focus-visible:bg-white"
           />
-          <Button className="rounded-full" disabled={!text.trim()} onClick={() => onRead(text, "text/plain")}>
+          <Button
+            className="rounded-full"
+            disabled={!text.trim()}
+            onClick={() => onRead(text, "text/plain")}
+          >
             Read this text
           </Button>
         </div>
       ) : (
-        <Button variant="ghost" className="rounded-full" onClick={() => setPasting(true)}>
+        <Button
+          variant="ghost"
+          className="rounded-full"
+          onClick={() => setPasting(true)}
+        >
           <ClipboardPaste aria-hidden /> Paste the text instead
         </Button>
       )}
       <div className="flex flex-wrap justify-center gap-2 border-t border-black/[0.06] pt-4">
-        <Button variant="outline" className="rounded-full bg-white" onClick={() => void loadSample()}>
+        <Button
+          variant="outline"
+          className="rounded-full bg-white"
+          onClick={() => void loadSample()}
+        >
           <Sparkles aria-hidden /> Use the sample summary
         </Button>
         <Button asChild variant="ghost" className="rounded-full">
-          <a href="/api/v1/discharges/summary/sample" target="_blank" rel="noreferrer">
+          <a
+            href="/api/v1/discharges/summary/sample"
+            target="_blank"
+            rel="noreferrer"
+          >
             <Printer aria-hidden /> Print it to photograph
           </a>
         </Button>

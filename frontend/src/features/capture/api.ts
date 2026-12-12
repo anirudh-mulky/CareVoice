@@ -98,3 +98,53 @@ export const getRecord = (id: string) =>
       params: { path: { record_id: id } },
     }),
   );
+
+export type RecordSection = Schemas["RecordSection"];
+export type RecordField = Schemas["RecordField"];
+export type CaseHandOff = Schemas["CaseHandOff"];
+
+export const recordLayout = () =>
+  unwrap(api.GET("/api/v1/case-records/layout"));
+
+/** Typed edits: keys are field paths ("bed", "follow_up.date", "discharge_medicines[1].dose"). */
+export const patchRecord = (id: string, changes: Record<string, unknown>) =>
+  unwrap(
+    api.PATCH("/api/v1/case-records/{record_id}", {
+      params: { path: { record_id: id } },
+      body: changes as Record<string, never>,
+    }),
+  );
+
+export const toDischarge = (id: string) =>
+  unwrap(
+    api.POST("/api/v1/case-records/{record_id}/to-discharge", {
+      params: { path: { record_id: id } },
+    }),
+  );
+
+/** The page a field was read from, or how it was last changed ("typed", "dictation"). */
+export function sourceOf(
+  provenance: Record<string, unknown>,
+  path: string,
+): number | string | null {
+  let p = path;
+  for (;;) {
+    const v = provenance[p];
+    if (v !== undefined && v !== null) return v as number | string;
+    const cut = Math.max(p.lastIndexOf("."), p.lastIndexOf("["));
+    if (cut <= 0) return null;
+    p = p.slice(0, cut);
+  }
+}
+
+/** Read a value by path from the record. */
+export function valueAt(record: unknown, path: string): unknown {
+  let cur: unknown = record;
+  for (const part of path.match(/[^.[\]]+/g) ?? []) {
+    if (cur === null || cur === undefined) return undefined;
+    cur = /^\d+$/.test(part)
+      ? (cur as unknown[])[Number(part)]
+      : (cur as Record<string, unknown>)[part];
+  }
+  return cur;
+}

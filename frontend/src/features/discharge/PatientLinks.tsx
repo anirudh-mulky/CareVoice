@@ -1,5 +1,14 @@
 import { useQuery } from "@tanstack/react-query";
-import { Check, Copy, ExternalLink, HeartHandshake, MessageCircle, QrCode, UserRound, X } from "lucide-react";
+import {
+  Check,
+  Copy,
+  ExternalLink,
+  HeartHandshake,
+  MessageCircle,
+  QrCode,
+  UserRound,
+  X,
+} from "lucide-react";
 import QRCode from "qrcode";
 import { useState } from "react";
 import type { PatientLink } from "@/shared/api/client";
@@ -10,21 +19,34 @@ import { shareLinks } from "./api";
 /** wa.me wants the number with its country code, digits only (+91 98450 12345 -> 919845012345). */
 function whatsappUrl(link: PatientLink, full: string): string {
   const lang = isLang(link.language) ? link.language : "en";
-  const text = encodeURIComponent(translate(lang, "share.message", { url: full }));
+  const text = encodeURIComponent(
+    translate(lang, "share.message", { url: full }),
+  );
   const digits = (link.phone ?? "").replace(/\D/g, "");
   const number = digits.length === 10 ? `91${digits}` : digits;
-  return number ? `https://wa.me/${number}?text=${text}` : `https://wa.me/?text=${text}`;
+  return number
+    ? `https://wa.me/${number}?text=${text}`
+    : `https://wa.me/?text=${text}`;
 }
 
 function LinkRow({ link }: { link: PatientLink }) {
   const [copied, setCopied] = useState(false);
   const [qr, setQr] = useState<string | null>(null);
   const full = `${window.location.origin}${link.url}`;
-  const who = link.recipient_type === "patient" ? `${link.name} (patient)` : `${link.name} (${link.relation ?? "carer"})`;
+  const who =
+    link.recipient_type === "patient"
+      ? `${link.name} (patient)`
+      : `${link.name} (${link.relation ?? "carer"})`;
 
   const toggleQr = async () => {
     if (qr) return setQr(null);
-    setQr(await QRCode.toDataURL(full, { margin: 1, width: 220, color: { dark: "#1f2a26", light: "#ffffff" } }));
+    setQr(
+      await QRCode.toDataURL(full, {
+        margin: 1,
+        width: 220,
+        color: { dark: "#1f2a26", light: "#ffffff" },
+      }),
+    );
   };
 
   const isPatient = link.recipient_type === "patient";
@@ -42,12 +64,20 @@ function LinkRow({ link }: { link: PatientLink }) {
                 : "flex size-10 shrink-0 items-center justify-center rounded-full bg-[oklch(0.93_0.06_85)] text-[oklch(0.4_0.07_70)]"
             }
           >
-            {isPatient ? <UserRound className="size-5" /> : <HeartHandshake className="size-5" />}
+            {isPatient ? (
+              <UserRound className="size-5" />
+            ) : (
+              <HeartHandshake className="size-5" />
+            )}
           </span>
           <div className="min-w-0">
             <p className="truncate text-[15px] font-semibold">{who}</p>
             <p className="flex flex-wrap items-center gap-x-2 text-[13.5px] text-foreground/70">
-              <span lang={link.language}>{isLang(link.language) ? LANGUAGES[link.language].label : link.language}</span>
+              <span lang={link.language}>
+                {isLang(link.language)
+                  ? LANGUAGES[link.language].label
+                  : link.language}
+              </span>
               {link.phone && (
                 <>
                   <span aria-hidden>·</span>
@@ -68,7 +98,8 @@ function LinkRow({ link }: { link: PatientLink }) {
                 : "inline-flex h-10 items-center gap-1.5 rounded-full px-4 text-[14px] font-semibold ring-1 ring-black/10 hover:bg-black/[0.04]"
             }
           >
-            <ExternalLink className="size-4" aria-hidden /> Open {isPatient ? "patient" : "carer"} link
+            <ExternalLink className="size-4" aria-hidden /> Open{" "}
+            {isPatient ? "patient" : "carer"} link
           </a>
           <a
             href={whatsappUrl(link, full)}
@@ -83,12 +114,18 @@ function LinkRow({ link }: { link: PatientLink }) {
             <button
               type="button"
               className={iconBtn}
-              aria-label={qr ? `Hide QR code for ${who}` : `Show QR code for ${who}`}
+              aria-label={
+                qr ? `Hide QR code for ${who}` : `Show QR code for ${who}`
+              }
               aria-expanded={qr !== null}
               title="QR code"
               onClick={() => void toggleQr()}
             >
-              {qr ? <X className="size-4" aria-hidden /> : <QrCode className="size-4" aria-hidden />}
+              {qr ? (
+                <X className="size-4" aria-hidden />
+              ) : (
+                <QrCode className="size-4" aria-hidden />
+              )}
             </button>
             <button
               type="button"
@@ -102,16 +139,25 @@ function LinkRow({ link }: { link: PatientLink }) {
                 })
               }
             >
-              {copied ? <Check className="size-4 text-emerald-700" aria-hidden /> : <Copy className="size-4" aria-hidden />}
+              {copied ? (
+                <Check className="size-4 text-emerald-700" aria-hidden />
+              ) : (
+                <Copy className="size-4" aria-hidden />
+              )}
             </button>
           </span>
         </div>
       </div>
       {qr && (
         <div className="flex flex-col items-center gap-4 rounded-xl bg-[oklch(0.965_0.004_90)] p-4 sm:flex-row">
-          <img src={qr} alt={`QR code that opens ${who}'s link`} className="size-36 rounded-lg bg-white p-1.5" />
+          <img
+            src={qr}
+            alt={`QR code that opens ${who}'s link`}
+            className="size-36 rounded-lg bg-white p-1.5"
+          />
           <p className="text-[14.5px] text-foreground/75">
-            At the bedside: the patient or carer scans this with their phone camera to open their care card.
+            At the bedside: the patient or carer scans this with their phone
+            camera to open their care card.
           </p>
         </div>
       )}
@@ -126,8 +172,10 @@ export function PatientLinks({ dischargeId }: { dischargeId: string }) {
     queryFn: () => shareLinks(dischargeId),
     staleTime: Number.POSITIVE_INFINITY,
   });
-  if (links.isPending) return <p className="text-[14px] text-foreground/70">Preparing links…</p>;
-  if (links.isError) return <p className="text-sm text-destructive">Could not create links.</p>;
+  if (links.isPending)
+    return <p className="text-[14px] text-foreground/70">Preparing links…</p>;
+  if (links.isError)
+    return <p className="text-sm text-destructive">Could not create links.</p>;
   return (
     <ul className="@container flex w-full flex-col gap-2 text-left">
       {links.data.map((l) => (

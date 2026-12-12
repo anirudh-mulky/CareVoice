@@ -17,4 +17,11 @@ export const captureRoutes: RouteObject[] = [
       (m) => m.CapturePage,
     ),
   },
+  {
+    path: "case-records/:recordId",
+    lazy: page(
+      () => import("./CaseRecordPage"),
+      (m) => m.CaseRecordPage,
+    ),
+  },
 ];

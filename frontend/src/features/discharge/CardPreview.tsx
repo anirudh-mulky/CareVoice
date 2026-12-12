@@ -1,4 +1,10 @@
-import { AlertTriangle, CalendarCheck, Eye, Loader2, RefreshCw } from "lucide-react";
+import {
+  AlertTriangle,
+  CalendarCheck,
+  Eye,
+  Loader2,
+  RefreshCw,
+} from "lucide-react";
 import { useState } from "react";
 import type { DischargeCard } from "@/shared/api/client";
 import { AudioPlayer } from "@/shared/AudioPlayer";
@@ -53,10 +59,22 @@ export function CardPreview({
           <Eye className="size-5" aria-hidden />
         </span>
         <p className="text-[14.5px] text-foreground/75">
-          See exactly what {card.patient_name || "the patient"} will get, in {langLabel}, before you approve.
+          See exactly what {card.patient_name || "the patient"} will get, in{" "}
+          {langLabel}, before you approve.
         </p>
-        <Button variant="outline" size="sm" className="rounded-full" disabled={!draftId || busy} onClick={() => void load()}>
-          {busy ? <Loader2 className="animate-spin" aria-hidden /> : <Eye aria-hidden />} Preview what the patient gets
+        <Button
+          variant="outline"
+          size="sm"
+          className="rounded-full"
+          disabled={!draftId || busy}
+          onClick={() => void load()}
+        >
+          {busy ? (
+            <Loader2 className="animate-spin" aria-hidden />
+          ) : (
+            <Eye aria-hidden />
+          )}{" "}
+          Preview what the patient gets
         </Button>
         {error && (
           <p role="alert" className="w-full text-[14px] text-red-700">
@@ -75,16 +93,28 @@ export function CardPreview({
     >
       <div className="flex flex-wrap items-center justify-between gap-2">
         <p className="text-[14px] font-semibold">
-          What {card.patient_name || "the patient"} gets · {isLang(c.language) ? LANGUAGES[c.language].label : c.language}
+          What {card.patient_name || "the patient"} gets ·{" "}
+          {isLang(c.language) ? LANGUAGES[c.language].label : c.language}
         </p>
-        <Button variant="ghost" size="sm" className="rounded-full" onClick={() => void load()} disabled={busy}>
-          {busy ? <Loader2 className="animate-spin" aria-hidden /> : <RefreshCw aria-hidden />}
+        <Button
+          variant="ghost"
+          size="sm"
+          className="rounded-full"
+          onClick={() => void load()}
+          disabled={busy}
+        >
+          {busy ? (
+            <Loader2 className="animate-spin" aria-hidden />
+          ) : (
+            <RefreshCw aria-hidden />
+          )}
           {stale ? "The card changed: refresh" : "Refresh"}
         </Button>
       </div>
       {!c.translated && (
         <p className="rounded-xl bg-amber-50 px-3 py-2 text-[13.5px] text-amber-900 ring-1 ring-amber-200">
-          No verified translation for this template yet: the patient sees English.
+          No verified translation for this template yet: the patient sees
+          English.
         </p>
       )}
       <div
@@ -94,7 +124,11 @@ export function CardPreview({
         <p className="font-display text-2xl font-medium">{card.patient_name}</p>
         <div className="rounded-2xl border-l-4 border-red-600 bg-red-50 p-3 ring-1 ring-red-100">
           <p className="flex items-start gap-1.5 text-[14px] font-semibold text-red-900">
-            <AlertTriangle className="mt-0.5 size-4 shrink-0 text-red-600" aria-hidden /> {c.red_flags_title}
+            <AlertTriangle
+              className="mt-0.5 size-4 shrink-0 text-red-600"
+              aria-hidden
+            />{" "}
+            {c.red_flags_title}
           </p>
           <ul className="mt-2 space-y-1 text-[13.5px] text-red-950">
             {c.red_flags.map((f) => (
@@ -111,7 +145,9 @@ export function CardPreview({
                   <span lang="en" className="font-medium">
                     {m.name}
                   </span>{" "}
-                  <span className="text-muted-foreground">{m.instructions}</span>
+                  <span className="text-muted-foreground">
+                    {m.instructions}
+                  </span>
                 </li>
               ))}
             </ul>
@@ -124,7 +160,11 @@ export function CardPreview({
               {c.extras.map((e) => (
                 <li key={e.text}>
                   <span lang={e.translated ? c.language : "en"}>{e.text}</span>
-                  {!e.translated && <span className="block text-[12.5px] text-amber-800">Not translated: shown in English</span>}
+                  {!e.translated && (
+                    <span className="block text-[12.5px] text-amber-800">
+                      Not translated: shown in English
+                    </span>
+                  )}
                 </li>
               ))}
             </ul>
@@ -132,10 +172,15 @@ export function CardPreview({
         )}
         {c.follow_up && (
           <p className="flex items-center gap-2 text-[13.5px]">
-            <CalendarCheck className="size-4 text-primary" aria-hidden /> {c.follow_up}
+            <CalendarCheck className="size-4 text-primary" aria-hidden />{" "}
+            {c.follow_up}
           </p>
         )}
-        <AudioPlayer text={preview.spoken} lang={isLang(c.language) ? c.language : "en"} labelLang="en" />
+        <AudioPlayer
+          text={preview.spoken}
+          lang={isLang(c.language) ? c.language : "en"}
+          labelLang="en"
+        />
       </div>
     </section>
   );
