@@ -37,6 +37,8 @@ PATIENT_LANGUAGE_CHANGED: Final = "patient.language_changed"
 DEMO_DAY_ADVANCED: Final = "demo.day_advanced"  # "Simulate next day"
 REMEDY_APPROVED: Final = "remedy.approved"
 TRANSLATION_CHECKED: Final = "translation.checked"  # a doctor marked a template language checked
+# A card was needed in a language with no stored translation: translated live, saved unchecked.
+TRANSLATION_DRAFTED: Final = "translation.drafted"
 DOCTOR_REPLIED: Final = "doctor.replied"
 REMINDER_DUE: Final = "reminder.due"
 PUSH_SUBSCRIBED: Final = "push.subscribed"  # a phone turned on reminders (web push)

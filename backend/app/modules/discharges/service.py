@@ -18,6 +18,7 @@ from app.ai.document import summary_text
 from app.ai.registry import Source, run_task
 from app.ai.tasks.common import TemplateRef
 from app.ai.tasks.extract_discharge.schema import ExtractDischargeInput
+from app.ai.tasks.extract_summary.check import unfound
 from app.ai.tasks.extract_summary.schema import (
     DischargeSummary,
     ExtractSummaryInput,
@@ -649,6 +650,11 @@ async def extract_summary(
         ),
     )
     summary: DischargeSummary = result.output
+    # A medicine the text does not back up (name, dose or frequency) is never taken on trust.
+    unbacked = unfound(summary, document.text)
+    for i, _ in unbacked:
+        if f"medicines[{i}]" not in summary.unclear_fields:
+            summary.unclear_fields.append(f"medicines[{i}]")
     matched = (
         _find_patient(session, staff.hospital_id, summary.patient_name, summary.age)
         if summary.patient_name
@@ -680,6 +686,10 @@ async def extract_summary(
             and not (field == "allergies" and card.allergies is not None)
         ):
             unclear.append(field)
+    notes += [
+        f"{summary.medicines[i].name}: the {what} was not found in the summary. Check it."
+        for i, what in unbacked
+    ]
     if document.read_via == "photo":
         notes.insert(0, "Read from a photo: check every line against the printed summary.")
     return ExtractResponse(

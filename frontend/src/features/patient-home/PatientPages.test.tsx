@@ -159,6 +159,20 @@ test("a card with lines added since translation says some lines are in English",
   expect(await screen.findByRole("note")).toHaveTextContent("ಕೆಲವು ಸಾಲುಗಳು ಇತ್ತೀಚೆಗೆ ಬದಲಾಗಿವೆ");
 });
 
+test("a card translated automatically carries its note in the patient's language", async () => {
+  const note = "ಈ ಕಾರ್ಡ್ ಅನ್ನು ಸ್ವಯಂಚಾಲಿತವಾಗಿ ಅನುವಾದಿಸಲಾಗಿದೆ.";
+  server({ type: "patient", name: "Ramesh" }, { ...CARD, machine_note: note } as typeof CARD);
+  open("/p/good");
+  expect(await screen.findByRole("note")).toHaveTextContent(note);
+});
+
+test("a checked card has no automatic-translation note", async () => {
+  server({ type: "patient", name: "Ramesh" }, CARD);
+  open("/p/good");
+  await screen.findByRole("heading", { name: "Ramesh" });
+  expect(screen.queryByRole("note")).toBeNull();
+});
+
 test("a closed care episode shows a calm screen in the patient's language with the hospital's number", async () => {
   server();
   open("/p/closed");

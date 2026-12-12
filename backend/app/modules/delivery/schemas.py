@@ -35,6 +35,9 @@ class CareCard(Schema):
     translated: bool  # false -> no verified translation yet, shown in English
     # true -> translated, but some lines changed since and are shown in English for now
     partly_translated: bool = False
+    # Set when the card was translated automatically and nobody has checked it yet: a short
+    # note in the patient's language, shown above the card.
+    machine_note: str | None = None
     title: str
     greeting: str
     red_flags_title: str

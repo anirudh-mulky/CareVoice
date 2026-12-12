@@ -70,22 +70,30 @@ async def summary_text(providers: ProviderRegistry, data: bytes, content_type: s
         if len(text) >= MIN_TEXT_CHARS:
             return DocumentText(text, "pdf_text")
 
+    # Readers in order: Gemini (if its key is set), then the LLM's own vision model.
     llm = providers.llm
-    if llm is providers.demo_llm or not isinstance(llm, DocumentReader):
+    readers: list[DocumentReader] = [r for r in (getattr(providers, "photo_reader", None),) if r]
+    if llm is not providers.demo_llm and isinstance(llm, DocumentReader):
+        readers.append(llm)
+    if not readers:
         raise AppError(
             422,
             "photo_needs_ai",
             "Reading a photo needs the AI key (real mode). Upload the hospital's PDF of the "
             "summary, or paste its text.",
         )
-    try:
-        text = await llm.read_document(data, kind)
-    except ProviderError as exc:
-        logger.warning("read_document failed: %s", exc)
+    text = ""
+    for reader in readers:
+        try:
+            text = await reader.read_document(data, kind)
+            break
+        except ProviderError as exc:
+            logger.warning("read_document by %s failed: %s", getattr(reader, "name", "?"), exc)
+    if not text:
         raise AppError(
             502,
             "document_not_read",
             "The photo could not be read. Take it again in good light, flat and in focus, or "
             "paste the text.",
-        ) from exc
+        )
     return DocumentText(text, "photo")

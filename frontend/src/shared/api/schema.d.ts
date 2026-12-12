@@ -1196,6 +1196,8 @@ export interface components {
             labels: components["schemas"]["CardLabels"];
             /** Language */
             language: string;
+            /** Machine Note */
+            machine_note: string | null;
             /** Medicines */
             medicines: components["schemas"]["CareMedicine"][];
             /**

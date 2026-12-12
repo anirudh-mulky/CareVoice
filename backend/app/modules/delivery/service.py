@@ -6,6 +6,7 @@ translation; only the doctor's short extra instructions are translated live, and
 are marked so the patient (and doctor) can see which lines were not verified.
 """
 
+import asyncio
 import logging
 import uuid
 from functools import lru_cache
@@ -14,6 +15,7 @@ from typing import Any
 
 import yaml
 from sqlalchemy import select
+from sqlalchemy.exc import IntegrityError
 from sqlalchemy.orm import Session
 
 from app.channels.base import OutboundMessage, RecipientType
@@ -23,6 +25,7 @@ from app.core.events import (
     MESSAGE_PLAYED,
     MESSAGE_SENT,
     PATIENT_LANGUAGE_CHANGED,
+    TRANSLATION_DRAFTED,
     DomainEvent,
     EventBus,
 )
@@ -156,10 +159,16 @@ def build_card(
         or bool(template.dos and not content.get("dos"))
         or bool(template.donts and not content.get("donts"))
     )
+    machine_note = (
+        str(content.get("machine_note") or "") or None
+        if translation is not None and translation.verified_by is None and content.get("machine")
+        else None
+    )
     return CareCard(
         language=lang,
         translated=translation is not None or wanted == "en",
         partly_translated=partly,
+        machine_note=machine_note,
         title=title,
         greeting=phrase(lang, "greeting", name=name, template=title),
         red_flags_title=content.get("red_flags_title") or phrase(lang, "red_flags_title"),
@@ -200,6 +209,108 @@ def spoken_text(card: CareCard) -> str:
     return " ".join(line for line in lines if line)
 
 
+MACHINE_NOTE_EN = (
+    "This card was translated automatically and has not been checked yet. "
+    "If anything is unclear, call the hospital."
+)
+TRANSLATE_AT_ONCE = 6  # lines sent to the translator at the same time
+
+
+async def ensure_translation(
+    session: Session,
+    providers: ProviderRegistry,
+    discharge: Discharge,
+    lang: str,
+    bus: EventBus | None = None,
+) -> bool:
+    """The first time a card is needed in a language its template has no translation for,
+    translate the template live and save it, unchecked, so every later card reuses it.
+
+    The medical content still comes only from the doctor's template: this translates its
+    English wording, nothing more. The saved translation shows as "not yet checked by a
+    native speaker" to doctors until one marks it checked, and the card carries a short note
+    for the patient. If any line cannot be translated, nothing is saved and the card stays in
+    English, as before. True when a new translation was saved.
+    """
+    if lang == "en" or lang not in get_lexicon().languages:
+        return False
+    template = session.get(Template, (discharge.template_id, discharge.template_version))
+    if template is None:
+        return False
+    if session.get(TemplateTranslation, (template.id, template.version, lang)) is not None:
+        return False
+
+    english: dict[str, str] = {"name": template.name, "machine_note": MACHINE_NOTE_EN}
+    for f in template.red_flags:
+        english[f"rf:{f['id']}"] = f["label_en"]
+    for m in template.medicines:
+        english[f"med:{m['name']}"] = _english_medicine(m)
+    for i, d in enumerate(template.dos):
+        english[f"do:{i}"] = d
+    for i, d in enumerate(template.donts):
+        english[f"dont:{i}"] = d
+
+    gate = asyncio.Semaphore(TRANSLATE_AT_ONCE)
+
+    async def one(text: str) -> str:
+        if not text.strip():
+            return text
+        async with gate:
+            return await providers.translator.translate(text, "en", lang)
+
+    try:
+        done = await asyncio.gather(*(one(t) for t in english.values()))
+    except Exception:  # a provider failure leaves the card in English, never broken
+        logger.warning("live card translation into %s failed", lang, exc_info=True)
+        return False
+    out = dict(zip(english, done, strict=True))
+    # The demo translator knows only a few phrases: if nothing changed, there is no translation.
+    if not any(out[k] != english[k] for k in english if k != "machine_note"):
+        return False
+
+    content: dict[str, Any] = {
+        "machine": True,
+        "name": out["name"],
+        "machine_note": out["machine_note"],
+        "red_flags": [{"id": f["id"], "label": out[f"rf:{f['id']}"]} for f in template.red_flags],
+        "medicines": [
+            {"name": m["name"], "instructions": out[f"med:{m['name']}"]} for m in template.medicines
+        ],
+        "dos": [out[f"do:{i}"] for i in range(len(template.dos))],
+        "donts": [out[f"dont:{i}"] for i in range(len(template.donts))],
+    }
+    try:
+        with session.begin_nested():  # another request may have saved it a moment ago
+            session.add(
+                TemplateTranslation(
+                    template_id=template.id,
+                    version=template.version,
+                    language=lang,
+                    hospital_id=template.hospital_id,
+                    content=content,
+                    verified_by=None,
+                )
+            )
+    except IntegrityError:
+        return False
+    if bus is not None:
+        bus.publish(
+            session,
+            DomainEvent(
+                type=TRANSLATION_DRAFTED,
+                hospital_id=template.hospital_id,
+                discharge_id=discharge.id,
+                payload={
+                    "template_id": str(template.id),
+                    "version": template.version,
+                    "language": lang,
+                    "lines": len(english),
+                },
+            ),
+        )
+    return True
+
+
 async def translate_extras(
     providers: ProviderRegistry, extras: list[str], lang: str
 ) -> dict[str, str]:
@@ -215,13 +326,18 @@ async def translate_extras(
 
 
 async def preview(
-    session: Session, providers: ProviderRegistry, hospital_id: uuid.UUID, discharge_id: uuid.UUID
+    session: Session,
+    providers: ProviderRegistry,
+    hospital_id: uuid.UUID,
+    discharge_id: uuid.UUID,
+    bus: EventBus | None = None,
 ) -> CardPreview:
     """The care card exactly as delivery would build it, without sending anything."""
     discharge, patient, _ = _load_episode(session, discharge_id)
     if discharge.hospital_id != hospital_id:
         raise not_found("Discharge")
     lang = patient.preferred_language
+    await ensure_translation(session, providers, discharge, lang, bus)
     lookup = await translate_extras(providers, list(discharge.extra_instructions), lang)
     card = build_card(session, discharge, patient.name, lang, lookup)
     return CardPreview(card=card, spoken=spoken_text(card))
@@ -244,10 +360,15 @@ def _load_episode(
 
 
 def _card_message(
-    session: Session, providers: ProviderRegistry, discharge: Discharge, patient: Patient
+    session: Session,
+    providers: ProviderRegistry,
+    discharge: Discharge,
+    patient: Patient,
+    bus: EventBus | None = None,
 ) -> tuple[Message, CareCard]:
     """The care card as a chat voice note, in the patient's current language."""
     lang = patient.preferred_language
+    run_sync(ensure_translation(session, providers, discharge, lang, bus))
     lookup = run_sync(translate_extras(providers, list(discharge.extra_instructions), lang))
     card = build_card(session, discharge, patient.name, lang, lookup)
     english = (
@@ -276,7 +397,7 @@ def deliver(
 ) -> Message:
     """Post the care card to the chat and send it to the patient and every carer."""
     discharge, patient, carers = _load_episode(session, discharge_id)
-    message, card = _card_message(session, providers, discharge, patient)
+    message, card = _card_message(session, providers, discharge, patient, bus)
 
     recipients: list[tuple[RecipientType, uuid.UUID, str | None, ActorType]] = [
         (RecipientType.patient, patient.id, patient.phone, ActorType.patient)
@@ -348,11 +469,16 @@ def viewer_language(session: Session, access: PatientAccess, patient: Patient) -
 
 
 async def patient_home(
-    session: Session, providers: ProviderRegistry, access: PatientAccess, demo: bool = False
+    session: Session,
+    providers: ProviderRegistry,
+    access: PatientAccess,
+    demo: bool = False,
+    bus: EventBus | None = None,
 ) -> PatientHome:
     discharge, patient, _ = _load_episode(session, access.discharge_id)
     hospital = session.get(Hospital, discharge.hospital_id)
     wanted = viewer_language(session, access, patient)
+    await ensure_translation(session, providers, discharge, wanted, bus)
     lookup = await translate_extras(providers, list(discharge.extra_instructions), wanted)
     card = build_card(session, discharge, patient.name, wanted, lookup)
     return PatientHome(
@@ -545,7 +671,7 @@ def change_language(
     resent: Message | None = None
     if access.recipient_type is ActorType.patient and code != before and providers is not None:
         # The patient's own voice note, in their new language (no new teach-back question).
-        resent, card = _card_message(session, providers, discharge, patient)
+        resent, card = _card_message(session, providers, discharge, patient, bus)
         bus.publish(
             session,
             DomainEvent(
