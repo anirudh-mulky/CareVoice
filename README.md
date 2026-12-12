@@ -70,6 +70,17 @@ also has a **Type instead** box, so the flow works without a microphone.
 8. **Record.** The doctor's patient page shows a time-stamped timeline of everything that was sent
    and confirmed.
 
+**Case sheet from a phone.** On **New discharge**, pick **Snap with my phone**. The laptop shows
+a QR code; open it on a phone signed in as the same doctor and photograph each page. The pages
+appear on the laptop within a few seconds; tap **Read the pages** and the full case record opens:
+Patient fields first (what goes on the card), Staff fields below, unclear fields in yellow, and a
+**page 3** chip beside each field that opens the photo it came from. Fix a field by typing, or tap
+**Say a change** (_"add allergy to sulfa"_) and apply the before/after. **Make the care card** then
+goes through the usual review, consent and approval. With no key, photos cannot be read (a text
+PDF still can), so the demo has one 3-page record already read, for the synthetic patient Savitha
+Rao: signed in as Dr. Priya Raman, open
+[localhost:3000/doctor/case-records/8e3a43c9-80a1-5e7c-9b07-f112c30c3953](http://localhost:3000/doctor/case-records/8e3a43c9-80a1-5e7c-9b07-f112c30c3953).
+
 How to trigger every error case on purpose is in [docs/error-handling.md](docs/error-handling.md).
 
 ## Safety rules built into the app
@@ -277,6 +288,10 @@ in the host's variables (Railway), never in the repo.
 | `SMS_ACCOUNT_SID`, `SMS_AUTH_TOKEN`, `SMS_FROM` | empty | the SMS provider's account, key and sender number |
 | `ALERT_ESCALATE_AFTER_MINUTES`, `ALERT_WARD_AFTER_MINUTES` | `30`, `60` | when an unopened alert goes to the other doctors, then the ward |
 | `AUDIO_RETENTION_DAYS` | `90` | voice recordings are deleted this many days after care ends |
+| `DOCUMENT_STORE` | `local` | where case sheet photos go: `local` = `MEDIA_DIR/uploads` on the app's volume (mount one at `/app/data` on Railway, or each deploy wipes it); `s3` = an S3-compatible bucket (not built yet) |
+| `DOCUMENT_RETENTION_DAYS` | `30` | case sheet photos are deleted this many days after the record's care card is approved; the record stays |
+| `UPLOAD_MAX_PAGES`, `UPLOAD_MAX_PAGE_BYTES` | `15`, `10000000` | pages per upload, and bytes per page |
+| `S3_ENDPOINT`, `S3_REGION`, `S3_BUCKET`, `S3_KEY_ID`, `S3_SECRET` | empty | only for `DOCUMENT_STORE=s3`; keys go in Railway's variables, never in the repo |
 | `CONSENT_VERSION` | `2026-12-v1` | saved with each patient's consent; change it when the wording changes |
 
 `.env.example` lists the rest, each with a comment. `docker compose up` turns the demo on for

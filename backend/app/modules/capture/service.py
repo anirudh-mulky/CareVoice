@@ -86,6 +86,7 @@ def _event(
         DomainEvent(
             type=event_type,
             hospital_id=payload.pop("hospital_id", staff.hospital_id if staff else None),
+            discharge_id=payload.pop("discharge_id", None),
             actor_type=_actor(staff) if staff else ActorType.system,
             actor_id=staff.id if staff else None,
             payload={k: str(v) if isinstance(v, uuid.UUID) else v for k, v in payload.items()},
@@ -269,6 +270,7 @@ def delete_photos(
     upload: CaseUpload,
     staff: Staff | None,
     reason: str,
+    retention_days: int | None = None,
 ) -> int:
     """Delete every page file of an upload; the pages' text and the record stay."""
     count = store.delete_prefix(f"{upload.hospital_id.hex}/{upload.id.hex}")
@@ -287,9 +289,11 @@ def delete_photos(
             staff,
             CASE_PHOTOS_DELETED,
             hospital_id=upload.hospital_id,
+            discharge_id=record.discharge_id if record is not None else None,
             upload_id=upload.id,
             pages=had,
             reason=reason,
+            retention_days=retention_days,
         )
     return had
 

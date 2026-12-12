@@ -8,9 +8,9 @@ case record is fixed by typing or voice, then handed to the discharge card.
 from fastapi import FastAPI
 
 from app.core.events import DISCHARGE_APPROVED, EventBus
-from app.core.modules import on_startup
+from app.core.modules import in_background, on_startup
 from app.core.storage import document_store
-from app.modules.capture import service
+from app.modules.capture import retention, service
 from app.modules.capture.router import router
 
 
@@ -21,3 +21,7 @@ def register(app: FastAPI, bus: EventBus) -> None:
     bus.subscribe(
         DISCHARGE_APPROVED, lambda event, session: service.on_approved(bus, event, session)
     )
+    settings = app.state.settings
+    if settings.retention_tick_seconds > 0:
+        store = app.state.document_store
+        in_background(app, lambda: retention.purge_forever(app.state.db, bus, store, settings))

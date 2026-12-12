@@ -1,0 +1,12 @@
+[
+  {
+    "key": "upload:savitha",
+    "hospital": "hospital:demo",
+    "created_by": "user:dr-priya",
+    "pages": [
+      "VRIKSHA HOSPITALS, JAYANAGAR                    SYNTHETIC DEMO DOCUMENT - NOT A REAL PATIENT\nDISCHARGE SUMMARY\n\nName: Mrs. Savitha Rao          Age/Sex: 61 / F          Hospital No: DEMO-0107\nPhone: 98450 67890              Date of admission: 09/12/2026          Date of discharge: 11/12/2026\nConsultant: Dr. Priya Raman (Ophthalmology)\nWard: 3B   Bed: 14\n\nDiagnosis: Senile immature cataract, left eye\nProcedure: Phacoemulsification with foldable IOL, left eye, on 10/12/2026\nAllergies: Penicillin (swelling)\nPast history: Hypothyroidism",
+      "CASE SHEET (CONTINUED)                          SYNTHETIC DEMO DOCUMENT - NOT A REAL PATIENT\n\nChief complaints: Gradual painless blurring of vision, left eye, 8 months\nGeneral examination: Conscious, oriented. Pallor absent, icterus absent, cyanosis absent, clubbing absent, lymphadenopathy absent, pedal oedema absent.\nVitals on admission: Pulse 78/min, BP 132/84 mmHg, SpO2 98% on room air\nCVS: S1 S2 heard, no murmur. RS: Bilateral air entry equal. P/A: Soft, non-tender.\nLocal examination: Left eye lens opacity, NS grade 3. Right eye clear.\nInvestigations: FBS 104 mg/dL (09/12/2026). TSH 3.1 mIU/L (09/12/2026). ECG: Normal sinus rhythm.\nCourse in hospital: Uneventful. Vision on day 1: 6/9 in the left eye.\nCondition at discharge: Stable",
+      "DISCHARGE MEDICINES AND ADVICE                  SYNTHETIC DEMO DOCUMENT - NOT A REAL PATIENT\n\nMedicines on discharge:\n1. E/D Moxifloxacin 0.5% 1 drop 4 times a day in left eye x 1 week\n2. E/D Prednisolone acetate 1% 1 drop 4 times a day in left eye x 4 weeks\n3. Tab Levothyroxine 50 mcg OD (usual medicine, continue)\n\nAdvice:\n- Do not rub or press the operated eye\n- Wear the eye shield while sleeping for 1 week\n- Do not wash your head for 1 week\nFollow up: Eye OPD, on 17/12/2026, with this summary\nIn case of emergency call the hospital."
+    ]
+  }
+]
