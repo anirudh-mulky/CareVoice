@@ -5,9 +5,12 @@ from pathlib import Path
 
 import pytest
 from fastapi.testclient import TestClient
+from pydantic import SecretStr
+from sqlalchemy import select
 
 from app.core import ratelimit
 from app.core.db import Database
+from app.core.models import Event, User
 from app.create_doctor import create_doctor
 from app.main import create_app
 from tests.support import make_settings, real_deploy_settings
@@ -161,3 +164,68 @@ def test_the_create_doctor_command_is_the_way_in(tmp_path: Path, closed: TestCli
     assert closed.get("/api/v1/discharges").status_code == 200
     with pytest.raises(ValueError):
         create_doctor(db, "pilot2@example.org", "short", "Dr. Short")
+
+
+def test_the_first_admin_comes_from_the_host_settings(tmp_path: Path) -> None:
+    """A real deploy: set ADMIN_EMAIL and ADMIN_PASSWORD, deploy, sign in. No terminal."""
+    settings = real_deploy_settings(tmp_path)
+    settings.seed_on_startup = False  # a hospital's own deploy: no demo data
+    settings.admin_email = "Admin@Hospital.example"
+    settings.admin_password = SecretStr("a-long-admin-pass")
+    settings.admin_name = "Ms. Admin"
+    settings.hospital_name = "Example Hospital"
+    with TestClient(create_app(settings)) as c:
+        res = c.post(
+            "/api/v1/auth/login",
+            json={"email": "admin@hospital.example", "password": "a-long-admin-pass"},
+        )
+        assert res.status_code == 200, res.text
+        me = c.get("/api/v1/auth/me").json()
+        assert me["name"] == "Ms. Admin" and me["designation"] == "org_admin"
+        assert c.get("/api/v1/org/staff").status_code == 200  # the admin can invite people
+        assert me["hospital"] == "Example Hospital"
+        db = c.app.state.db  # type: ignore[attr-defined]
+        with db.session() as s:
+            ev = s.scalars(select(Event).where(Event.type == "staff.admin_created")).all()
+            assert len(ev) == 1 and "admin@hospital.example" not in str(ev[0].payload)
+    # Restarting with a different password changes nothing: the owner keeps their own.
+    settings.admin_password = SecretStr("another-long-pass")
+    with TestClient(create_app(settings)) as c:
+        bad = c.post(
+            "/api/v1/auth/login",
+            json={"email": "admin@hospital.example", "password": "another-long-pass"},
+        )
+        assert bad.status_code == 401
+        with c.app.state.db.session() as s:  # type: ignore[attr-defined]
+            assert len(s.scalars(select(User)).all()) == 1
+
+
+@pytest.mark.parametrize(
+    ("email", "password"), [("admin@hospital.example", "short"), ("not-an-email", "long-enough-pw")]
+)
+def test_a_bad_admin_setting_is_logged_not_a_crash(
+    tmp_path: Path, email: str, password: str
+) -> None:
+    settings = real_deploy_settings(tmp_path)
+    settings.admin_email = email
+    settings.admin_password = SecretStr(password)
+    with TestClient(create_app(settings)) as c:
+        assert c.get("/api/v1/health").status_code == 200
+        with c.app.state.db.session() as s:  # type: ignore[attr-defined]
+            assert s.scalars(select(Event).where(Event.type == "staff.admin_created")).all() == []
+            assert s.scalars(select(User).where(User.email == email)).all() == []
+
+
+def test_on_a_seeded_deploy_the_admin_joins_the_hospital_there(tmp_path: Path) -> None:
+    settings = real_deploy_settings(tmp_path)
+    settings.admin_email = "admin@hospital.example"
+    settings.admin_password = SecretStr("a-long-admin-pass")
+    with TestClient(create_app(settings)) as c:
+        c.post(
+            "/api/v1/auth/login",
+            json={"email": "admin@hospital.example", "password": "a-long-admin-pass"},
+        )
+        me = c.get("/api/v1/auth/me").json()
+        assert me["designation"] == "org_admin" and me["hospital"].startswith("Vriksha")
+        assert me["branch"]["short_code"] == "JYN"  # beside the seeded group admin
+        assert len(c.get("/api/v1/org/staff").json()) > 10  # sees everyone, can invite
