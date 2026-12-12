@@ -1,36 +1,74 @@
-import { ApiError, api, type DischargeCard, type ExtractResponse, unwrap } from "@/shared/api/client";
+import {
+  ApiError,
+  api,
+  type DischargeCard,
+  type ExtractResponse,
+  unwrap,
+} from "@/shared/api/client";
 
-export const extractDischarge = (transcript: string) => unwrap(api.POST("/api/v1/discharges/extract", { body: { transcript } }));
+export const extractDischarge = (transcript: string) =>
+  unwrap(api.POST("/api/v1/discharges/extract", { body: { transcript } }));
 
-export const dischargeTemplates = () => unwrap(api.GET("/api/v1/discharges/templates"));
+export const dischargeTemplates = () =>
+  unwrap(api.GET("/api/v1/discharges/templates"));
 
-export const createDraft = (card: DischargeCard) => unwrap(api.POST("/api/v1/discharges", { body: card }));
+export const createDraft = (card: DischargeCard) =>
+  unwrap(api.POST("/api/v1/discharges", { body: card }));
 
 export const updateDraft = (id: string, card: DischargeCard) =>
-  unwrap(api.PATCH("/api/v1/discharges/{discharge_id}", { params: { path: { discharge_id: id } }, body: card }));
+  unwrap(
+    api.PATCH("/api/v1/discharges/{discharge_id}", {
+      params: { path: { discharge_id: id } },
+      body: card,
+    }),
+  );
 
-export type Consent = { consent_by: "patient" | "carer"; consent_method: "spoken" | "ticked" };
+export type Consent = {
+  consent_by: "patient" | "carer";
+  consent_method: "spoken" | "ticked";
+};
 
 /** Consent is sent the first time; a patient who already agreed needs none. */
-export const approveDischarge = (id: string, idempotencyKey: string, consent: Consent | null) =>
+export const approveDischarge = (
+  id: string,
+  idempotencyKey: string,
+  consent: Consent | null,
+) =>
   unwrap(
     api.POST("/api/v1/discharges/{discharge_id}/approve", {
-      params: { path: { discharge_id: id }, header: { "Idempotency-Key": idempotencyKey } },
+      params: {
+        path: { discharge_id: id },
+        header: { "Idempotency-Key": idempotencyKey },
+      },
       body: consent ?? {},
     }),
   );
 
 /** Fresh patient and carer links for an approved discharge. */
 export const shareLinks = (id: string) =>
-  unwrap(api.POST("/api/v1/delivery/discharges/{discharge_id}/links", { params: { path: { discharge_id: id } } }));
+  unwrap(
+    api.POST("/api/v1/delivery/discharges/{discharge_id}/links", {
+      params: { path: { discharge_id: id } },
+    }),
+  );
 
 /** What the patient will see and hear, in their language, before approval (nothing is sent). */
 export const previewCard = (id: string) =>
-  unwrap(api.GET("/api/v1/delivery/discharges/{discharge_id}/preview", { params: { path: { discharge_id: id } } }));
+  unwrap(
+    api.GET("/api/v1/delivery/discharges/{discharge_id}/preview", {
+      params: { path: { discharge_id: id } },
+    }),
+  );
 
 /** The signed discharge summary (photo, PDF or text) -> a draft card. Nothing is saved. */
-export async function extractSummary(body: Blob | string, contentType: string): Promise<ExtractResponse> {
-  const url = new URL("/api/v1/discharges/summary", window.location.origin).toString();
+export async function extractSummary(
+  body: Blob | string,
+  contentType: string,
+): Promise<ExtractResponse> {
+  const url = new URL(
+    "/api/v1/discharges/summary",
+    window.location.origin,
+  ).toString();
   const res = await globalThis.fetch(url, {
     method: "POST",
     credentials: "same-origin",
@@ -41,35 +79,60 @@ export async function extractSummary(body: Blob | string, contentType: string): 
     error?: { code?: string; message?: string; details?: unknown };
   };
   if (!res.ok) {
-    throw new ApiError(res.status, data.error?.message ?? `Request failed (${res.status})`, data.error?.code, data.error?.details);
+    throw new ApiError(
+      res.status,
+      data.error?.message ?? `Request failed (${res.status})`,
+      data.error?.code,
+      data.error?.details,
+    );
   }
   return data;
 }
 
 /** A synthetic printed summary to try the flow with (or print and photograph). */
 export async function sampleSummary(): Promise<string> {
-  const res = await globalThis.fetch(new URL("/api/v1/discharges/summary/sample", window.location.origin).toString(), {
-    credentials: "same-origin",
-  });
-  if (!res.ok) throw new ApiError(res.status, "Could not load the sample summary.");
+  const res = await globalThis.fetch(
+    new URL(
+      "/api/v1/discharges/summary/sample",
+      window.location.origin,
+    ).toString(),
+    {
+      credentials: "same-origin",
+    },
+  );
+  if (!res.ok)
+    throw new ApiError(res.status, "Could not load the sample summary.");
   return res.text();
 }
 
 /** The recovery brief for the follow-up visit (English, from the record). */
 export const recoveryBrief = (id: string) =>
-  unwrap(api.GET("/api/v1/discharges/{discharge_id}/brief", { params: { path: { discharge_id: id } } }));
+  unwrap(
+    api.GET("/api/v1/discharges/{discharge_id}/brief", {
+      params: { path: { discharge_id: id } },
+    }),
+  );
 
-/** Phone photos are large: send at most ~2000 px, as JPEG. Falls back to the original file. */
-export async function shrinkImage(file: File, maxSide = 2000): Promise<Blob> {
+/** Phone photos are large: send at most ~2000 px, as JPEG. Falls back to the original file.
+ * force: always re-encode, so the photo's EXIF (including GPS location) never leaves the phone. */
+export async function shrinkImage(
+  file: File,
+  maxSide = 2000,
+  { force = false }: { force?: boolean } = {},
+): Promise<Blob> {
   try {
     const bitmap = await createImageBitmap(file);
     const scale = Math.min(1, maxSide / Math.max(bitmap.width, bitmap.height));
-    if (scale === 1 && file.size < 2_500_000) return file;
+    if (!force && scale === 1 && file.size < 2_500_000) return file;
     const canvas = document.createElement("canvas");
     canvas.width = Math.round(bitmap.width * scale);
     canvas.height = Math.round(bitmap.height * scale);
-    canvas.getContext("2d")?.drawImage(bitmap, 0, 0, canvas.width, canvas.height);
-    const blob = await new Promise<Blob | null>((resolve) => canvas.toBlob(resolve, "image/jpeg", 0.88));
+    canvas
+      .getContext("2d")
+      ?.drawImage(bitmap, 0, 0, canvas.width, canvas.height);
+    const blob = await new Promise<Blob | null>((resolve) =>
+      canvas.toBlob(resolve, "image/jpeg", 0.88),
+    );
     return blob ?? file;
   } catch {
     return file;

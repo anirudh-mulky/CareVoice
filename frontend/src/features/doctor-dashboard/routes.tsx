@@ -1,4 +1,5 @@
 import type { RouteObject } from "react-router-dom";
+import { captureRoutes } from "@/features/capture/routes";
 import { dischargeRoutes } from "@/features/discharge/routes";
 import { patientRecordRoutes } from "@/features/patient-record/routes";
 import { reportDoctorRoutes } from "@/features/reports/routes";
@@ -26,6 +27,7 @@ export const doctorRoutes: RouteObject[] = [
         ),
       },
       ...dischargeRoutes,
+      ...captureRoutes,
       ...templateRoutes,
       ...reportDoctorRoutes,
       ...patientRecordRoutes,
