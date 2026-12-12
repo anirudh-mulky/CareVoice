@@ -49,8 +49,9 @@ export function AuthLayout({
           </div>
         )}
         <p className="mx-auto mt-3 max-w-[26rem] text-center text-[12px] leading-relaxed text-muted-foreground/80">
-          Demo sign-in: no real accounts. Names stay in this browser; passwords
-          and codes are never stored or sent.
+          Staff passwords are kept only as a secure hash, never in this browser.
+          Patient mobile sign-in is a demo: patients open the link their
+          hospital sends.
         </p>
       </main>
       <Toaster />
