@@ -24,6 +24,14 @@ EXPECTED_TABLES = {
     "push_subscriptions",
     "staff_push_subscriptions",
     "staff_sessions",
+    "branches",
+    "departments",
+    "wards",
+    "staff_assignments",
+    "staff_invites",
+    "case_uploads",
+    "case_pages",
+    "case_records",
 }
 
 

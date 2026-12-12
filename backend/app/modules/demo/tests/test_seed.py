@@ -25,15 +25,27 @@ def seeded_counts(db: Database) -> dict[str, int]:
 def test_seed_inserts_the_spec_demo_data(db: Database, bus: EventBus) -> None:
     assert service.seed_if_empty(db, bus) is True
     with db.session() as s:
-        assert [h.name for h in s.scalars(select(m.Hospital))] == ["CareVoice Demo Hospital"]
-        doctors = s.scalars(select(m.User).where(m.User.role == m.Role.doctor)).all()
-        assert [d.name for d in doctors] == ["Dr. Priya"]
+        assert [h.name for h in s.scalars(select(m.Hospital))] == ["Vriksha Hospitals"]
+        branches = s.scalars(select(m.Branch).order_by(m.Branch.short_code)).all()
+        assert [b.short_code for b in branches] == ["HBL", "JYN", "WFD"]
+        assert len(s.scalars(select(m.Department)).all()) == 7
+        assert len(s.scalars(select(m.Ward)).all()) == 7
+        priya = s.get(m.User, seed_id("user:dr-priya"))
+        assert priya is not None
+        assert (priya.title, priya.name, priya.designation) == (
+            "Dr.",
+            "Priya Raman",
+            m.Designation.consultant,
+        )
+        assert len(s.scalars(select(m.User)).all()) == 18
 
         patients = {p.name: p for p in s.scalars(select(m.Patient))}
-        assert {n: (p.age, p.preferred_language) for n, p in patients.items()} == {
-            "Ramesh": (68, "kn"),
-            "Sunita": (29, "hi"),
-            "Murugan": (55, "ta"),
+        assert {n: (p.age, p.preferred_language, p.uhid) for n, p in patients.items()} == {
+            "Ramesh Gowda": (68, "kn", "VH00412873"),
+            "Sunita Yadav": (29, "hi", "VH00398410"),
+            "Murugan Selvam": (55, "ta", "VH00405519"),
+            "Shankar Naik": (61, "kn", "VH00417702"),
+            "Roopa Hegde": (31, "kn", "VH00419935"),
         }
         # Every patient has a carer.
         carers = s.scalars(select(m.Carer)).all()
@@ -105,7 +117,7 @@ def test_seed_writes_history_and_a_seeded_event(db: Database, bus: EventBus) -> 
     with db.session() as s:
         types = list(s.scalars(select(m.Event.type)))
     assert "demo.seeded" in types
-    assert types.count("discharge.approved") == 2
+    assert types.count("discharge.approved") == 4  # Murugan, Sunita, Shankar, Roopa
     assert "report.alert" in types
 
 
@@ -133,12 +145,12 @@ def test_reset_restores_seed_data(db: Database, bus: EventBus) -> None:
     with db.session() as s:
         ramesh = s.get(m.Patient, seed_id("patient:ramesh"))
         assert ramesh is not None
-        assert ramesh.name == "Ramesh"  # same stable id after reset
+        assert ramesh.name == "Ramesh Gowda"  # same stable id after reset
 
 
 def test_app_seeds_on_first_start(client: TestClient) -> None:
     db: Database = client.app.state.db  # type: ignore[attr-defined]
-    assert seeded_counts(db)["patients"] == 3
+    assert seeded_counts(db)["patients"] == 5
 
 
 def test_reset_endpoint(client: TestClient) -> None:
@@ -152,7 +164,7 @@ def test_reset_endpoint(client: TestClient) -> None:
     body = res.json()
     assert body["status"] == "reset"
     assert body["counts"]["hospitals"] == 1
-    assert body["counts"]["patients"] == 3
+    assert body["counts"]["patients"] == 5
     assert client.get("/api/v1/health").json()["status"] == "ok"
 
 
@@ -161,3 +173,39 @@ def test_reset_endpoint_is_off_when_demo_endpoints_disabled(tmp_path: Path, flag
     settings = make_settings(tmp_path, demo_endpoints=flag)
     with TestClient(create_app(settings)) as client:
         assert client.post("/api/v1/demo/reset").status_code == 404
+
+
+def test_every_seeded_person_has_a_place_and_only_arjun_waits_for_a_check(
+    db: Database, bus: EventBus
+) -> None:
+    service.seed_if_empty(db, bus)
+    with db.session() as s:
+        users = s.scalars(select(m.User)).all()
+        for u in users:
+            rows = s.scalars(
+                select(m.StaffAssignment).where(m.StaffAssignment.user_id == u.id)
+            ).all()
+            assert u.designation is m.Designation.org_admin or rows, u.name
+            assert sum(a.is_primary for a in rows) <= 1, u.name
+        unchecked = [u.name for u in users if u.registration_no and not u.registration_verified_at]
+        assert unchecked == ["Arjun Shetty"]
+        # Nobody checked their own registration.
+        assert all(u.registration_verified_by_id != u.id for u in users)
+        # Seeded people have no password unless the demo deploy sets DEMO_STAFF_PASSWORD.
+        assert all(u.password_hash is None for u in users)
+
+
+def test_the_demo_staff_password_lets_seeded_people_sign_in(db: Database, bus: EventBus) -> None:
+    service.seed_if_empty(db, bus, staff_password="demo-password-123")
+    with db.session() as s:
+        priya = s.get(m.User, seed_id("user:dr-priya"))
+        assert priya is not None and priya.password_hash
+
+
+def test_the_pending_invite_is_for_a_resident_in_ophthalmology(db: Database, bus: EventBus) -> None:
+    service.seed_if_empty(db, bus)
+    with db.session() as s:
+        invite = s.get(m.StaffInvite, seed_id("invite:jyn-resident"))
+        assert invite is not None
+        assert invite.designation is m.Designation.resident
+        assert invite.accepted_at is None and invite.demo_token

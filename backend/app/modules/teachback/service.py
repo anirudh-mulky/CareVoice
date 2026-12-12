@@ -34,6 +34,7 @@ from app.core.models import (
     Template,
     TemplateTranslation,
 )
+from app.core.names import first_name
 from app.core.patient_access import PatientAccess
 from app.modules.teachback.schemas import (
     FlagItem,
@@ -210,7 +211,7 @@ def state(session: Session, settings: Settings, access: PatientAccess) -> Teachb
     )
     # The carer answers for the patient, so their question names the patient.
     question = (
-        phrase(episode.lang, "question_carer", patient=episode.patient.name)
+        phrase(episode.lang, "question_carer", patient=first_name(episode.patient.name))
         if access.recipient_type is ActorType.carer
         else phrase(episode.lang, "question")
     )

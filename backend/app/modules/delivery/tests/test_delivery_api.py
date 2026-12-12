@@ -10,8 +10,9 @@ from app.channels.in_app import InAppChannel
 from app.core import models as m
 from app.core.db import Database
 from app.core.events import MESSAGE_SENT, DomainEvent
+from app.main import create_app
 from app.modules.demo.service import seed_id
-from tests.support import CONSENT, make_settings
+from tests.support import CONSENT, make_settings, sign_in_as
 
 RAMESH = (
     "Ramesh, 68, cataract right eye, standard template, "
@@ -71,7 +72,7 @@ def test_patient_home_shows_the_card_in_kannada_red_flags_first(client: TestClie
     card = body["card"]
     assert body["language"] == "kn" and card["translated"] is True
     assert body["viewer"] == {"type": "patient", "name": "Ramesh"}
-    assert body["hospital"]["phone"] == "+91 90000 00000"
+    assert body["hospital"]["phone"] == "+91 80 4000 1100"  # her branch (Dr. Priya has no ward)
     assert body["recovery_day"] == 1
     assert card["title"] == "ಕಣ್ಣಿನ ಪೊರೆ ಶಸ್ತ್ರಚಿಕಿತ್ಸೆ"
     assert card["red_flags"][0] == "ದೃಷ್ಟಿ ಇದ್ದಕ್ಕಿದ್ದಂತೆ ಕಡಿಮೆಯಾದರೆ ಅಥವಾ ಕಾಣಿಸದಿದ್ದರೆ"
@@ -168,6 +169,7 @@ def test_played_is_recorded_once_per_message(client: TestClient) -> None:
 
 def test_a_link_cannot_touch_another_patients_messages(client: TestClient) -> None:
     ramesh = links(client, approve(client))["patient"]
+    sign_in_as(client, "dr-fathima")  # Sunita is Dr. Fathima's patient
     sunita_links = client.post(
         f"/api/v1/delivery/discharges/{seed_id('discharge:sunita')}/links"
     ).json()
@@ -194,12 +196,18 @@ def test_draft_discharges_have_no_links(client: TestClient) -> None:
 def test_demo_links_list_every_sent_patient(client: TestClient) -> None:
     approve(client)
     names = [d["patient_name"] for d in client.get("/api/v1/delivery/demo-links").json()]
-    assert names == ["Murugan", "Ramesh", "Sunita"]
+    assert names == [
+        "Murugan Selvam",
+        "Ramesh Gowda",
+        "Roopa Hegde",
+        "Shankar Naik",
+        "Sunita Yadav",
+    ]
 
 
 def test_seeded_patients_get_their_own_language(client: TestClient) -> None:
     demo = {d["patient_name"]: d for d in client.get("/api/v1/delivery/demo-links").json()}
-    token = demo["Sunita"]["links"][0]["url"].removeprefix("/p/")
+    token = demo["Sunita Yadav"]["links"][0]["url"].removeprefix("/p/")
     body = home(client, token)
     assert body["language"] == "hi"
     assert body["card"]["red_flags_title"] == "इनमें से कुछ भी हो तो आज ही अस्पताल आएँ"
@@ -291,8 +299,27 @@ def test_the_hospital_number_comes_from_the_setting_and_is_labelled_on_the_demo(
     client: TestClient,
 ) -> None:
     hospital = home(client, links(client, approve(client))["patient"])["hospital"]
-    assert hospital["phone"] == "+91 90000 00000"  # HOSPITAL_PHONE in the test settings
+    # Dr. Priya has no ward, so the patient gets her branch's number; demo: labelled.
+    assert hospital["name"] == "Vriksha Hospitals, Jayanagar"
+    assert hospital["phone"] == "+91 80 4000 1100"
     assert hospital["demo_number"] is True
+
+
+def test_the_patient_calls_the_ward_they_were_on(client: TestClient) -> None:
+    sign_in_as(client, "nurse-anita")  # a Ward 3B nurse prepares it: Ward 3B by default
+    hospital = home(client, links(client, approve(client))["patient"])["hospital"]
+    assert hospital["phone"] == "+91 80 4000 1132"
+
+
+def test_with_no_ward_or_branch_the_setting_is_the_number(tmp_path: Path) -> None:
+    from app.core.hospital import care_contact
+
+    app = create_app(make_settings(tmp_path))
+    with TestClient(app), app.state.db.session() as session:
+        discharge = session.get(m.Discharge, seed_id("discharge:murugan"))
+        assert discharge is not None
+        discharge.ward_id = discharge.branch_id = None
+        assert care_contact(session, discharge)[1] == "+91 90000 00000"  # HOSPITAL_PHONE
 
 
 def test_a_deploy_without_a_hospital_number_shows_none(tmp_path: Path) -> None:
@@ -309,4 +336,5 @@ def test_a_deploy_without_a_hospital_number_shows_none(tmp_path: Path) -> None:
 
             token = issue_token(session, discharge, m.ActorType.patient, discharge.patient_id)
         hospital = plain.get(f"/api/v1/patient/{token}").json()["hospital"]
-        assert hospital == {"name": "CareVoice Demo Hospital", "phone": None, "demo_number": False}
+        # The seeded wards have numbers; a real deploy never shows the demo label.
+        assert hospital["demo_number"] is False

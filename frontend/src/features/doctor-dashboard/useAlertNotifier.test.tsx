@@ -17,14 +17,19 @@ test("a new alert puts the count in the tab title and notifies without naming th
   }
   vi.stubGlobal("Notification", FakeNotification);
 
-  const { rerender } = renderHook(({ n }) => useAlertNotifier(n), { initialProps: { n: 1 as number | undefined } });
+  const { rerender } = renderHook(({ n }) => useAlertNotifier(n), {
+    initialProps: { n: 1 as number | undefined },
+  });
   expect(document.title).toBe("(1) Alert · CareVoice");
   expect(shown).toHaveLength(0); // the alerts already open when the page loads are not "new"
 
   rerender({ n: 2 });
   expect(document.title).toBe("(2) Alerts · CareVoice");
   expect(shown).toEqual([
-    { title: "New alert in CareVoice", body: "A patient reported a possible warning sign. Open CareVoice to see it." },
+    {
+      title: "New alert in CareVoice",
+      body: "A patient reported a possible warning sign. Open CareVoice to see it.",
+    },
   ]);
 
   rerender({ n: 1 }); // one handled: no new notification

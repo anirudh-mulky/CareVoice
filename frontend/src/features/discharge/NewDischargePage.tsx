@@ -11,12 +11,18 @@ import {
   RotateCcw,
   Send,
   ShieldCheck,
+  Smartphone,
   Sparkles,
   Volume2,
 } from "lucide-react";
-import { type ReactNode, useRef, useState } from "react";
-import { Link } from "react-router-dom";
-import { ApiError, type DischargeCard, type DischargeOut, type ExtractResponse } from "@/shared/api/client";
+import { type ReactNode, useEffect, useRef, useState } from "react";
+import { Link, useLocation, useSearchParams } from "react-router-dom";
+import {
+  ApiError,
+  type DischargeCard,
+  type DischargeOut,
+  type ExtractResponse,
+} from "@/shared/api/client";
 import { useDebouncedCallback } from "@/shared/hooks/useDebouncedCallback";
 import { LANGUAGES, isLang } from "@/shared/languages";
 import { cn } from "@/shared/lib/utils";
@@ -28,26 +34,45 @@ import {
   createDraft,
   dischargeTemplates,
   extractDischarge,
+  getDischarge,
   extractSummary,
   updateDraft,
 } from "./api";
+import { WaitingForPhone } from "@/features/capture/WaitingForPhone";
 import { CardPreview } from "./CardPreview";
 import { DischargeCardForm, type Hints } from "./DischargeCardForm";
 import { DischargeSteps } from "./DischargeSteps";
 import { PatientLinks } from "./PatientLinks";
 import { SUMMARY_STEPS, SummaryCapture } from "./SummaryCapture";
 
-const EXAMPLE = "Ramesh, 68, cataract right eye, standard template, diabetic so check sugar daily, language Kannada.";
-const SAY = ["Name and age", "Template", "Side (if any)", "Language", "Anything extra"];
+const EXAMPLE =
+  "Ramesh, 68, cataract right eye, standard template, diabetic so check sugar daily, language Kannada.";
+const SAY = [
+  "Name and age",
+  "Template",
+  "Side (if any)",
+  "Language",
+  "Anything extra",
+];
 const NEXT = [
-  { icon: Volume2, text: "They hear the care card in their language, warning signs first." },
-  { icon: MessageCircleQuestion, text: "The app checks they understood the warning signs (teach-back)." },
-  { icon: ClipboardCheck, text: "Their symptom reports reach your dashboard in English." },
+  {
+    icon: Volume2,
+    text: "They hear the care card in their language, warning signs first.",
+  },
+  {
+    icon: MessageCircleQuestion,
+    text: "The app checks they understood the warning signs (teach-back).",
+  },
+  {
+    icon: ClipboardCheck,
+    text: "Their symptom reports reach your dashboard in English.",
+  },
 ];
 
 type Phase = "dictate" | "review" | "sent";
-type Mode = "summary" | "dictate";
+type Mode = "summary" | "phone" | "dictate";
 const READ_VIA: Record<string, string> = {
+  case_record: "Made from the case record",
   photo: "Read from a photo of the summary",
   pdf_text: "Read from the summary's PDF",
   text: "Read from the summary's text",
@@ -59,7 +84,12 @@ function newKey(): string {
 }
 
 function unclearFrom(err: unknown): string[] | null {
-  if (err instanceof ApiError && err.details && typeof err.details === "object" && "unclear_fields" in err.details) {
+  if (
+    err instanceof ApiError &&
+    err.details &&
+    typeof err.details === "object" &&
+    "unclear_fields" in err.details
+  ) {
     const fields = (err.details as { unclear_fields: unknown }).unclear_fields;
     return Array.isArray(fields) ? fields.map(String) : null;
   }
@@ -69,7 +99,10 @@ function unclearFrom(err: unknown): string[] | null {
 /** Doctor dictates one sentence -> editable card -> fix anything yellow -> Approve. */
 export function NewDischargePage() {
   const queryClient = useQueryClient();
-  const templates = useQuery({ queryKey: ["discharge-templates"], queryFn: dischargeTemplates });
+  const templates = useQuery({
+    queryKey: ["discharge-templates"],
+    queryFn: dischargeTemplates,
+  });
 
   const [phase, setPhase] = useState<Phase>("dictate");
   // The signed summary is the source of truth; dictation stays for what it does not say.
@@ -96,14 +129,74 @@ export function NewDischargePage() {
     setConsented(out.patient.consented ?? false);
   };
 
+  // A draft made from a case record (or reopened): ?draft=<id>, with what to show while checking.
+  const [params] = useSearchParams();
+  const location = useLocation();
+  const draftParam = params.get("draft");
+  const opened = useRef<string | null>(null);
+  useEffect(() => {
+    if (!draftParam || opened.current === draftParam) return;
+    opened.current = draftParam;
+    const given = (
+      location.state as {
+        handoff?: { discharge: DischargeOut; read: ExtractResponse };
+      } | null
+    )?.handoff;
+    void (async () => {
+      setBusy("extracting");
+      try {
+        const discharge =
+          given?.discharge.id === draftParam
+            ? given.discharge
+            : await getDischarge(draftParam);
+        const read: ExtractResponse =
+          given?.discharge.id === draftParam
+            ? given.read
+            : {
+                transcript: discharge.card.summary_text ?? "",
+                matched_patient: null,
+                card: discharge.card,
+                unclear_fields: discharge.unclear_fields,
+                hints: discharge.hints,
+                source: "case_record",
+                needs_review: false,
+                read_via:
+                  discharge.card.source === "summary"
+                    ? "case_record"
+                    : "dictation",
+                notes: [],
+              };
+        if (discharge.status !== "draft") {
+          setSent(discharge);
+          setPhase("sent");
+          return;
+        }
+        setExtracted(read);
+        setCard(discharge.card);
+        applyServer(discharge);
+        setUnclear(read.unclear_fields);
+        setPhase("review");
+      } catch (err) {
+        setError(
+          err instanceof Error ? err.message : "Could not open that draft.",
+        );
+      } finally {
+        setBusy(null);
+      }
+    })();
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [draftParam]);
+
   /** Save the card: create the draft once it has a name and template, then update it. */
   const save = async (next: DischargeCard) => {
     setBusy("saving");
     setError(null);
     try {
-      if (draftRef.current) applyServer(await updateDraft(draftRef.current, next));
+      if (draftRef.current)
+        applyServer(await updateDraft(draftRef.current, next));
       // No draft until the language is chosen: the server would otherwise save the patient as English.
-      else if (next.patient_name && next.template_id && next.language) applyServer(await createDraft(next));
+      else if (next.patient_name && next.template_id && next.language)
+        applyServer(await createDraft(next));
     } catch (err) {
       const fields = unclearFrom(err);
       if (fields) setUnclear(fields);
@@ -114,8 +207,10 @@ export function NewDischargePage() {
   };
   const debouncedSave = useDebouncedCallback(save, 600);
 
-  const onDictated = (text: string) => onExtracted(() => extractDischarge(text));
-  const onSummary = (body: Blob | string, contentType: string) => onExtracted(() => extractSummary(body, contentType));
+  const onDictated = (text: string) =>
+    onExtracted(() => extractDischarge(text));
+  const onSummary = (body: Blob | string, contentType: string) =>
+    onExtracted(() => extractSummary(body, contentType));
 
   const onExtracted = async (read: () => Promise<ExtractResponse>) => {
     setBusy("extracting");
@@ -134,7 +229,11 @@ export function NewDischargePage() {
       await save(result.card); // the server's check replaces the extractor's list
     } catch (err) {
       setBusy(null);
-      setError(err instanceof Error ? err.message : "Could not read that. Try again or type it.");
+      setError(
+        err instanceof Error
+          ? err.message
+          : "Could not read that. Try again or type it.",
+      );
     }
   };
 
@@ -149,8 +248,15 @@ export function NewDischargePage() {
     setBusy("approving");
     setError(null);
     try {
-      const given = consent.consent_by && consent.consent_method ? (consent as Consent) : null;
-      const result = await approveDischarge(draftRef.current, approveKey.current, consented ? null : given);
+      const given =
+        consent.consent_by && consent.consent_method
+          ? (consent as Consent)
+          : null;
+      const result = await approveDischarge(
+        draftRef.current,
+        approveKey.current,
+        consented ? null : given,
+      );
       setSent(result.discharge);
       setPhase("sent");
       void queryClient.invalidateQueries({ queryKey: ["discharges"] });
@@ -191,17 +297,27 @@ export function NewDischargePage() {
               Discharge approved
             </h1>
             <p className="relative max-w-md text-[16px] text-foreground/70">
-              {sent.patient.name}'s care card was sent in {isLang(lang) ? LANGUAGES[lang].label : lang} to the patient and their
-              carer. In a hospital these links go out by WhatsApp or SMS.
+              {sent.patient.name}'s care card was sent in{" "}
+              {isLang(lang) ? LANGUAGES[lang].label : lang} to the patient and
+              their carer. In a hospital these links go out by WhatsApp or SMS.
             </p>
             <div className="relative w-full max-w-xl text-left">
               <PatientLinks dischargeId={sent.id} />
             </div>
             <div className="relative flex w-full flex-col justify-center gap-2 pt-2 sm:w-auto sm:flex-row">
-              <Button onClick={restart} size="lg" className="h-12 rounded-full px-6">
+              <Button
+                onClick={restart}
+                size="lg"
+                className="h-12 rounded-full px-6"
+              >
                 <Mic /> Discharge another patient
               </Button>
-              <Button asChild variant="outline" size="lg" className="h-12 rounded-full bg-white px-6">
+              <Button
+                asChild
+                variant="outline"
+                size="lg"
+                className="h-12 rounded-full bg-white px-6"
+              >
                 <Link to="/doctor">Back to patients</Link>
               </Button>
             </div>
@@ -230,17 +346,29 @@ export function NewDischargePage() {
   }
 
   const blocked = unclear.length > 0;
-  const needsConsent = !consented && !(consent.consent_by && consent.consent_method);
+  const needsConsent =
+    !consented && !(consent.consent_by && consent.consent_method);
   const ready = !blocked && Boolean(draftId);
   return (
     <div className="flex flex-1 flex-col gap-6">
-      <PageHeader steps={<DischargeSteps current={phase === "dictate" ? 0 : blocked || !draftId ? 1 : 2} />} />
+      <PageHeader
+        steps={
+          <DischargeSteps
+            current={phase === "dictate" ? 0 : blocked || !draftId ? 1 : 2}
+          />
+        }
+      />
 
       {phase === "dictate" && (
-        <div role="tablist" aria-label="How to start" className="flex w-fit gap-1 rounded-full bg-white p-1 shadow-[0_1px_2px_rgb(0_0_0/0.04)]">
+        <div
+          role="tablist"
+          aria-label="How to start"
+          className="flex w-fit gap-1 rounded-full bg-white p-1 shadow-[0_1px_2px_rgb(0_0_0/0.04)]"
+        >
           {(
             [
               ["summary", Camera, "Snap the summary"],
+              ["phone", Smartphone, "Snap with my phone"],
               ["dictate", Mic, "Dictate"],
             ] as const
           ).map(([value, Icon, label]) => (
@@ -252,7 +380,9 @@ export function NewDischargePage() {
               onClick={() => setMode(value)}
               className={cn(
                 "inline-flex h-10 items-center gap-2 rounded-full px-4 text-[14.5px] font-medium transition-colors",
-                mode === value ? "bg-[oklch(0.24_0.04_168)] text-white" : "text-foreground/70 hover:bg-black/[0.04]",
+                mode === value
+                  ? "bg-[oklch(0.24_0.04_168)] text-white"
+                  : "text-foreground/70 hover:bg-black/[0.04]",
               )}
             >
               <Icon className="size-4" aria-hidden /> {label}
@@ -261,17 +391,24 @@ export function NewDischargePage() {
         </div>
       )}
 
+      {phase === "dictate" && mode === "phone" && <WaitingForPhone />}
+
       {phase === "dictate" && mode === "summary" && (
         <section className="grid flex-1 overflow-hidden rounded-[26px] bg-white shadow-[0_1px_2px_rgb(0_0_0/0.04)] lg:grid-cols-[minmax(0,1fr)_minmax(0,1.1fr)]">
           <div className="relative order-2 flex flex-col gap-6 overflow-hidden bg-[oklch(0.93_0.03_150)] p-6 sm:p-9 lg:order-1">
             <Shapes />
             <div className="relative">
-              <p className="text-[12px] font-semibold tracking-[0.14em] text-primary uppercase">The summary is already written</p>
+              <p className="text-[12px] font-semibold tracking-[0.14em] text-primary uppercase">
+                The summary is already written
+              </p>
               <h2 className="mt-2 font-display text-[30px] leading-[1.1] font-medium tracking-[-0.02em] sm:text-[36px]">
                 The last step of the discharge you already do.
               </h2>
             </div>
-            <ol aria-label="How it works" className="relative flex flex-col gap-2">
+            <ol
+              aria-label="How it works"
+              className="relative flex flex-col gap-2"
+            >
               {SUMMARY_STEPS.map((item, i) => (
                 <li
                   key={item}
@@ -285,15 +422,21 @@ export function NewDischargePage() {
               ))}
             </ol>
             <figure className="relative mt-auto rounded-2xl bg-[oklch(0.24_0.04_168)] p-4 text-white">
-              <figcaption className="text-[12px] font-semibold tracking-[0.12em] text-white/50 uppercase">One source of truth</figcaption>
+              <figcaption className="text-[12px] font-semibold tracking-[0.12em] text-white/50 uppercase">
+                One source of truth
+              </figcaption>
               <blockquote className="mt-1.5 font-display text-[18px] leading-snug">
-                CareVoice reads the signed summary, then translates it, checks understanding and follows up. It never writes a
-                second, different version.
+                CareVoice reads the signed summary, then translates it, checks
+                understanding and follows up. It never writes a second,
+                different version.
               </blockquote>
             </figure>
           </div>
           <div className="order-1 flex flex-col items-center justify-center gap-5 px-5 py-10 text-center sm:px-10 lg:order-2">
-            <SummaryCapture busy={busy === "extracting"} onRead={(body, type) => void onSummary(body, type)} />
+            <SummaryCapture
+              busy={busy === "extracting"}
+              onRead={(body, type) => void onSummary(body, type)}
+            />
           </div>
         </section>
       )}
@@ -303,12 +446,17 @@ export function NewDischargePage() {
           <div className="relative order-2 flex flex-col gap-6 overflow-hidden bg-[oklch(0.93_0.03_150)] p-6 sm:p-9 lg:order-1">
             <Shapes />
             <div className="relative">
-              <p className="text-[12px] font-semibold tracking-[0.14em] text-primary uppercase">One sentence is enough</p>
+              <p className="text-[12px] font-semibold tracking-[0.14em] text-primary uppercase">
+                One sentence is enough
+              </p>
               <h2 className="mt-2 font-display text-[30px] leading-[1.1] font-medium tracking-[-0.02em] sm:text-[36px]">
                 Say it the way you'd tell a nurse.
               </h2>
             </div>
-            <ol aria-label="What to say" className="relative flex flex-col gap-2">
+            <ol
+              aria-label="What to say"
+              className="relative flex flex-col gap-2"
+            >
               {SAY.map((item, i) => (
                 <li
                   key={item}
@@ -322,20 +470,30 @@ export function NewDischargePage() {
               ))}
             </ol>
             <figure className="relative mt-auto rounded-2xl bg-[oklch(0.24_0.04_168)] p-4 text-white">
-              <figcaption className="text-[12px] font-semibold tracking-[0.12em] text-white/50 uppercase">For example</figcaption>
-              <blockquote className="mt-1.5 font-display text-[18px] leading-snug">“{EXAMPLE}”</blockquote>
+              <figcaption className="text-[12px] font-semibold tracking-[0.12em] text-white/50 uppercase">
+                For example
+              </figcaption>
+              <blockquote className="mt-1.5 font-display text-[18px] leading-snug">
+                “{EXAMPLE}”
+              </blockquote>
             </figure>
           </div>
 
           <div className="order-1 flex flex-col items-center justify-center gap-5 px-5 py-10 text-center sm:px-10 lg:order-2">
             {busy === "extracting" ? (
-              <p role="status" className="flex items-center gap-2 py-12 text-lg">
-                <Loader2 className="size-5 animate-spin" aria-hidden /> Reading your dictation…
+              <p
+                role="status"
+                className="flex items-center gap-2 py-12 text-lg"
+              >
+                <Loader2 className="size-5 animate-spin" aria-hidden /> Reading
+                your dictation…
               </p>
             ) : (
               <>
                 <div>
-                  <h2 className="text-[22px] font-semibold tracking-tight">Tap the mic and dictate</h2>
+                  <h2 className="text-[22px] font-semibold tracking-tight">
+                    Tap the mic and dictate
+                  </h2>
                   <p className="mt-1 text-[15px] text-muted-foreground">
                     English is fine. The patient gets it in their language.
                   </p>
@@ -346,10 +504,17 @@ export function NewDischargePage() {
                     className="absolute inset-[-28px] -z-0 rounded-full bg-[radial-gradient(circle,oklch(0.86_0.1_80/0.45),transparent_70%)]"
                   />
                   <div className="relative">
-                    <VoiceInput lang="en" onText={(text) => void onDictated(text)} />
+                    <VoiceInput
+                      lang="en"
+                      onText={(text) => void onDictated(text)}
+                    />
                   </div>
                 </div>
-                <Button variant="outline" className="rounded-full bg-white" onClick={() => void onDictated(EXAMPLE)}>
+                <Button
+                  variant="outline"
+                  className="rounded-full bg-white"
+                  onClick={() => void onDictated(EXAMPLE)}
+                >
                   <Sparkles aria-hidden /> Use the example sentence
                 </Button>
               </>
@@ -363,12 +528,16 @@ export function NewDischargePage() {
           <section className="flex flex-col gap-5 rounded-[26px] bg-white p-4 shadow-[0_1px_2px_rgb(0_0_0/0.04)] sm:p-6">
             <div className="flex flex-wrap items-start justify-between gap-3">
               <div className="min-w-0">
-                <h2 className="text-[20px] font-semibold tracking-tight">Discharge card</h2>
+                <h2 className="text-[20px] font-semibold tracking-tight">
+                  Discharge card
+                </h2>
                 {extracted && fromSummary(extracted) ? (
                   <SummarySource extracted={extracted} />
                 ) : (
                   <>
-                    <p className="mt-1 text-[13px] font-medium text-muted-foreground">You said</p>
+                    <p className="mt-1 text-[13px] font-medium text-muted-foreground">
+                      You said
+                    </p>
                     <p className="mt-0.5 font-display text-[18px] leading-snug text-foreground/80 italic">
                       “{extracted?.transcript}”
                     </p>
@@ -386,70 +555,122 @@ export function NewDischargePage() {
                     Needs review
                   </span>
                 )}
-                <Button variant="outline" size="sm" className="rounded-full" onClick={restart}>
-                  <RotateCcw /> {extracted && fromSummary(extracted) ? "Start again" : "Dictate again"}
+                <Button
+                  variant="outline"
+                  size="sm"
+                  className="rounded-full"
+                  onClick={restart}
+                >
+                  <RotateCcw />{" "}
+                  {extracted && fromSummary(extracted)
+                    ? "Start again"
+                    : "Dictate again"}
                 </Button>
               </div>
             </div>
-            <DischargeCardForm card={card} unclear={unclear} hints={hints} templates={templates.data ?? []} onChange={onEdit} />
+            <DischargeCardForm
+              card={card}
+              unclear={unclear}
+              hints={hints}
+              templates={templates.data ?? []}
+              onChange={onEdit}
+            />
           </section>
 
           <aside className="flex flex-col gap-4 xl:sticky xl:top-6">
             <section
               className={cn(
                 "flex flex-col gap-4 rounded-[26px] p-5 text-white transition-colors",
-                ready ? "bg-[oklch(0.24_0.04_168)]" : "bg-[oklch(0.33_0.03_168)]",
+                ready
+                  ? "bg-[oklch(0.24_0.04_168)]"
+                  : "bg-[oklch(0.33_0.03_168)]",
               )}
             >
               <div className="flex items-center gap-3">
                 <span className="flex size-10 items-center justify-center rounded-full bg-white/10">
-                  <ShieldCheck className="size-5 text-[oklch(0.86_0.1_80)]" aria-hidden />
+                  <ShieldCheck
+                    className="size-5 text-[oklch(0.86_0.1_80)]"
+                    aria-hidden
+                  />
                 </span>
                 <div>
                   <p className="text-[16px] font-semibold">Your approval</p>
-                  <p className="text-[13px] text-white/60">Nothing reaches the patient before this.</p>
+                  <p className="text-[13px] text-white/60">
+                    Nothing reaches the patient before this.
+                  </p>
                 </div>
               </div>
-              <p role="status" aria-live="polite" className="rounded-2xl bg-white/[0.07] px-4 py-3 text-[14px]">
+              <p
+                role="status"
+                aria-live="polite"
+                className="rounded-2xl bg-white/[0.07] px-4 py-3 text-[14px]"
+              >
                 {busy === "saving" ? (
                   <span className="text-white/70">Saving…</span>
                 ) : blocked ? (
                   <span className="font-medium text-[oklch(0.86_0.1_80)]">
-                    {unclear.length === 1 ? "1 field needs" : `${unclear.length} fields need`} checking before you can approve.
+                    {unclear.length === 1
+                      ? "1 field needs"
+                      : `${unclear.length} fields need`}{" "}
+                    checking before you can approve.
                   </span>
                 ) : draftId && needsConsent ? (
-                  <span className="font-medium text-[oklch(0.86_0.1_80)]">Record the patient's consent below, then approve.</span>
+                  <span className="font-medium text-[oklch(0.86_0.1_80)]">
+                    Record the patient's consent below, then approve.
+                  </span>
                 ) : draftId ? (
-                  <span className="text-white/80">Ready. Nothing reaches the patient until you approve.</span>
+                  <span className="text-white/80">
+                    Ready. Nothing reaches the patient until you approve.
+                  </span>
                 ) : (
-                  <span className="text-white/70">Add a name, template and language to save the draft.</span>
+                  <span className="text-white/70">
+                    Add a name, template and language to save the draft.
+                  </span>
                 )}
               </p>
               {(() => {
-                const chosen = templates.data?.find((t) => t.id === card.template_id);
+                const chosen = templates.data?.find(
+                  (t) => t.id === card.template_id,
+                );
                 const lang = card.language;
                 return lang && chosen?.unchecked_languages?.includes(lang) ? (
-                  <UncheckedNote languages={[lang]} className="bg-amber-50/95" />
+                  <UncheckedNote
+                    languages={[lang]}
+                    className="bg-amber-50/95"
+                  />
                 ) : null;
               })()}
-              {draftId && !consented && <ConsentStep consent={consent} onChange={setConsent} />}
+              {draftId && !consented && (
+                <ConsentStep consent={consent} onChange={setConsent} />
+              )}
               <Button
                 size="lg"
                 onClick={() => void approve()}
                 disabled={blocked || !draftId || needsConsent || busy !== null}
                 className="h-13 rounded-full bg-[oklch(0.86_0.1_80)] text-[16px] font-semibold text-[oklch(0.24_0.04_168)] hover:bg-[oklch(0.89_0.09_80)] disabled:opacity-40"
               >
-                {busy === "approving" ? <Loader2 className="animate-spin" aria-hidden /> : <Send aria-hidden />}
+                {busy === "approving" ? (
+                  <Loader2 className="animate-spin" aria-hidden />
+                ) : (
+                  <Send aria-hidden />
+                )}
                 Approve and send
               </Button>
             </section>
-            <CardPreview draftId={draftId} card={card} beforeLoad={() => debouncedSave.flush()} />
+            <CardPreview
+              draftId={draftId}
+              card={card}
+              beforeLoad={() => debouncedSave.flush()}
+            />
           </aside>
         </div>
       )}
 
       {error && (
-        <p role="alert" className="rounded-2xl bg-red-50 px-4 py-3 text-red-900 ring-1 ring-red-200">
+        <p
+          role="alert"
+          className="rounded-2xl bg-red-50 px-4 py-3 text-red-900 ring-1 ring-red-200"
+        >
           {error}
         </p>
       )}
@@ -471,20 +692,25 @@ function PageHeader({ steps }: { steps: ReactNode }) {
         <h1 className="mt-1.5 font-display text-[34px] leading-[1.08] font-medium tracking-[-0.02em] sm:text-[46px]">
           New discharge
         </h1>
-        <p className="mt-1 text-[16px] text-foreground/60">Snap the summary or say one sentence. Check the card. Approve.</p>
+        <p className="mt-1 text-[16px] text-foreground/60">
+          Snap the summary or say one sentence. Check the card. Approve.
+        </p>
       </div>
       {steps}
     </header>
   );
 }
 
-const fromSummary = (e: ExtractResponse) => Boolean(e.read_via) && e.read_via !== "dictation";
+const fromSummary = (e: ExtractResponse) =>
+  Boolean(e.read_via) && e.read_via !== "dictation";
 
 /** Where the card came from: the summary as read, and what staff should check. */
 function SummarySource({ extracted }: { extracted: ExtractResponse }) {
   return (
     <div className="mt-1 flex flex-col gap-2">
-      <p className="text-[13px] font-medium text-muted-foreground">{READ_VIA[extracted.read_via] ?? "Read from the summary"}</p>
+      <p className="text-[13px] font-medium text-muted-foreground">
+        {READ_VIA[extracted.read_via] ?? "Read from the summary"}
+      </p>
       {(extracted.notes ?? []).length > 0 && (
         <ul className="flex flex-col gap-1 rounded-2xl bg-sky-50 px-4 py-3 text-[14px] text-sky-950 ring-1 ring-sky-200">
           {(extracted.notes ?? []).map((note) => (
@@ -493,7 +719,9 @@ function SummarySource({ extracted }: { extracted: ExtractResponse }) {
         </ul>
       )}
       <details className="text-[13.5px]">
-        <summary className="cursor-pointer font-medium text-foreground/70">Show the text that was read</summary>
+        <summary className="cursor-pointer font-medium text-foreground/70">
+          Show the text that was read
+        </summary>
         <pre className="mt-2 max-h-72 overflow-auto rounded-xl bg-[oklch(0.965_0.004_90)] p-3 font-mono text-[12.5px] whitespace-pre-wrap">
           {extracted.transcript}
         </pre>
@@ -514,7 +742,13 @@ function Shapes() {
 }
 
 /** Consent for health data and voice recordings (DPDP Act 2023), asked once per patient. */
-function ConsentStep({ consent, onChange }: { consent: Partial<Consent>; onChange: (c: Partial<Consent>) => void }) {
+function ConsentStep({
+  consent,
+  onChange,
+}: {
+  consent: Partial<Consent>;
+  onChange: (c: Partial<Consent>) => void;
+}) {
   const pill = (on: boolean) =>
     cn(
       "min-h-10 flex-1 rounded-full px-3 text-[14px] font-medium ring-1 transition-colors",
@@ -524,10 +758,13 @@ function ConsentStep({ consent, onChange }: { consent: Partial<Consent>; onChang
     );
   return (
     <div className="flex flex-col gap-3 rounded-2xl bg-white/[0.07] p-4">
-      <p className="text-[13px] font-semibold tracking-wide text-[oklch(0.86_0.1_80)] uppercase">Consent · first time only</p>
+      <p className="text-[13px] font-semibold tracking-wide text-[oklch(0.86_0.1_80)] uppercase">
+        Consent · first time only
+      </p>
       <p className="text-[14.5px] leading-relaxed text-white/90">
-        Read this out: “The hospital will send your care instructions to your phone. When you speak to the app, your voice and
-        words go to your doctor. They are kept only for your care. Do you agree?”
+        Read this out: “The hospital will send your care instructions to your
+        phone. When you speak to the app, your voice and words go to your
+        doctor. They are kept only for your care. Do you agree?”
       </p>
       <fieldset className="flex flex-col gap-2">
         <legend className="mb-1 text-[13px] text-white/70">Who agreed?</legend>

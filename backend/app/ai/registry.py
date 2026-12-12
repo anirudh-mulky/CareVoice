@@ -23,6 +23,8 @@ from pydantic import BaseModel, ValidationError
 
 from app.ai.tasks.analyse_symptom.schema import AnalyseSymptomInput, Symptom
 from app.ai.tasks.common import for_llm
+from app.ai.tasks.edit_case_record.schema import EditCaseRecordInput, EditCaseRecordOutput
+from app.ai.tasks.extract_case_record.schema import CaseRecord, ExtractCaseRecordInput
 from app.ai.tasks.extract_discharge.schema import Discharge, ExtractDischargeInput
 from app.ai.tasks.extract_summary.schema import DischargeSummary, ExtractSummaryInput
 from app.ai.tasks.extract_template.schema import ExtractTemplateInput, Template
@@ -54,6 +56,9 @@ class AITask:
     rules: Callable[[Any], BaseModel]
     # A whole printed summary takes longer to read than one spoken sentence (None: default).
     timeout: float | None = None
+    # Several pages in, a whole record out: too big for a small free LLM plan (Groq's free tier
+    # counts request plus answer against 8,000 tokens a minute). Gemini answers first when set.
+    long_document: bool = False
 
     @property
     def prompt(self) -> str:
@@ -78,9 +83,10 @@ def _task(
     input_model: type[BaseModel],
     output_model: type[BaseModel],
     timeout: float | None = None,
+    long_document: bool = False,
 ) -> AITask:
     rules_module = importlib.import_module(f"app.ai.tasks.{name}.rules")
-    return AITask(name, input_model, output_model, rules_module.run, timeout)
+    return AITask(name, input_model, output_model, rules_module.run, timeout, long_document)
 
 
 TASKS: dict[str, AITask] = {
@@ -89,6 +95,16 @@ TASKS: dict[str, AITask] = {
         _task("extract_template", ExtractTemplateInput, Template),
         _task("extract_discharge", ExtractDischargeInput, Discharge),
         _task("extract_summary", ExtractSummaryInput, DischargeSummary, timeout=30.0),
+        # Several pages of case sheet and summary: the longest read of all.
+        _task(
+            "extract_case_record",
+            ExtractCaseRecordInput,
+            CaseRecord,
+            timeout=90.0,
+            long_document=True,
+        ),
+        # One spoken change to a case record: proposed only, the doctor applies it.
+        _task("edit_case_record", EditCaseRecordInput, EditCaseRecordOutput),
         _task("score_teachback", ScoreTeachbackInput, TeachBack),
         _task("analyse_symptom", AnalyseSymptomInput, Symptom),
     )
@@ -122,6 +138,18 @@ async def run_task(providers: ProviderRegistry, name: str, data: BaseModel) -> T
     demo = llm is providers.demo_llm
     prompt = task.build_prompt(data if demo else for_llm(data))
     error: str | None = None
+    # A long document goes to the document model first (one try), then the usual LLM.
+    reader = providers.photo_reader
+    if task.long_document and reader is not None and hasattr(reader, "json"):
+        try:
+            output = await asyncio.wait_for(
+                reader.json(name, task.build_prompt(for_llm(data)), task.output_model),
+                timeout=task.timeout or LLM_TIMEOUT_SECONDS,
+            )
+            return TaskResult(output=output, source=Source.llm)
+        except (TimeoutError, ProviderError, ValidationError, ValueError) as exc:
+            error = f"{type(exc).__name__}: {exc}"
+            logger.warning("AI task %s on %s failed: %s", name, reader.name, error)
     for attempt in range(1, ATTEMPTS + 1):
         try:
             output = await asyncio.wait_for(

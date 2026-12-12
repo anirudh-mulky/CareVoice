@@ -37,6 +37,28 @@ class DischargeCard(Schema):
     # Staff checked with the doctor that the lines naming an allergen are safe to send.
     allergy_checked: bool = False
     summary_text: str | None = Field(default=None, max_length=20000)
+    # The admission. Empty: the preparer's own ward and, for a doctor, themselves.
+    uhid: str | None = Field(default=None, max_length=16)  # the patient's number for life
+    ward_id: uuid.UUID | None = None
+    consultant_id: uuid.UUID | None = None
+    bed: str | None = Field(default=None, max_length=10)
+    admitted_on: date | None = None
+
+
+class Placement(Schema):
+    """Where the patient was admitted and who looks after them, as the record shows it."""
+
+    uhid: str | None = None
+    branch: str | None = None
+    branch_code: str | None = None
+    department: str | None = None
+    ward: str | None = None
+    ward_phone: str | None = None
+    bed: str | None = None
+    ip_number: str | None = None
+    admitted_on: date | None = None
+    consultant: str | None = None
+    prepared_by: str | None = None
 
 
 class FieldHint(Schema):
@@ -79,7 +101,7 @@ class ExtractResponse(Schema):
     source: str
     needs_review: bool
     # Read from a snapped summary: how it was read, and what staff should look at.
-    read_via: Literal["dictation", "text", "pdf_text", "photo"] = "dictation"
+    read_via: Literal["dictation", "text", "pdf_text", "photo", "case_record"] = "dictation"
     notes: list[str] = Field(default_factory=list)
 
 
@@ -96,6 +118,7 @@ class DischargeOut(Schema):
     approved_at: datetime | None
     created_at: datetime
     contacts: list[Contact] = Field(default_factory=list)  # who to call, the patient first
+    placement: Placement = Field(default_factory=Placement)
 
 
 class DischargeListItem(Schema):
@@ -119,8 +142,15 @@ class DischargeListItem(Schema):
     alert_opened: bool = False
     # Nobody opened it in time: "other_doctors", then "ward" (see outcomes/escalation.py).
     alert_escalated_to: str | None = None
+    # "Escalated to Ophthalmology doctors at Jayanagar: Dr. Meera Iyer, Dr. Arjun Shetty"
+    alert_escalated_text: str | None = None
     # Past the follow-up visit with nothing open: the dashboard suggests closing the episode.
     ready_to_close: bool = False
+    uhid: str | None = None
+    branch_code: str | None = None
+    ward: str | None = None
+    bed: str | None = None
+    consultant: str | None = None
 
 
 class TemplateOption(Schema):
@@ -138,3 +168,11 @@ ApproveOutcome = Literal["approved", "already_approved"]
 class ApproveResult(Schema):
     outcome: ApproveOutcome
     discharge: DischargeOut
+
+
+class CaseHandOff(Schema):
+    """A case record made into a draft care card: the draft, and what to show while checking it
+    (the page text it came from, notes and the fields to check)."""
+
+    discharge: DischargeOut
+    read: ExtractResponse

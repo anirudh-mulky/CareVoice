@@ -24,8 +24,9 @@ from app.ai.tasks.extract_summary.schema import (
     ExtractSummaryInput,
     SummaryMedicine,
 )
+from app.core import permissions
 from app.core.contacts import contacts_for
-from app.core.context import Staff
+from app.core.context import Staff, display_name
 from app.core.errors import AppError, not_found
 from app.core.events import (
     ALERT_ESCALATED,
@@ -36,6 +37,7 @@ from app.core.events import (
 )
 from app.core.models import (
     ActorType,
+    Branch,
     Carer,
     Discharge,
     DischargeStatus,
@@ -50,7 +52,9 @@ from app.core.models import (
     Template,
     TemplateTranslation,
     User,
+    Ward,
 )
+from app.modules.discharges import placement
 from app.modules.discharges.schemas import (
     ApproveIn,
     ApproveResult,
@@ -333,16 +337,35 @@ def _find_patient(
     session: Session, hospital_id: uuid.UUID, name: str, age: int | None = None
 ) -> Patient | None:
     """The same patient as before: same name and, when an age is given, the same age (a year
-    either way, for a birthday). Two different people with one name are never merged."""
+    either way, for a birthday). Two different people with one name are never merged.
+
+    A doctor often dictates only the first name ("Ramesh, 68"): that finds "Ramesh Gowda" only
+    when exactly one patient of that age has that first name."""
+    spoken = name.strip().lower()
+
+    def same_age(p: Patient) -> bool:
+        return age is None or p.age is None or abs(p.age - age) <= 1
+
     candidates = session.scalars(
         select(Patient)
-        .where(Patient.hospital_id == hospital_id, func.lower(Patient.name) == name.strip().lower())
+        .where(Patient.hospital_id == hospital_id, func.lower(Patient.name) == spoken)
         .order_by(Patient.created_at.desc())
     )
     for patient in candidates:
-        if age is None or patient.age is None or abs(patient.age - age) <= 1:
+        if same_age(patient):
             return patient
-    return None
+    if not spoken or " " in spoken or age is None:
+        return None
+    first = [
+        p
+        for p in session.scalars(
+            select(Patient).where(
+                Patient.hospital_id == hospital_id, func.lower(Patient.name).like(f"{spoken} %")
+            )
+        )
+        if same_age(p)
+    ]
+    return first[0] if len(first) == 1 else None
 
 
 def _patient_ref(p: Patient) -> PatientRef:
@@ -372,8 +395,15 @@ def _check_phones(card: DischargeCard, options: list[TemplateOption]) -> None:
 
 
 def _upsert_patient(session: Session, staff: Staff, card: DischargeCard) -> Patient:
+    """The UHID finds the patient first (one number for life, at every branch); otherwise the
+    name and age; otherwise a new patient with a new UHID."""
     assert card.patient_name
-    patient = _find_patient(session, staff.hospital_id, card.patient_name, card.age)
+    uhid = placement.check_uhid(card.uhid) if card.uhid else None
+    patient = placement.find_by_uhid(session, staff.hospital_id, uhid) if uhid else None
+    if patient is None:
+        patient = _find_patient(session, staff.hospital_id, card.patient_name, card.age)
+        if patient is not None and uhid and patient.uhid and patient.uhid != uhid:
+            patient = None  # same name, different UHID: a different person
     if patient is None:
         patient = Patient(
             hospital_id=staff.hospital_id,
@@ -381,9 +411,12 @@ def _upsert_patient(session: Session, staff: Staff, card: DischargeCard) -> Pati
             age=card.age,
             sex="unknown",
             preferred_language=card.language or "en",
+            uhid=uhid or placement.new_uhid(session, staff.hospital_id),
         )
         session.add(patient)
         session.flush()
+    elif patient.uhid is None:
+        patient.uhid = uhid or placement.new_uhid(session, staff.hospital_id)
     else:
         if card.age is not None:
             patient.age = card.age
@@ -414,7 +447,7 @@ def _upsert_patient(session: Session, staff: Staff, card: DischargeCard) -> Pati
 
 def _load(session: Session, staff: Staff, discharge_id: uuid.UUID) -> Discharge:
     discharge = session.get(Discharge, discharge_id)
-    if discharge is None or discharge.hospital_id != staff.hospital_id:
+    if discharge is None or not permissions.can_see(staff, discharge):
         raise not_found("Discharge")
     return discharge
 
@@ -442,6 +475,11 @@ def _card_of(session: Session, d: Discharge) -> tuple[DischargeCard, Patient]:
         patient_phone=patient.phone,
         extra_instructions=list(d.extra_instructions),
         checked_medicines=list(d.checked_medicines or []),
+        uhid=patient.uhid,
+        ward_id=d.ward_id,
+        consultant_id=d.doctor_id,
+        bed=d.bed,
+        admitted_on=d.admitted_on,
         source="summary" if d.source == "summary" else "dictation",
         diagnosis=d.diagnosis,
         allergies=list(d.allergies) if d.allergies is not None else None,
@@ -479,6 +517,7 @@ def to_out(session: Session, d: Discharge) -> DischargeOut:
         approved_at=d.approved_at,
         created_at=d.created_at,
         contacts=contacts_for(session, patient),
+        placement=placement.placement(session, d, patient),
     )
 
 
@@ -716,18 +755,6 @@ def _store_summary_fields(discharge: Discharge, card: DischargeCard) -> None:
     discharge.summary_text = card.summary_text
 
 
-def _treating_doctor(session: Session, staff: Staff) -> uuid.UUID:
-    """A nurse prepares the discharge for the consultant: the episode stays the doctor's."""
-    if staff.role is Role.doctor:
-        return staff.id
-    doctor = session.scalars(
-        select(User.id)
-        .where(User.hospital_id == staff.hospital_id, User.role == Role.doctor)
-        .order_by(User.created_at, User.name)
-    ).first()
-    return doctor or staff.id
-
-
 def create_draft(session: Session, staff: Staff, card: DischargeCard) -> DischargeOut:
     card = _clean(card)
     options = template_options(session, staff.hospital_id)
@@ -744,7 +771,7 @@ def create_draft(session: Session, staff: Staff, card: DischargeCard) -> Dischar
     discharge = Discharge(
         hospital_id=staff.hospital_id,
         patient_id=patient.id,
-        doctor_id=_treating_doctor(session, staff),
+        doctor_id=staff.id,  # placement.place() sets the treating consultant
         template_id=template.id,
         template_version=template.version,
         side=card.side,
@@ -754,6 +781,7 @@ def create_draft(session: Session, staff: Staff, card: DischargeCard) -> Dischar
         status=DischargeStatus.draft,
     )
     _store_summary_fields(discharge, card)
+    placement.place(session, staff, discharge, card)
     session.add(discharge)
     session.flush()
     return to_out(session, discharge)
@@ -784,6 +812,7 @@ def update_draft(
     discharge.extra_instructions = card.extra_instructions
     discharge.checked_medicines = card.checked_medicines
     _store_summary_fields(discharge, card)
+    placement.place(session, staff, discharge, card)
     session.flush()
     return to_out(session, discharge)
 
@@ -960,8 +989,10 @@ def _alert_fields(
         if escalation is not None and _utc(escalation.created_at) >= _utc(since)
         else None
     )
+    text = escalation.payload.get("text") if escalated and escalation is not None else None
     return {
         "alert_escalated_to": escalated,
+        "alert_escalated_text": str(text) if text else None,
         "alert_since": since if since.tzinfo else since.replace(tzinfo=UTC),
         "alert_report_id": report.id if report else None,
         "alert_opened": bool(report and report.status is not ReportStatus.new),
@@ -993,13 +1024,38 @@ def _ready_to_close(d: Discharge, t: Template, new_reports: int, grace_days: int
     return recovery_day(d.discharged_on) > t.follow_up_day + grace_days
 
 
+def _places(
+    session: Session, discharges: list[Discharge]
+) -> dict[uuid.UUID, tuple[str | None, str | None, str | None]]:
+    """Per discharge: branch code, ward name and consultant, in three queries."""
+    branches = {b.id: b.short_code for b in session.scalars(select(Branch))}
+    wards = {w.id: w.name for w in session.scalars(select(Ward))}
+    doctor_ids = {d.doctor_id for d in discharges}
+    doctors = {
+        u.id: display_name(u) for u in session.scalars(select(User).where(User.id.in_(doctor_ids)))
+    }
+    return {
+        d.id: (
+            branches.get(d.branch_id) if d.branch_id else None,
+            wards.get(d.ward_id) if d.ward_id else None,
+            doctors.get(d.doctor_id),
+        )
+        for d in discharges
+    }
+
+
 def list_discharges(
     session: Session,
     staff: Staff,
     status: DischargeStatus | None,
     q: str | None = None,
     close_grace_days: int = 3,
+    view: permissions.View | None = None,
+    branch_id: uuid.UUID | None = None,
+    department_id: uuid.UUID | None = None,
 ) -> list[DischargeListItem]:
+    """The dashboard: the person's own patients, department, ward, branch or the whole group
+    (core/permissions.py), alerts first."""
     query = (
         select(Discharge, Patient, Template)
         .join(Patient, Patient.id == Discharge.patient_id)
@@ -1008,18 +1064,22 @@ def list_discharges(
             (Template.id == Discharge.template_id)
             & (Template.version == Discharge.template_version),
         )
-        .where(Discharge.hospital_id == staff.hospital_id)
+        .where(permissions.discharge_scope(staff, view, branch_id, department_id))
     )
     if status is not None:
         query = query.where(Discharge.status == status)
     if q and q.strip():
-        query = query.where(func.lower(Patient.name).contains(q.strip().lower()))
+        text = q.strip().lower()
+        query = query.where(
+            func.lower(Patient.name).contains(text) | (func.lower(Patient.uhid) == text)
+        )
     rows = session.execute(query).all()
     reports = _report_summary(session, staff.hospital_id)
     heard = _card_heard(session, [d.id for d, _, _ in rows])
     alerting = [d.id for d, _, _ in rows if d.status is DischargeStatus.alert]
     alerts = _open_alerts(session, alerting)
     escalations = _escalations(session, alerting)
+    places = _places(session, [d for d, _, _ in rows])
     items = [
         DischargeListItem(
             id=d.id,
@@ -1040,6 +1100,11 @@ def list_discharges(
             ready_to_close=_ready_to_close(
                 d, t, reports[d.id][0] if d.id in reports else 0, close_grace_days
             ),
+            uhid=p.uhid,
+            branch_code=places[d.id][0],
+            ward=places[d.id][1],
+            bed=d.bed,
+            consultant=places[d.id][2],
         )
         for d, p, t in rows
     ]

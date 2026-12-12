@@ -12,7 +12,7 @@ import hmac
 import secrets
 import uuid
 from contextvars import ContextVar
-from dataclasses import dataclass
+from dataclasses import dataclass, field
 from datetime import UTC, datetime, timedelta
 
 from fastapi import Request, Response
@@ -20,7 +20,8 @@ from sqlalchemy import select, update
 from sqlalchemy.orm import Session
 
 from app.core.errors import AppError
-from app.core.models import Role, StaffSession, User
+from app.core.models import Designation, Role, StaffAssignment, StaffSession, User
+from app.core.seed_ids import seed_id
 
 COOKIE = "cv_staff"
 SESSION_HOURS = 12
@@ -32,6 +33,15 @@ class Staff:
     hospital_id: uuid.UUID
     name: str
     role: Role
+    # Where they work (staff_assignments). None/empty for people from before the hierarchy.
+    designation: Designation | None = None
+    branch_ids: frozenset[uuid.UUID] = field(default_factory=frozenset)
+    department_ids: frozenset[uuid.UUID] = field(default_factory=frozenset)
+    ward_ids: frozenset[uuid.UUID] = field(default_factory=frozenset)
+    primary_branch_id: uuid.UUID | None = None
+    # Their council registration was checked by a person. Until then a doctor or nurse can
+    # sign in and read, but not send a discharge or make clinical decisions.
+    verified: bool = True
 
 
 _current: ContextVar[Staff | None] = ContextVar("carevoice_staff", default=None)
@@ -72,8 +82,36 @@ def _aware(value: datetime) -> datetime:
     return value if value.tzinfo else value.replace(tzinfo=UTC)
 
 
-def _staff(user: User) -> Staff:
-    return Staff(user.id, user.hospital_id, user.name, user.role)
+def display_name(user: User) -> str:
+    """ "Dr. Priya Raman": the title and the name, as the hospital writes it."""
+    return f"{user.title} {user.name}" if user.title else user.name
+
+
+def staff_of(session: Session, user: User) -> Staff:
+    rows = list(
+        session.scalars(
+            select(StaffAssignment).where(
+                StaffAssignment.user_id == user.id, StaffAssignment.active.is_(True)
+            )
+        )
+    )
+    primary = next((a.branch_id for a in rows if a.is_primary), None)
+    return Staff(
+        user.id,
+        user.hospital_id,
+        display_name(user),
+        user.role,
+        designation=user.designation,
+        branch_ids=frozenset(a.branch_id for a in rows),
+        department_ids=frozenset(a.department_id for a in rows if a.department_id),
+        ward_ids=frozenset(a.ward_id for a in rows if a.ward_id),
+        primary_branch_id=user.primary_branch_id or primary,
+        verified=user.registration_no is None or user.registration_verified_at is not None,
+    )
+
+
+def is_active(user: User) -> bool:
+    return user.active is not False  # None on rows from before the column: active
 
 
 def start_session(session: Session, user: User, request: Request, response: Response) -> Staff:
@@ -97,7 +135,7 @@ def start_session(session: Session, user: User, request: Request, response: Resp
         secure=secure,
         path="/",
     )
-    return _staff(user)
+    return staff_of(session, user)
 
 
 def end_session(session: Session, request: Request, response: Response) -> None:
@@ -119,7 +157,8 @@ def staff_from_request(session: Session, request: Request) -> Staff | None:
     if row is None or row.revoked_at is not None or _aware(row.expires_at) < datetime.now(UTC):
         return None
     user = session.get(User, row.user_id)
-    return _staff(user) if user is not None else None
+    # A deactivated account loses access at once, even with a session cookie.
+    return staff_of(session, user) if user is not None and is_active(user) else None
 
 
 async def require_staff(request: Request) -> Staff:
@@ -148,15 +187,34 @@ def current_doctor(session: Session) -> Staff:
 def require_doctor(staff: Staff) -> Staff:
     """Clinical decisions (a remedy, a reply, closing care) stay with doctors; nurses discharge,
     check teach-back and handle alerts."""
-    if staff.role is not Role.doctor:
+    if staff.role is not Role.doctor or staff.designation not in TREATING:
         raise AppError(403, "doctor_only", "Only a doctor can do this. Ask the doctor on duty.")
+    if not staff.verified:
+        raise AppError(403, "not_verified", UNVERIFIED)
     return staff
 
 
-def demo_doctor(session: Session, role: Role = Role.doctor) -> User:
-    user = session.scalars(
-        select(User).where(User.role == role).order_by(User.created_at, User.name)
-    ).first()
+UNVERIFIED = (
+    "Your registration hasn't been checked yet. Ask your medical superintendent to check it."
+)
+
+
+# Doctors who treat patients (and so reply, give remedies, close care). A superintendent is a
+# doctor by role but runs the branch; None is a doctor from before the hierarchy.
+TREATING = (None, Designation.hod, Designation.consultant, Designation.resident)
+
+
+DEMO_PEOPLE = {Role.doctor: "dr-priya", Role.nurse: "nurse-anita"}
+
+
+def demo_doctor(session: Session, role: Role = Role.doctor, person: str | None = None) -> User:
+    """A seeded person by key ("dr-priya"), or the demo doctor or nurse."""
+    key = person or DEMO_PEOPLE.get(role)
+    user = session.get(User, seed_id(f"user:{key}")) if key else None
+    if user is None and person is None:  # data seeded some other way: first by role
+        user = session.scalars(
+            select(User).where(User.role == role).order_by(User.created_at, User.name)
+        ).first()
     if user is None:
         raise AppError(503, "no_staff", f"No {role.value} is set up. Reset the demo data.")
     return user

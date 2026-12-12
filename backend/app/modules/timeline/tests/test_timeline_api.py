@@ -7,7 +7,7 @@ from fastapi.testclient import TestClient
 from app.core.db import Database
 from app.core.events import DomainEvent
 from app.modules.demo.service import seed_id
-from tests.support import CONSENT
+from tests.support import CONSENT, sign_in_as
 
 RAMESH = (
     "Ramesh, 68, cataract right eye, standard template, "
@@ -69,7 +69,7 @@ def timeline(client: TestClient, discharge_id: str) -> dict[str, Any]:
 def test_the_timeline_lists_every_step_with_times(client: TestClient) -> None:
     discharge_id = full_episode(client)
     body = timeline(client, discharge_id)
-    assert body["patient_name"] == "Ramesh" and body["status"] == "closed"
+    assert body["patient_name"] == "Ramesh Gowda" and body["status"] == "closed"
     titles = [e["title"] for e in body["entries"]]
 
     expected_in_order = [
@@ -133,6 +133,7 @@ def test_the_seeded_history_reads_well(client: TestClient) -> None:
 
 
 def test_a_new_event_type_still_appears(client: TestClient) -> None:
+    sign_in_as(client, "dr-fathima")
     sunita = str(seed_id("discharge:sunita"))
     with db_of(client).session() as s:
         client.app.state.bus.publish(  # type: ignore[attr-defined]

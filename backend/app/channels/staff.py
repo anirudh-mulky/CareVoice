@@ -94,9 +94,12 @@ class StaffNotifier:
         level: int,
         target: str,
         ward_phone: str | None,
+        user_ids: list[str] | None = None,
     ) -> None:
+        """user_ids: the doctors level 1 goes to (their department first); None: every doctor
+        in the hospital with alert notifications on."""
         if target == "other_doctors":
-            channel, sent = "push", self._push_doctors(session, hospital_id)
+            channel, sent = "push", self._push_doctors(session, hospital_id, user_ids)
         else:
             channel, sent = self._sms_ward(ward_phone)
         bus.publish(
@@ -110,15 +113,16 @@ class StaffNotifier:
             ),
         )
 
-    def _push_doctors(self, session: Session, hospital_id: uuid.UUID) -> int:
-        subs = list(
-            session.scalars(
-                select(StaffPushSubscription).where(
-                    StaffPushSubscription.hospital_id == hospital_id,
-                    StaffPushSubscription.revoked_at.is_(None),
-                )
-            )
+    def _push_doctors(
+        self, session: Session, hospital_id: uuid.UUID, user_ids: list[str] | None = None
+    ) -> int:
+        query = select(StaffPushSubscription).where(
+            StaffPushSubscription.hospital_id == hospital_id,
+            StaffPushSubscription.revoked_at.is_(None),
         )
+        if user_ids is not None:
+            query = query.where(StaffPushSubscription.user_id.in_([uuid.UUID(i) for i in user_ids]))
+        subs = list(session.scalars(query))
         if self.push is None or not subs:
             logger.warning("Alert escalated: no doctor has alert notifications on (%d)", len(subs))
             return 0

@@ -25,7 +25,9 @@ def as_nurse(client: TestClient) -> None:
 
 def test_the_demo_nurse_can_sign_in(client: TestClient) -> None:
     as_nurse(client)
-    assert client.get("/api/v1/auth/me").json()["name"] == "Anita"
+    me = client.get("/api/v1/auth/me").json()
+    assert me["name"] == "Ms. Anita D'Souza"
+    assert (me["designation_label"], me["ward"]) == ("Staff nurse", "Ward 3B, Eye and ENT")
 
 
 def test_a_nurse_discharges_from_the_summary_for_the_consultant(client: TestClient) -> None:
@@ -57,7 +59,7 @@ def test_a_nurse_discharges_from_the_summary_for_the_consultant(client: TestClie
 def test_remedies_replies_and_closing_care_are_doctor_only(client: TestClient) -> None:
     as_nurse(client)
     report = uuid.uuid4()
-    discharge = seed_id("discharge:sunita")
+    discharge = seed_id("discharge:murugan")  # a Ward 3B patient: hers to see, not to close
     for path, body in (
         (f"/api/v1/reports/{report}/remedy", {"minor_ids": ["ms_itching"]}),
         (f"/api/v1/reports/{report}/reply", {"text": "Rest your eye."}),

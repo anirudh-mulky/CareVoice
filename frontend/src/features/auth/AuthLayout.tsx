@@ -1,4 +1,11 @@
-import { AlertTriangle, ArrowLeft, Check, HeartHandshake, type LucideIcon, Stethoscope } from "lucide-react";
+import {
+  AlertTriangle,
+  ArrowLeft,
+  Check,
+  HeartHandshake,
+  type LucideIcon,
+  Stethoscope,
+} from "lucide-react";
 import type { ReactNode } from "react";
 import { Link } from "react-router-dom";
 import { Logo } from "@/shared/Layout";
@@ -10,7 +17,13 @@ import { VoiceStory } from "@/shared/VoiceStory";
  * Sign-in and sign-up shell: a warm illustrated panel on the left (the doctor's sentence turning
  * into the patient's spoken card) and a calm form on the right.
  */
-export function AuthLayout({ children, footer }: { children: ReactNode; footer?: ReactNode }) {
+export function AuthLayout({
+  children,
+  footer,
+}: {
+  children: ReactNode;
+  footer?: ReactNode;
+}) {
   return (
     <div className="grid min-h-svh bg-[oklch(0.985_0.006_85)] lg:grid-cols-[minmax(0,1.08fr)_minmax(0,1fr)]">
       <VoiceStory className="m-3 hidden lg:sticky lg:top-3 lg:block lg:h-[calc(100svh-1.5rem)] lg:self-start" />
@@ -30,9 +43,15 @@ export function AuthLayout({ children, footer }: { children: ReactNode; footer?:
           <div className="w-full max-w-[26rem]">{children}</div>
         </div>
 
-        {footer && <div className="text-center text-[14px] text-muted-foreground">{footer}</div>}
+        {footer && (
+          <div className="text-center text-[14px] text-muted-foreground">
+            {footer}
+          </div>
+        )}
         <p className="mx-auto mt-3 max-w-[26rem] text-center text-[12px] leading-relaxed text-muted-foreground/80">
-          Demo sign-in: no real accounts. Names stay in this browser; passwords and codes are never stored or sent.
+          Staff passwords are kept only as a secure hash, never in this browser.
+          Patient mobile sign-in is a demo: patients open the link their
+          hospital sends.
         </p>
       </main>
       <Toaster />
@@ -43,10 +62,18 @@ export function AuthLayout({ children, footer }: { children: ReactNode; footer?:
 /* ---- Form pieces --------------------------------------------------------------------------- */
 
 /** The page heading and its one-line subtitle. */
-export function AuthHeading({ title, children }: { title: string; children: ReactNode }) {
+export function AuthHeading({
+  title,
+  children,
+}: {
+  title: string;
+  children: ReactNode;
+}) {
   return (
     <div>
-      <h1 className="font-display text-[42px] leading-none font-medium tracking-tight sm:text-[48px]">{title}</h1>
+      <h1 className="font-display text-[42px] leading-none font-medium tracking-tight sm:text-[48px]">
+        {title}
+      </h1>
       <p className="mt-3 text-[16px] text-muted-foreground">{children}</p>
     </div>
   );
@@ -54,7 +81,7 @@ export function AuthHeading({ title, children }: { title: string; children: Reac
 
 type Role = "doctor" | "patient";
 const ROLES: Record<Role, { label: string; icon: LucideIcon }> = {
-  doctor: { label: "Doctor", icon: Stethoscope },
+  doctor: { label: "Hospital staff", icon: Stethoscope },
   patient: { label: "Patient or carer", icon: HeartHandshake },
 };
 
@@ -62,7 +89,7 @@ const ROLES: Record<Role, { label: string; icon: LucideIcon }> = {
 export function RoleSwitch({
   role,
   onChange,
-  details = { doctor: "Email and password", patient: "Mobile and code" },
+  details = { doctor: "Email or employee ID", patient: "Mobile and code" },
 }: {
   role: Role;
   onChange: (role: Role) => void;
@@ -91,7 +118,9 @@ export function RoleSwitch({
             <span
               className={cn(
                 "flex size-10 items-center justify-center rounded-xl transition-colors",
-                on ? "bg-primary text-primary-foreground" : "bg-secondary text-foreground/70",
+                on
+                  ? "bg-primary text-primary-foreground"
+                  : "bg-secondary text-foreground/70",
               )}
             >
               <Icon className="size-5" aria-hidden />
@@ -100,13 +129,20 @@ export function RoleSwitch({
               aria-hidden
               className={cn(
                 "absolute top-4 right-4 flex size-5 items-center justify-center rounded-full transition-colors",
-                on ? "bg-primary text-primary-foreground" : "ring-1 ring-black/15",
+                on
+                  ? "bg-primary text-primary-foreground"
+                  : "ring-1 ring-black/15",
               )}
             >
               {on && <Check className="size-3" strokeWidth={3} />}
             </span>
-            <span className="mt-3 block text-[15px] font-semibold">{label}</span>
-            <span id={`role-${r}-detail`} className="block text-[13px] text-muted-foreground">
+            <span className="mt-3 block text-[15px] font-semibold">
+              {label}
+            </span>
+            <span
+              id={`role-${r}-detail`}
+              className="block text-[13px] text-muted-foreground"
+            >
               {details[r]}
             </span>
           </button>
@@ -118,13 +154,23 @@ export function RoleSwitch({
 
 /** A field's label, with an optional hint or link beside it (outside the label, so it is not
  *  read as part of the field's name). */
-export function FieldLabel({ htmlFor, children, hint }: { htmlFor: string; children: ReactNode; hint?: ReactNode }) {
+export function FieldLabel({
+  htmlFor,
+  children,
+  hint,
+}: {
+  htmlFor: string;
+  children: ReactNode;
+  hint?: ReactNode;
+}) {
   return (
     <div className="flex items-baseline justify-between gap-3">
       <label htmlFor={htmlFor} className="text-[13.5px] font-medium">
         {children}
       </label>
-      {hint && <span className="text-[13px] text-muted-foreground">{hint}</span>}
+      {hint && (
+        <span className="text-[13px] text-muted-foreground">{hint}</span>
+      )}
     </div>
   );
 }

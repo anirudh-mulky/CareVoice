@@ -1,6 +1,7 @@
 /** Plain-language reasons for each unclear field the server reports. */
 export function unclearReason(field: string): string {
-  if (field.startsWith("extra_instructions")) return "Say or type the exact dose and how often.";
+  if (field.startsWith("extra_instructions"))
+    return "Say or type the exact dose and how often.";
   return (
     {
       patient_name: "Add the patient's name.",

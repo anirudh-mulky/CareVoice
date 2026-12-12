@@ -10,15 +10,17 @@ from app.modules.demo import service
 
 def main(argv: list[str]) -> int:
     command = argv[1] if len(argv) > 1 else ""
-    db = Database(get_settings().database_url)
+    settings = get_settings()
+    db = Database(settings.database_url)
+    password = service.demo_password(settings)
     bus = EventBus()
     if command == "seed":
         db.create_all()
-        inserted = service.seed_if_empty(db, bus)
+        inserted = service.seed_if_empty(db, bus, password)
         print("Seeded demo data." if inserted else "Database already has data; nothing to do.")
         return 0
     if command == "reset":
-        counts = service.reset(db, bus)
+        counts = service.reset(db, bus, password)
         print("Demo data reset:", ", ".join(f"{k}={v}" for k, v in counts.items()))
         return 0
     print("usage: python -m app.modules.demo.cli seed|reset", file=sys.stderr)

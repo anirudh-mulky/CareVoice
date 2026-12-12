@@ -6,6 +6,7 @@ from sqlalchemy.orm import Session
 from app.core.context import current_doctor, demo_doctor, require_staff
 from app.core.db import get_session
 from app.core.patient_access import resolve_token
+from app.core.permissions import in_scope, require
 from app.core.ratelimit import limit
 from app.modules.delivery import push, service
 from app.modules.delivery.schemas import (
@@ -25,7 +26,9 @@ from app.modules.delivery.schemas import (
 patient_router = APIRouter(prefix="/api/v1/patient", tags=["patient"])
 # Staff: share links for an approved discharge.
 staff_router = APIRouter(
-    prefix="/api/v1/delivery", tags=["delivery"], dependencies=[Depends(require_staff)]
+    prefix="/api/v1/delivery",
+    tags=["delivery"],
+    dependencies=[Depends(require_staff), Depends(in_scope)],
 )
 demo_router = APIRouter(prefix="/api/v1/delivery", tags=["demo"])
 
@@ -112,7 +115,8 @@ def share_links(
     discharge_id: uuid.UUID, session: Session = Depends(get_session)
 ) -> list[PatientLink]:
     """Fresh patient and carer links for an approved discharge (old links keep working)."""
-    return service.issue_links(session, current_doctor(session).hospital_id, discharge_id)
+    staff = require(current_doctor(session), "resend_link")
+    return service.issue_links(session, staff.hospital_id, discharge_id)
 
 
 @staff_router.get("/discharges/{discharge_id}/preview", response_model=CardPreview)

@@ -37,3 +37,9 @@ def real_deploy_settings(tmp_path: Path) -> Settings:
 
 # What the doctor records at approval: the patient agreed out loud.
 CONSENT = {"consent_by": "patient", "consent_method": "spoken"}
+
+
+def sign_in_as(client: Any, person: str) -> None:
+    """Sign the test client in as a seeded person ("dr-fathima", "nurse-anita") via "Try as"."""
+    res = client.post(f"/api/v1/auth/demo?person={person}")
+    assert res.status_code == 200, res.text

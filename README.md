@@ -44,8 +44,8 @@ header, or run `docker compose down -v`.
 Use two browser windows side by side: one for the doctor and one for the patient. Every voice step
 also has a **Type instead** box, so the flow works without a microphone.
 
-1. **Doctor dictates a discharge.** Click **I'm a doctor**, then **Continue as demo doctor** (sign-in
-   is a mock: any details work, nothing is stored), then **New discharge**. Tap the mic and
+1. **Doctor dictates a discharge.** Click **I'm a doctor**, then under **Try as someone at the
+   hospital** pick **Dr. Priya Raman** (consultant, Ophthalmology, Jayanagar), then **New discharge**. Tap the mic and
    say (or type): _"Ramesh, 68, cataract right eye, standard template, diabetic so check sugar daily,
    add timolol drops, language Kannada."_ The care card fills itself in. The timolol line has no
    dose, so it is highlighted in yellow and **Approve** stays disabled. Doses are never guessed. Add
@@ -69,6 +69,17 @@ also has a **Type instead** box, so the flow works without a microphone.
    again. After two failed tries, large symptom buttons and **Call hospital** appear.
 8. **Record.** The doctor's patient page shows a time-stamped timeline of everything that was sent
    and confirmed.
+
+**Case sheet from a phone.** On **New discharge**, pick **Snap with my phone**. The laptop shows
+a QR code; open it on a phone signed in as the same doctor and photograph each page. The pages
+appear on the laptop within a few seconds; tap **Read the pages** and the full case record opens:
+Patient fields first (what goes on the card), Staff fields below, unclear fields in yellow, and a
+**page 3** chip beside each field that opens the photo it came from. Fix a field by typing, or tap
+**Say a change** (_"add allergy to sulfa"_) and apply the before/after. **Make the care card** then
+goes through the usual review, consent and approval. With no key, photos cannot be read (a text
+PDF still can), so the demo has one 3-page record already read, for the synthetic patient Savitha
+Rao: signed in as Dr. Priya Raman, open
+[localhost:3000/doctor/case-records/8e3a43c9-80a1-5e7c-9b07-f112c30c3953](http://localhost:3000/doctor/case-records/8e3a43c9-80a1-5e7c-9b07-f112c30c3953).
 
 How to trigger every error case on purpose is in [docs/error-handling.md](docs/error-handling.md).
 
@@ -187,6 +198,46 @@ count includes a safety eval of **111 spoken symptom phrases** in 11 languages (
 Odia and Punjabi) that must each land on the right red flag, minor symptom or "escalate". The
 team wrote all of them; no native speaker has checked the 57 in the newer languages.
 
+## Hospital structure and sign-in
+
+The demo hospital group is **Vriksha Hospitals** (a made-up name) with three branches in
+Bengaluru: Jayanagar, Whitefield and Hebbal. Each branch has departments (Ophthalmology,
+Obstetrics and Gynaecology, ...) and wards (Ward 3B, Eye and ENT, ...).
+
+People have a **designation**, and it decides what they see and do:
+
+| Designation | Sees | Can |
+|---|---|---|
+| Group admin (head office) | every branch | invite anyone, check registrations, switch accounts off |
+| Medical superintendent | their branch | invite staff to their branch, check registrations |
+| Head of department | their department | everything a consultant can |
+| Consultant | their own patients (or their department) | approve and send cards, reply with remedies, close care |
+| Resident | their own patients (or their department) | the same, once their registration is checked |
+| Nurse in-charge, staff nurse | their ward | prepare discharges, run teach-back, mark alerts handled |
+| Care coordinator | their branch | follow up patients, resend links |
+| Front desk | their branch | look patients up |
+
+Sign-in works the way a hospital does it:
+
+1. **Nobody signs themselves up.** The group admin or a medical superintendent opens **Staff**,
+   fills in the person's name, role, branch, ward or department and council registration, and
+   gets a one-time **invite link** (valid 72 hours).
+2. The new person opens the link, sees who invited them and for which ward, and **sets their own
+   password**. The admin never sees it.
+3. They sign in with their **work email or employee ID** (`VH-JYN-1042`) and password.
+4. A doctor whose **council registration** is not checked yet can read their patients but cannot
+   send a discharge until the superintendent marks it checked. Nobody checks their own.
+5. When someone leaves, the admin **switches their account off**: their sessions end at once.
+
+Patients get a UHID (`VH00412873`), and each admission an IP number (`IP-JYN-2612-0001`), ward
+and bed. Escalations follow the structure: an unopened alert goes to the other doctors in that
+department, then to that ward's nurse station phone.
+
+On the demo deploy (`DEMO_ENDPOINTS=true`) the sign-in page lists every seeded person under
+**Try as someone at the hospital**. To also sign in as them with a password, set
+`DEMO_STAFF_PASSWORD`; their emails are in `backend/app/seed/users.json`. All names, numbers and
+registrations in the seed data are made up.
+
 ## Deploying
 
 The Dockerfile builds one container that serves the app and the API on port 3000. A deploy
@@ -199,16 +250,17 @@ services from the same repo, each with its own variables:
 | `ALLOW_STAFF_SIGNUP` | `false` (default) | `false` (default) |
 | `SEED_ON_STARTUP` | `true` (default): fake patients | `false`: no seed data |
 | `HOSPITAL_PHONE` | a placeholder, shown as "demo number" | the hospital's real number |
-| Doctor account | the demo doctor button | `python -m app.create_doctor` |
+| Staff accounts | "Try as" on the sign-in page | the group admin, then invite links |
 
-On the pilot, create the first doctor once from the service's shell:
+On the pilot, create the group admin once from the service's shell. They then invite everyone
+else from the **Staff** page:
 
 ```bash
-DOCTOR_EMAIL=... DOCTOR_PASSWORD=... DOCTOR_NAME="Dr. ..." python -m app.create_doctor
+DOCTOR_EMAIL=... DOCTOR_PASSWORD=... DOCTOR_NAME="..." STAFF_DESIGNATION=org_admin python -m app.create_doctor
 ```
 
-It also creates the hospital (`HOSPITAL_NAME`, `HOSPITAL_CITY`) if there is none, and does
-nothing if the account already exists. SQLite lives in `/app/data`: mount a volume there so
+It also creates the hospital (`HOSPITAL_NAME`, `HOSPITAL_CITY`) and a first branch
+(`BRANCH_CODE`, `BRANCH_NAME`) if there are none, and does nothing if the account already exists. SQLite lives in `/app/data`: mount a volume there so
 data survives a redeploy.
 
 Every variable has a safe default, so the app starts with none set. Provider keys go only
@@ -218,12 +270,13 @@ in the host's variables (Railway), never in the repo.
 |---|---|---|
 | `PROVIDER_MODE` | `demo` | `real` uses the keys below; any missing key falls back to demo and shows "Key not set" |
 | `SARVAM_API_KEY` | empty | Sarvam speech-to-text, voices and translation |
-| `GEMINI_API_KEY`, `GEMINI_VISION_MODEL` | empty, `gemini-3.8-flash` | reads photos and scanned PDFs of discharge summaries first, with the LLM as backup. Free tier: Google may use what is sent, so demo summaries only; real patients need a paid key |
+| `GEMINI_API_KEY`, `GEMINI_VISION_MODEL` | empty, `gemini-3.8-flash` | reads photos and scanned PDFs of discharge summaries first, and turns a multi-page case sheet into the case record (too big for Groq's free tier), with the LLM and then the rule reader as backups. Free tier: Google may use what is sent, so demo summaries only; real patients need a paid key |
 | `BHASHINI_USER_ID`, `BHASHINI_API_KEY` | empty | free translation with `TRANSLATE_PROVIDER=bhashini`; Sarvam is the backup |
 | `LLM_PROVIDER`, `LLM_MODEL`, `LLM_API_KEY` | empty | the AI that reads dictation and reports: `groq` (or `anthropic`); empty = the rule engine |
 | `FRONTEND_ORIGIN` | `http://localhost:5173` | allowed browser origin (CORS): set to the deploy's own URL |
 | `DEMO_ENDPOINTS` | `false` | demo doctor sign-in, Reset demo, Simulate next day, demo patient links |
-| `ALLOW_STAFF_SIGNUP` | `false` | doctors can create their own account |
+| `ALLOW_STAFF_SIGNUP` | `false` | doctors can create their own account (local dev only; hospitals use invite links) |
+| `DEMO_STAFF_PASSWORD` | empty | demo deploy only: the password the seeded staff sign in with; empty leaves only "Try as" |
 | `SEED_ON_STARTUP` | `true` | add the fake demo patients to an empty database |
 | `HOSPITAL_PHONE` | empty | number on the "Call hospital" button and in ward escalations; empty hides the button |
 | `TRUSTED_PROXY_HOPS` | `1` | proxies in front of the app (Railway: 1); the rate limiter reads the caller's address from them |
@@ -235,6 +288,10 @@ in the host's variables (Railway), never in the repo.
 | `SMS_ACCOUNT_SID`, `SMS_AUTH_TOKEN`, `SMS_FROM` | empty | the SMS provider's account, key and sender number |
 | `ALERT_ESCALATE_AFTER_MINUTES`, `ALERT_WARD_AFTER_MINUTES` | `30`, `60` | when an unopened alert goes to the other doctors, then the ward |
 | `AUDIO_RETENTION_DAYS` | `90` | voice recordings are deleted this many days after care ends |
+| `DOCUMENT_STORE` | `local` | where case sheet photos go: `local` = `MEDIA_DIR/uploads` on the app's volume (mount one at `/app/data` on Railway, or each deploy wipes it); `s3` = an S3-compatible bucket (not built yet) |
+| `DOCUMENT_RETENTION_DAYS` | `30` | case sheet photos are deleted this many days after the record's care card is approved; the record stays |
+| `UPLOAD_MAX_PAGES`, `UPLOAD_MAX_PAGE_BYTES` | `15`, `10000000` | pages per upload, and bytes per page |
+| `S3_ENDPOINT`, `S3_REGION`, `S3_BUCKET`, `S3_KEY_ID`, `S3_SECRET` | empty | only for `DOCUMENT_STORE=s3`; keys go in Railway's variables, never in the repo |
 | `CONSENT_VERSION` | `2026-12-v1` | saved with each patient's consent; change it when the wording changes |
 
 `.env.example` lists the rest, each with a comment. `docker compose up` turns the demo on for

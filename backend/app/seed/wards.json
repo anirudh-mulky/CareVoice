@@ -1,0 +1,58 @@
+[
+  {
+    "key": "ward:jyn-3b",
+    "branch": "branch:jayanagar",
+    "department": "department:jyn-ophthalmology",
+    "name": "Ward 3B, Eye and ENT",
+    "floor": "3rd floor",
+    "phone": "+91 80 4000 1132"
+  },
+  {
+    "key": "ward:jyn-4a",
+    "branch": "branch:jayanagar",
+    "department": "department:jyn-obg",
+    "name": "Ward 4A, Post-natal",
+    "floor": "4th floor",
+    "phone": "+91 80 4000 1142"
+  },
+  {
+    "key": "ward:jyn-2",
+    "branch": "branch:jayanagar",
+    "department": "department:jyn-surgery",
+    "name": "Ward 2, Surgical",
+    "floor": "2nd floor",
+    "phone": "+91 80 4000 1122"
+  },
+  {
+    "key": "ward:wfd-daycare",
+    "branch": "branch:whitefield",
+    "department": "department:wfd-ophthalmology",
+    "name": "Day Care, 1st floor",
+    "floor": "1st floor",
+    "phone": "+91 80 4000 2212"
+  },
+  {
+    "key": "ward:wfd-2a",
+    "branch": "branch:whitefield",
+    "department": "department:wfd-ortho",
+    "name": "Ward 2A, Ortho",
+    "floor": "2nd floor",
+    "phone": "+91 80 4000 2222"
+  },
+  {
+    "key": "ward:hbl-maternity",
+    "branch": "branch:hebbal",
+    "department": "department:hbl-obg",
+    "name": "Maternity Ward",
+    "floor": "Ground floor",
+    "phone": "+91 80 4000 3342"
+  },
+  {
+    "key": "ward:hbl-1",
+    "branch": "branch:hebbal",
+    "department": "department:hbl-medicine",
+    "name": "Ward 1",
+    "floor": "1st floor",
+    "phone": "+91 80 4000 3312"
+  }
+]

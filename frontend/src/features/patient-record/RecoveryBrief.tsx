@@ -13,7 +13,13 @@ const DOT: Record<string, string> = {
 };
 
 /** What happened at home, in English, for the doctor at the follow-up visit (about 30 s). */
-export function RecoveryBrief({ dischargeId, className }: { dischargeId: string; className?: string }) {
+export function RecoveryBrief({
+  dischargeId,
+  className,
+}: {
+  dischargeId: string;
+  className?: string;
+}) {
   const brief = useQuery({
     queryKey: ["brief", dischargeId],
     queryFn: () => recoveryBrief(dischargeId),
@@ -22,7 +28,10 @@ export function RecoveryBrief({ dischargeId, className }: { dischargeId: string;
   const [speaking, setSpeaking] = useState(false);
   const [copied, setCopied] = useState(false);
   const canSpeak = typeof window !== "undefined" && "speechSynthesis" in window;
-  useEffect(() => () => void (canSpeak && window.speechSynthesis.cancel()), [canSpeak]);
+  useEffect(
+    () => () => void (canSpeak && window.speechSynthesis.cancel()),
+    [canSpeak],
+  );
 
   if (!brief.data) return null;
   const data = brief.data;
@@ -50,24 +59,43 @@ export function RecoveryBrief({ dischargeId, className }: { dischargeId: string;
   return (
     <section
       aria-labelledby="brief-title"
-      className={cn("rounded-[22px] bg-white p-5 shadow-[0_1px_2px_rgb(0_0_0/0.04)] sm:p-6", className)}
+      className={cn(
+        "rounded-[22px] bg-white p-5 shadow-[0_1px_2px_rgb(0_0_0/0.04)] sm:p-6",
+        className,
+      )}
     >
       <div className="flex flex-wrap items-start justify-between gap-3">
         <div>
-          <h2 id="brief-title" className="flex items-center gap-2 text-[18px] font-semibold">
-            <NotebookText className="size-5 text-foreground/70" aria-hidden /> Recovery brief
+          <h2
+            id="brief-title"
+            className="flex items-center gap-2 text-[18px] font-semibold"
+          >
+            <NotebookText className="size-5 text-foreground/70" aria-hidden />{" "}
+            Recovery brief
           </h2>
           <p className="mt-0.5 text-[13.5px] text-muted-foreground">
-            For the follow-up visit: what happened at home, from the record. About 30 seconds.
+            For the follow-up visit: what happened at home, from the record.
+            About 30 seconds.
           </p>
         </div>
         <div className="flex gap-2">
           {canSpeak && (
-            <Button variant="outline" size="sm" className="rounded-full bg-white" onClick={speak}>
-              {speaking ? <Square aria-hidden /> : <Volume2 aria-hidden />} {speaking ? "Stop" : "Read aloud"}
+            <Button
+              variant="outline"
+              size="sm"
+              className="rounded-full bg-white"
+              onClick={speak}
+            >
+              {speaking ? <Square aria-hidden /> : <Volume2 aria-hidden />}{" "}
+              {speaking ? "Stop" : "Read aloud"}
             </Button>
           )}
-          <Button variant="ghost" size="sm" className="rounded-full" onClick={() => void copy()}>
+          <Button
+            variant="ghost"
+            size="sm"
+            className="rounded-full"
+            onClick={() => void copy()}
+          >
             <ClipboardCopy aria-hidden /> {copied ? "Copied" : "Copy"}
           </Button>
         </div>
@@ -76,7 +104,13 @@ export function RecoveryBrief({ dischargeId, className }: { dischargeId: string;
         {data.lines.map((line) => (
           <div key={line.label} className="contents">
             <dt className="flex items-center gap-2 font-medium text-foreground/65">
-              <span aria-hidden className={cn("size-2 shrink-0 rounded-full", DOT[line.tone] ?? DOT.info)} />
+              <span
+                aria-hidden
+                className={cn(
+                  "size-2 shrink-0 rounded-full",
+                  DOT[line.tone] ?? DOT.info,
+                )}
+              />
               {line.label}
             </dt>
             <dd className="text-foreground/90">{line.text}</dd>

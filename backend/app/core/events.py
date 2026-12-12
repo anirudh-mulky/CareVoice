@@ -46,6 +46,24 @@ PUSH_UNSUBSCRIBED: Final = "push.unsubscribed"
 STAFF_NOTIFIED: Final = "staff.notified"  # staff told outside the app that an alert waits
 DOSE_TAKEN: Final = "dose.taken"  # the patient tapped "Taken" on a medicine reminder
 MESSAGE_PLAYED: Final = "message.played"
+STAFF_INVITED: Final = "staff.invited"  # an admin invited a doctor or nurse
+STAFF_JOINED: Final = "staff.joined"  # the invitee set a password from the link
+INVITE_REVOKED: Final = "staff.invite_revoked"
+REGISTRATION_VERIFIED: Final = "staff.registration_verified"  # checked on the council register
+STAFF_UPDATED: Final = "staff.updated"  # switched off or back on
+PASSWORD_CHANGED: Final = "staff.password_changed"  # other devices are signed out
+# Case sheet photos from the doctor's phone (capture module). Payloads never name the patient.
+CASE_UPLOAD_CREATED: Final = "case.upload_created"
+CASE_PAGE_ADDED: Final = "case.page_added"
+CASE_PAGE_DELETED: Final = "case.page_deleted"
+CASE_PAGES_REORDERED: Final = "case.pages_reordered"
+CASE_READ_STARTED: Final = "case.read_started"
+CASE_READ_FINISHED: Final = "case.read_finished"  # ready, or failed with a reason
+CASE_UPLOAD_DISCARDED: Final = "case.upload_discarded"  # its files are deleted at once
+CASE_RECORD_EDITED: Final = "case.record_edited"  # typed or by voice
+CASE_RECORD_HANDED_OFF: Final = "case.record_handed_off"  # became a draft discharge card
+CASE_RECORD_APPROVED: Final = "case.record_approved"
+CASE_PHOTOS_DELETED: Final = "case.photos_deleted"  # by staff, or by the retention rule
 DEMO_SEEDED: Final = "demo.seeded"
 DEMO_RESET: Final = "demo.reset"
 

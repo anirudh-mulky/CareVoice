@@ -13,8 +13,71 @@ export interface paths {
         };
         get?: never;
         put?: never;
-        /** Demo */
+        /**
+         * Demo
+         * @description Demo deploy only: sign in as a seeded person ("Try as"), no password.
+         */
         post: operations["demo_api_v1_auth_demo_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/auth/demo-people": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Demo People
+         * @description The seeded staff for "Try as", grouped by branch. Demo deploy only.
+         */
+        get: operations["demo_people_api_v1_auth_demo_people_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/auth/invite/{token}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Invite
+         * @description What an invite is for, so the person sees who invited them before setting a password.
+         */
+        get: operations["invite_api_v1_auth_invite__token__get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/auth/invite/{token}/accept": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Accept
+         * @description Set a password from an invite; the account is created and signed in.
+         */
+        post: operations["accept_api_v1_auth_invite__token__accept_post"];
         delete?: never;
         options?: never;
         head?: never;
@@ -89,6 +152,26 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/auth/password": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Change Password
+         * @description Change your own password. Every other device is signed out; this one stays in.
+         */
+        post: operations["change_password_api_v1_auth_password_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/auth/push": {
         parameters: {
             query?: never;
@@ -124,6 +207,111 @@ export interface paths {
         put?: never;
         /** Signup */
         post: operations["signup_api_v1_auth_signup_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/case-records/layout": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Record Layout
+         * @description Sections and fields of the record screen, Patient fields first (from the schema).
+         */
+        get: operations["record_layout_api_v1_case_records_layout_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/case-records/{record_id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Get Record
+         * @description The case record with its unclear fields, where each field came from, and hints.
+         */
+        get: operations["get_record_api_v1_case_records__record_id__get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        /**
+         * Edit Record
+         * @description Typed edits: a partial record ({"allergies": ["Sulfa"], "follow_up": {"date": ...}}).
+         */
+        patch: operations["edit_record_api_v1_case_records__record_id__patch"];
+        trace?: never;
+    };
+    "/api/v1/case-records/{record_id}/apply": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Apply Changes
+         * @description Save the proposed changes the doctor accepted; they are marked as dictated.
+         */
+        post: operations["apply_changes_api_v1_case_records__record_id__apply_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/case-records/{record_id}/to-discharge": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Case Record To Discharge
+         * @description The case record's Patient fields -> a draft care card. The usual review, consent and
+         *     approval follow; nothing reaches the patient before approval.
+         */
+        post: operations["case_record_to_discharge_api_v1_case_records__record_id__to_discharge_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/case-records/{record_id}/voice-edit": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Voice Edit
+         * @description A spoken change -> proposed before/after lines. Nothing changes until Apply.
+         */
+        post: operations["voice_edit_api_v1_case_records__record_id__voice_edit_post"];
         delete?: never;
         options?: never;
         head?: never;
@@ -243,7 +431,8 @@ export interface paths {
         };
         /**
          * List Discharges
-         * @description Dashboard list: alerts first, filter by status, search by name.
+         * @description Dashboard list: alerts first, filter by status, search by name or UHID. Only the
+         *     discharges the signed-in person may see (core/permissions.py).
          */
         get: operations["list_discharges_api_v1_discharges_get"];
         put?: never;
@@ -447,6 +636,184 @@ export interface paths {
         get: operations["health_api_v1_health_get"];
         put?: never;
         post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/org": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Org
+         * @description The hospital group: its branches, their departments and wards.
+         */
+        get: operations["org_api_v1_org_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/org/consultants": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Consultants
+         * @description Treating doctors whose registration is checked (the discharge form's picker).
+         */
+        get: operations["consultants_api_v1_org_consultants_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/org/directory": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Directory
+         * @description Colleagues at your branches, with work email and phone (the group admin: every branch).
+         */
+        get: operations["directory_api_v1_org_directory_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/org/invites": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Invites */
+        get: operations["invites_api_v1_org_invites_get"];
+        put?: never;
+        /**
+         * Invite
+         * @description Invite a doctor or nurse. The answer holds the join link once; send it to them.
+         */
+        post: operations["invite_api_v1_org_invites_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/org/invites/{invite_id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post?: never;
+        /** Revoke */
+        delete: operations["revoke_api_v1_org_invites__invite_id__delete"];
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/org/me": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * My Profile
+         * @description The signed-in person's record, their branch, their team and who they report to.
+         */
+        get: operations["my_profile_api_v1_org_me_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/org/staff": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Staff
+         * @description Staff at the branches this admin or superintendent runs.
+         */
+        get: operations["staff_api_v1_org_staff_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/org/staff/{user_id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        /**
+         * Patch Staff
+         * @description Switch an account off or back on.
+         */
+        patch: operations["patch_staff_api_v1_org_staff__user_id__patch"];
+        trace?: never;
+    };
+    "/api/v1/org/staff/{user_id}/verify": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Verify
+         * @description Mark a registration checked on the council's register.
+         */
+        post: operations["verify_api_v1_org_staff__user_id__verify_post"];
         delete?: never;
         options?: never;
         head?: never;
@@ -1017,6 +1384,135 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/uploads": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Create Upload
+         * @description Start a set of case sheet photos. The phone opens capture_url to add pages.
+         */
+        post: operations["create_upload_api_v1_uploads_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/uploads/{upload_id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Get Upload
+         * @description Polled by the phone and the laptop while pages arrive and are read.
+         */
+        get: operations["get_upload_api_v1_uploads__upload_id__get"];
+        put?: never;
+        post?: never;
+        /**
+         * Discard Upload
+         * @description Cancel: the pages, their files and any draft record are deleted at once.
+         */
+        delete: operations["discard_upload_api_v1_uploads__upload_id__delete"];
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/uploads/{upload_id}/pages": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Add Page
+         * @description One page: a photo (JPEG, PNG, WebP) or a PDF as the raw request body.
+         */
+        post: operations["add_page_api_v1_uploads__upload_id__pages_post"];
+        /**
+         * Delete Photos
+         * @description Delete photos now: every page file goes; what was read from them and the record stay.
+         */
+        delete: operations["delete_photos_api_v1_uploads__upload_id__pages_delete"];
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/uploads/{upload_id}/pages/order": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        /** Reorder Pages */
+        put: operations["reorder_pages_api_v1_uploads__upload_id__pages_order_put"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/uploads/{upload_id}/pages/{n}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Page Image
+         * @description The page's photo, for staff of the same hospital only. Never a public URL, never cached.
+         */
+        get: operations["page_image_api_v1_uploads__upload_id__pages__n__get"];
+        put?: never;
+        post?: never;
+        /**
+         * Delete Page
+         * @description Delete one page (a retake is delete, then add).
+         */
+        delete: operations["delete_page_api_v1_uploads__upload_id__pages__n__delete"];
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/uploads/{upload_id}/read": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Read Pages
+         * @description Read every page in the background, then build the case record. Poll the upload.
+         */
+        post: operations["read_pages_api_v1_uploads__upload_id__read_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/voice/speak": {
         parameters: {
             query?: never;
@@ -1063,6 +1559,11 @@ export interface paths {
 export type webhooks = Record<string, never>;
 export interface components {
     schemas: {
+        /** AcceptIn */
+        AcceptIn: {
+            /** Password */
+            password: string;
+        };
         /** ActionResult */
         ActionResult: {
             discharge_status: components["schemas"]["DischargeStatus"];
@@ -1075,7 +1576,7 @@ export interface components {
          * ActorType
          * @enum {string}
          */
-        ActorType: "system" | "doctor" | "nurse" | "patient" | "carer";
+        ActorType: "system" | "doctor" | "nurse" | "staff" | "patient" | "carer";
         /**
          * Adherence
          * @description Doses sent so far and how many the patient marked taken.
@@ -1117,6 +1618,11 @@ export interface components {
             /** Note */
             note?: string | null;
         };
+        /** ApplyIn */
+        ApplyIn: {
+            /** Changes */
+            changes: components["schemas"]["Change"][];
+        };
         /**
          * ApproveIn
          * @description Consent, recorded when the doctor approves (DPDP: clear consent for health data and voice).
@@ -1138,12 +1644,76 @@ export interface components {
              */
             outcome: "approved" | "already_approved";
         };
+        /** Assignment */
+        Assignment: {
+            /** Branch */
+            branch: string;
+            /** Department */
+            department: string | null;
+            /** Designation Label */
+            designation_label: string;
+            /** Is Primary */
+            is_primary: boolean;
+            /** Note */
+            note: string | null;
+            /** Reports To */
+            reports_to: string | null;
+            /** Ward */
+            ward: string | null;
+        };
         /** AuthOptions */
         AuthOptions: {
             /** Demo Login */
             demo_login: boolean;
             /** Signup */
             signup: boolean;
+        };
+        /** BranchOut */
+        BranchOut: {
+            /** Address */
+            address: string;
+            /** Beds */
+            beds: number | null;
+            /** Departments */
+            departments: components["schemas"]["DepartmentOut"][];
+            /** Emergency Phone */
+            emergency_phone: string;
+            /** Hfr Id */
+            hfr_id: string | null;
+            /**
+             * Id
+             * Format: uuid
+             */
+            id: string;
+            /** Kpme Reg No */
+            kpme_reg_no: string | null;
+            /** Kpme Valid Until */
+            kpme_valid_until: string | null;
+            /** Nabh Cert No */
+            nabh_cert_no: string | null;
+            /** Nabh Level */
+            nabh_level: string | null;
+            /** Nabh Valid Until */
+            nabh_valid_until: string | null;
+            /** Name */
+            name: string;
+            /** Phone */
+            phone: string;
+            /** Pin Code */
+            pin_code: string;
+            /** Short Code */
+            short_code: string;
+            /** Wards */
+            wards: components["schemas"]["WardOut"][];
+        };
+        /** BranchRef */
+        BranchRef: {
+            /** Id */
+            id: string;
+            /** Name */
+            name: string;
+            /** Short Code */
+            short_code: string;
         };
         /** BriefLine */
         BriefLine: {
@@ -1228,6 +1798,75 @@ export interface components {
             /** Name */
             name: string;
         };
+        /**
+         * CaseHandOff
+         * @description A case record made into a draft care card: the draft, and what to show while checking it
+         *     (the page text it came from, notes and the fields to check).
+         */
+        CaseHandOff: {
+            discharge: components["schemas"]["DischargeOut"];
+            read: components["schemas"]["ExtractResponse"];
+        };
+        /** CaseRecordOut */
+        CaseRecordOut: {
+            /** Approved At */
+            approved_at?: string | null;
+            /** Discharge Id */
+            discharge_id?: string | null;
+            /** Hints */
+            hints: {
+                [key: string]: string;
+            };
+            /**
+             * Id
+             * Format: uuid
+             */
+            id: string;
+            /** Pages */
+            pages: components["schemas"]["PageOut"][];
+            /** Photos Deleted At */
+            photos_deleted_at?: string | null;
+            /** Provenance */
+            provenance: {
+                [key: string]: number | ("dictation" | "typed" | "template");
+            };
+            /** Record */
+            record: {
+                [key: string]: unknown;
+            };
+            /** Required Missing */
+            required_missing: string[];
+            status: components["schemas"]["CaseRecordStatus"];
+            /** Unclear Fields */
+            unclear_fields: string[];
+            /**
+             * Updated At
+             * Format: date-time
+             */
+            updated_at: string;
+            /**
+             * Upload Id
+             * Format: uuid
+             */
+            upload_id: string;
+        };
+        /**
+         * CaseRecordStatus
+         * @enum {string}
+         */
+        CaseRecordStatus: "draft" | "approved";
+        /** Change */
+        Change: {
+            /**
+             * Op
+             * @enum {string}
+             */
+            op: "set" | "add" | "remove";
+            /** Path */
+            path: string;
+            /** Value */
+            value?: unknown;
+        };
         /** ChannelStatus */
         ChannelStatus: {
             /** Name */
@@ -1260,6 +1899,20 @@ export interface components {
             /** Text En */
             text_en: string | null;
         };
+        /** Column */
+        Column: {
+            /**
+             * Kind
+             * @enum {string}
+             */
+            kind: "text" | "longtext" | "number" | "date" | "datetime" | "bool" | "choice";
+            /** Label */
+            label: string;
+            /** Options */
+            options?: string[] | null;
+            /** Path */
+            path: string;
+        };
         /**
          * ConfirmIn
          * @description Yes/no by button (answer) or by voice (transcript).
@@ -1286,6 +1939,23 @@ export interface components {
          * @enum {string}
          */
         ConfirmOutcome: "sent" | "say_again" | "unclear";
+        /**
+         * Consultant
+         * @description For the discharge form's "Treating consultant" picker.
+         */
+        Consultant: {
+            /** Department Ids */
+            department_ids: string[];
+            /** Designation Label */
+            designation_label: string;
+            /**
+             * Id
+             * Format: uuid
+             */
+            id: string;
+            /** Name */
+            name: string;
+        };
         /** Contact */
         Contact: {
             /** Name */
@@ -1307,11 +1977,45 @@ export interface components {
             /** Template Name */
             template_name: string;
         };
+        /** DemoPerson */
+        DemoPerson: {
+            /** Branch */
+            branch: string;
+            /** Designation Label */
+            designation_label: string;
+            /** Key */
+            key: string;
+            /** Name */
+            name: string;
+            /** Where */
+            where: string;
+        };
+        /** DepartmentOut */
+        DepartmentOut: {
+            /**
+             * Id
+             * Format: uuid
+             */
+            id: string;
+            /** Name */
+            name: string;
+            /** Phone */
+            phone: string | null;
+        };
+        /**
+         * Designation
+         * @description What a staff member is called in the hospital, and so what they can see and do
+         *     (core/permissions.py). Role stays the coarse family that older checks use.
+         * @enum {string}
+         */
+        Designation: "org_admin" | "group_medical_director" | "quality_manager" | "medical_superintendent" | "nursing_superintendent" | "care_coordinator" | "front_desk" | "hod" | "consultant" | "resident" | "nurse_in_charge" | "staff_nurse" | "pharmacist" | "dietitian" | "physiotherapist";
         /**
          * DischargeCard
          * @description The editable card the doctor sees. Every field may still be empty while drafting.
          */
         "DischargeCard-Input": {
+            /** Admitted On */
+            admitted_on?: string | null;
             /** Age */
             age?: number | null;
             /** Allergies */
@@ -1321,12 +2025,16 @@ export interface components {
              * @default false
              */
             allergy_checked: boolean;
+            /** Bed */
+            bed?: string | null;
             /** Carer Phone */
             carer_phone?: string | null;
             /** Checked Medicines */
             checked_medicines?: string[];
             /** Conditions */
             conditions?: string[];
+            /** Consultant Id */
+            consultant_id?: string | null;
             /** Diagnosis */
             diagnosis?: string | null;
             /** Extra Instructions */
@@ -1351,12 +2059,18 @@ export interface components {
             template_id?: string | null;
             /** Template Name */
             template_name?: string | null;
+            /** Uhid */
+            uhid?: string | null;
+            /** Ward Id */
+            ward_id?: string | null;
         };
         /**
          * DischargeCard
          * @description The editable card the doctor sees. Every field may still be empty while drafting.
          */
         "DischargeCard-Output": {
+            /** Admitted On */
+            admitted_on: string | null;
             /** Age */
             age: number | null;
             /** Allergies */
@@ -1366,12 +2080,16 @@ export interface components {
              * @default false
              */
             allergy_checked: boolean;
+            /** Bed */
+            bed: string | null;
             /** Carer Phone */
             carer_phone: string | null;
             /** Checked Medicines */
             checked_medicines: string[];
             /** Conditions */
             conditions: string[];
+            /** Consultant Id */
+            consultant_id: string | null;
             /** Diagnosis */
             diagnosis: string | null;
             /** Extra Instructions */
@@ -1396,11 +2114,17 @@ export interface components {
             template_id: string | null;
             /** Template Name */
             template_name: string | null;
+            /** Uhid */
+            uhid: string | null;
+            /** Ward Id */
+            ward_id: string | null;
         };
         /** DischargeListItem */
         DischargeListItem: {
             /** Age */
             age: number | null;
+            /** Alert Escalated Text */
+            alert_escalated_text: string | null;
             /** Alert Escalated To */
             alert_escalated_to: string | null;
             /**
@@ -1414,11 +2138,17 @@ export interface components {
             alert_since: string | null;
             /** Approved At */
             approved_at: string | null;
+            /** Bed */
+            bed: string | null;
+            /** Branch Code */
+            branch_code: string | null;
             /**
              * Card Unheard
              * @default false
              */
             card_unheard: boolean;
+            /** Consultant */
+            consultant: string | null;
             /**
              * Discharged On
              * Format: date
@@ -1451,6 +2181,10 @@ export interface components {
             status: components["schemas"]["DischargeStatus"];
             /** Template Name */
             template_name: string;
+            /** Uhid */
+            uhid: string | null;
+            /** Ward */
+            ward: string | null;
         };
         /** DischargeOut */
         DischargeOut: {
@@ -1479,6 +2213,7 @@ export interface components {
              */
             id: string;
             patient: components["schemas"]["PatientRef"];
+            placement: components["schemas"]["Placement"];
             /** Recovery Day */
             recovery_day: number;
             status: components["schemas"]["DischargeStatus"];
@@ -1514,7 +2249,7 @@ export interface components {
              * @default dictation
              * @enum {string}
              */
-            read_via: "dictation" | "text" | "pdf_text" | "photo";
+            read_via: "dictation" | "text" | "pdf_text" | "photo" | "case_record";
             /** Source */
             source: string;
             /** Transcript */
@@ -1572,6 +2307,96 @@ export interface components {
             /** Phone */
             phone: string | null;
         };
+        /** InviteIn */
+        InviteIn: {
+            /**
+             * Branch Id
+             * Format: uuid
+             */
+            branch_id: string;
+            /** Council */
+            council?: string | null;
+            /** Department Id */
+            department_id?: string | null;
+            designation: components["schemas"]["Designation"];
+            /** Email */
+            email: string;
+            /** Employee Id */
+            employee_id?: string | null;
+            /** Name */
+            name: string;
+            /** Phone */
+            phone: string;
+            /** Qualifications */
+            qualifications?: string | null;
+            /** Registration No */
+            registration_no?: string | null;
+            /** Registration Year */
+            registration_year?: number | null;
+            /** Reports To Id */
+            reports_to_id?: string | null;
+            /** Specialty */
+            specialty?: string | null;
+            /** Title */
+            title: string;
+            /** Ward Id */
+            ward_id?: string | null;
+        };
+        /** InviteOut */
+        InviteOut: {
+            /** Branch */
+            branch: string;
+            /** Department */
+            department: string | null;
+            /** Designation Label */
+            designation_label: string;
+            /** Email */
+            email: string;
+            /**
+             * Expires At
+             * Format: date-time
+             */
+            expires_at: string;
+            /**
+             * Id
+             * Format: uuid
+             */
+            id: string;
+            /** Invited By */
+            invited_by: string;
+            /** Link */
+            link: string | null;
+            /** Name */
+            name: string;
+            /** Ward */
+            ward: string | null;
+        };
+        /** InviteView */
+        InviteView: {
+            /** Branch */
+            branch: string;
+            /** Department */
+            department: string | null;
+            /** Designation Label */
+            designation_label: string;
+            /** Email */
+            email: string;
+            /** Employee Id */
+            employee_id: string | null;
+            /**
+             * Expires At
+             * Format: date-time
+             */
+            expires_at: string;
+            /** Hospital */
+            hospital: string;
+            /** Invited By */
+            invited_by: string;
+            /** Name */
+            name: string;
+            /** Ward */
+            ward: string | null;
+        };
         /**
          * JobStatus
          * @enum {string}
@@ -1592,20 +2417,47 @@ export interface components {
             /** Language */
             language: string;
         };
-        /** LoginIn */
+        /**
+         * LoginIn
+         * @description Work email or employee ID ("VH-JYN-1042") in login; email is the older field name.
+         */
         LoginIn: {
             /** Email */
-            email: string;
+            email?: string | null;
+            /** Login */
+            login?: string | null;
             /** Password */
             password: string;
         };
         /** Me */
         Me: {
+            branch?: components["schemas"]["BranchRef"] | null;
+            /**
+             * Branches
+             * @default []
+             */
+            branches: components["schemas"]["BranchRef"][];
+            /**
+             * Can
+             * @default []
+             */
+            can: string[];
             /**
              * Demo
              * @default false
              */
             demo: boolean;
+            /** Department */
+            department?: string | null;
+            /** Designation */
+            designation?: string | null;
+            /**
+             * Designation Label
+             * @default
+             */
+            designation_label: string;
+            /** Employee Id */
+            employee_id?: string | null;
             /** Hospital */
             hospital: string;
             /** Id */
@@ -1614,6 +2466,15 @@ export interface components {
             name: string;
             /** Role */
             role: string;
+            /** Title */
+            title?: string | null;
+            /**
+             * Views
+             * @default []
+             */
+            views: string[];
+            /** Ward */
+            ward?: string | null;
         };
         /** Medicine */
         "Medicine-Input": {
@@ -1665,11 +2526,68 @@ export interface components {
             /** Symptom En */
             symptom_en: string;
         };
+        /** OrgOut */
+        OrgOut: {
+            /** Branches */
+            branches: components["schemas"]["BranchOut"][];
+            /**
+             * Id
+             * Format: uuid
+             */
+            id: string;
+            /** Legal Name */
+            legal_name: string | null;
+            /** Name */
+            name: string;
+        };
         /**
          * Outcome
          * @enum {string}
          */
         Outcome: "understood" | "try_again" | "needs_followup";
+        /** PageAdded */
+        PageAdded: {
+            /** N */
+            n: number;
+        };
+        /** PageOrder */
+        PageOrder: {
+            /** Order */
+            order: number[];
+        };
+        /** PageOut */
+        PageOut: {
+            /** Content Type */
+            content_type: string;
+            /** Error */
+            error?: string | null;
+            /** Has File */
+            has_file: boolean;
+            /**
+             * Id
+             * Format: uuid
+             */
+            id: string;
+            /** Kind */
+            kind: string;
+            /** N */
+            n: number;
+            /** Size */
+            size: number;
+            status: components["schemas"]["PageStatus"];
+        };
+        /**
+         * PageStatus
+         * @enum {string}
+         */
+        PageStatus: "stored" | "read" | "failed";
+        /** PasswordIn */
+        PasswordIn: {
+            /** Current Password */
+            current_password: string;
+            /** New Password */
+            new_password: string;
+        };
         /** PatientHome */
         PatientHome: {
             card: components["schemas"]["CareCard"];
@@ -1717,6 +2635,111 @@ export interface components {
             name: string;
             /** Preferred Language */
             preferred_language: string;
+        };
+        /**
+         * Person
+         * @description One line of the staff directory: how colleagues reach each other.
+         */
+        Person: {
+            /** Branch */
+            branch: string;
+            /** Department */
+            department: string | null;
+            /** Designation Label */
+            designation_label: string;
+            /** Email */
+            email: string | null;
+            /** Employee Id */
+            employee_id: string | null;
+            /**
+             * Id
+             * Format: uuid
+             */
+            id: string;
+            /** Is Me */
+            is_me: boolean;
+            /** Name */
+            name: string;
+            /** Phone */
+            phone: string | null;
+            /** Ward */
+            ward: string | null;
+        };
+        /**
+         * Placement
+         * @description Where the patient was admitted and who looks after them, as the record shows it.
+         */
+        Placement: {
+            /** Admitted On */
+            admitted_on: string | null;
+            /** Bed */
+            bed: string | null;
+            /** Branch */
+            branch: string | null;
+            /** Branch Code */
+            branch_code: string | null;
+            /** Consultant */
+            consultant: string | null;
+            /** Department */
+            department: string | null;
+            /** Ip Number */
+            ip_number: string | null;
+            /** Prepared By */
+            prepared_by: string | null;
+            /** Uhid */
+            uhid: string | null;
+            /** Ward */
+            ward: string | null;
+            /** Ward Phone */
+            ward_phone: string | null;
+        };
+        /**
+         * Profile
+         * @description Everything a staff member sees about themselves and where they work.
+         */
+        Profile: {
+            /** Branches */
+            branches: components["schemas"]["BranchOut"][];
+            /** Direct Reports */
+            direct_reports: components["schemas"]["Person"][];
+            /** Hospital */
+            hospital: string;
+            /** Hpr Id */
+            hpr_id: string | null;
+            /**
+             * Joined At
+             * Format: date-time
+             */
+            joined_at: string;
+            /** Legal Name */
+            legal_name: string | null;
+            me: components["schemas"]["StaffOut"];
+            /** Other Branches */
+            other_branches: components["schemas"]["BranchOut"][];
+            /** Reports To */
+            reports_to: components["schemas"]["Person"][];
+            /** Specialty */
+            specialty: string | null;
+            /** Teams */
+            teams: components["schemas"]["Team"][];
+            /** Title */
+            title: string | null;
+        };
+        /** ProposedChange */
+        ProposedChange: {
+            /** After */
+            after?: unknown;
+            /** Before */
+            before?: unknown;
+            /**
+             * Op
+             * @enum {string}
+             */
+            op: "set" | "add" | "remove";
+            /** Path */
+            path: string;
+            /** Value */
+            value?: unknown;
         };
         /**
          * ProviderKind
@@ -1793,6 +2816,34 @@ export interface components {
             report_id: string;
             /** Suggested Language */
             suggested_language: string | null;
+        };
+        /** RecordField */
+        RecordField: {
+            /** Columns */
+            columns?: components["schemas"]["Column"][] | null;
+            /**
+             * Kind
+             * @enum {string}
+             */
+            kind: "text" | "longtext" | "number" | "date" | "datetime" | "bool" | "choice" | "list" | "table";
+            /** Label */
+            label: string;
+            /** Options */
+            options?: string[] | null;
+            /** Path */
+            path: string;
+        };
+        /** RecordSection */
+        RecordSection: {
+            /**
+             * Audience
+             * @enum {string}
+             */
+            audience: "patient" | "staff";
+            /** Fields */
+            fields: components["schemas"]["RecordField"][];
+            /** Title */
+            title: string;
         };
         /** RecoveryBrief */
         RecoveryBrief: {
@@ -2119,6 +3170,46 @@ export interface components {
             /** Text */
             text: string;
         };
+        /** StaffOut */
+        StaffOut: {
+            /** Active */
+            active: boolean;
+            /** Assignments */
+            assignments: components["schemas"]["Assignment"][];
+            /** Council */
+            council: string | null;
+            designation: components["schemas"]["Designation"] | null;
+            /** Designation Label */
+            designation_label: string;
+            /** Email */
+            email: string | null;
+            /** Employee Id */
+            employee_id: string | null;
+            /**
+             * Id
+             * Format: uuid
+             */
+            id: string;
+            /** Name */
+            name: string;
+            /** Phone */
+            phone: string | null;
+            /** Qualifications */
+            qualifications: string | null;
+            /** Registration No */
+            registration_no: string | null;
+            /** Registration Verified At */
+            registration_verified_at: string | null;
+            /** Registration Verified By */
+            registration_verified_by: string | null;
+            /** Registration Year */
+            registration_year: number | null;
+        };
+        /** StaffPatch */
+        StaffPatch: {
+            /** Active */
+            active: boolean;
+        };
         /** StaffPushIn */
         StaffPushIn: {
             /** Endpoint */
@@ -2216,6 +3307,26 @@ export interface components {
             question: string;
             /** Tries Used */
             tries_used: number;
+        };
+        /**
+         * Team
+         * @description A department or ward the signed-in person belongs to, with who is in it.
+         */
+        Team: {
+            /** Branch */
+            branch: string;
+            /** Floor */
+            floor: string | null;
+            /** Head */
+            head: string | null;
+            /** Kind */
+            kind: string;
+            /** Name */
+            name: string;
+            /** People */
+            people: components["schemas"]["Person"][];
+            /** Phone */
+            phone: string | null;
         };
         /** Template */
         Template: {
@@ -2463,6 +3574,37 @@ export interface components {
             /** Verified By */
             verified_by: string | null;
         };
+        /** UploadOut */
+        UploadOut: {
+            /** Capture Url */
+            capture_url: string;
+            /**
+             * Created At
+             * Format: date-time
+             */
+            created_at: string;
+            /** Created By */
+            created_by: string;
+            /** Error */
+            error?: string | null;
+            /**
+             * Id
+             * Format: uuid
+             */
+            id: string;
+            /** Max Pages */
+            max_pages: number;
+            /** Pages */
+            pages: components["schemas"]["PageOut"][];
+            /** Record Id */
+            record_id?: string | null;
+            status: components["schemas"]["UploadStatus"];
+        };
+        /**
+         * UploadStatus
+         * @enum {string}
+         */
+        UploadStatus: "collecting" | "reading" | "ready" | "failed" | "approved" | "discarded";
         /** ValidationError */
         ValidationError: {
             /** Context */
@@ -2481,6 +3623,36 @@ export interface components {
             /** Name */
             name: string;
             type: components["schemas"]["ActorType"];
+        };
+        /** VoiceEditIn */
+        VoiceEditIn: {
+            /** Transcript */
+            transcript: string;
+        };
+        /** VoiceEditOut */
+        VoiceEditOut: {
+            /** Changes */
+            changes: components["schemas"]["ProposedChange"][];
+            /** Dropped */
+            dropped?: string[];
+            /** Not Understood */
+            not_understood?: string | null;
+        };
+        /** WardOut */
+        WardOut: {
+            /** Department Id */
+            department_id: string | null;
+            /** Floor */
+            floor: string | null;
+            /**
+             * Id
+             * Format: uuid
+             */
+            id: string;
+            /** Name */
+            name: string;
+            /** Phone */
+            phone: string;
         };
         /** Medicine */
         app__ai__tasks__extract_template__schema__Medicine: {
@@ -2579,6 +3751,7 @@ export interface operations {
         parameters: {
             query?: {
                 role?: "doctor" | "nurse";
+                person?: string | null;
             };
             header?: never;
             path?: never;
@@ -2588,6 +3761,92 @@ export interface operations {
         responses: {
             /** @description Successful Response */
             200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Me"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    demo_people_api_v1_auth_demo_people_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["DemoPerson"][];
+                };
+            };
+        };
+    };
+    invite_api_v1_auth_invite__token__get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                token: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["InviteView"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    accept_api_v1_auth_invite__token__accept_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                token: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["AcceptIn"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            201: {
                 headers: {
                     [name: string]: unknown;
                 };
@@ -2697,6 +3956,37 @@ export interface operations {
             };
         };
     };
+    change_password_api_v1_auth_password_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["PasswordIn"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
     push_key_api_v1_auth_push_get: {
         parameters: {
             query?: never;
@@ -2768,6 +4058,195 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["Me"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    record_layout_api_v1_case_records_layout_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["RecordSection"][];
+                };
+            };
+        };
+    };
+    get_record_api_v1_case_records__record_id__get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                record_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["CaseRecordOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    edit_record_api_v1_case_records__record_id__patch: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                record_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": {
+                    [key: string]: unknown;
+                };
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["CaseRecordOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    apply_changes_api_v1_case_records__record_id__apply_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                record_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["ApplyIn"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["CaseRecordOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    case_record_to_discharge_api_v1_case_records__record_id__to_discharge_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                record_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["CaseHandOff"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    voice_edit_api_v1_case_records__record_id__voice_edit_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                record_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["VoiceEditIn"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["VoiceEditOut"];
                 };
             };
             /** @description Validation Error */
@@ -2909,6 +4388,10 @@ export interface operations {
                 status?: components["schemas"]["DischargeStatus"] | null;
                 /** @description Search by patient name */
                 q?: string | null;
+                /** @description Whose patients; empty: the person's default view */
+                view?: ("mine" | "department" | "ward" | "branch" | "org") | null;
+                branch_id?: string | null;
+                department_id?: string | null;
             };
             header?: never;
             path?: never;
@@ -3288,6 +4771,265 @@ export interface operations {
                     "application/json": {
                         [key: string]: string;
                     };
+                };
+            };
+        };
+    };
+    org_api_v1_org_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["OrgOut"];
+                };
+            };
+        };
+    };
+    consultants_api_v1_org_consultants_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Consultant"][];
+                };
+            };
+        };
+    };
+    directory_api_v1_org_directory_get: {
+        parameters: {
+            query?: {
+                branch_id?: string | null;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Person"][];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    invites_api_v1_org_invites_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["InviteOut"][];
+                };
+            };
+        };
+    };
+    invite_api_v1_org_invites_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["InviteIn"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["InviteOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    revoke_api_v1_org_invites__invite_id__delete: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                invite_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    my_profile_api_v1_org_me_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Profile"];
+                };
+            };
+        };
+    };
+    staff_api_v1_org_staff_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["StaffOut"][];
+                };
+            };
+        };
+    };
+    patch_staff_api_v1_org_staff__user_id__patch: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                user_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["StaffPatch"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["StaffOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    verify_api_v1_org_staff__user_id__verify_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                user_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["StaffOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
                 };
             };
         };
@@ -4334,6 +6076,286 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["Timeline"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    create_upload_api_v1_uploads_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["UploadOut"];
+                };
+            };
+        };
+    };
+    get_upload_api_v1_uploads__upload_id__get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                upload_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["UploadOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    discard_upload_api_v1_uploads__upload_id__delete: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                upload_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    add_page_api_v1_uploads__upload_id__pages_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                upload_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/pdf": string;
+                "image/jpeg": string;
+                "image/png": string;
+                "image/webp": string;
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PageAdded"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    delete_photos_api_v1_uploads__upload_id__pages_delete: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                upload_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["UploadOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    reorder_pages_api_v1_uploads__upload_id__pages_order_put: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                upload_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["PageOrder"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["UploadOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    page_image_api_v1_uploads__upload_id__pages__n__get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                upload_id: string;
+                n: number;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/pdf": unknown;
+                    "image/jpeg": unknown;
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    delete_page_api_v1_uploads__upload_id__pages__n__delete: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                upload_id: string;
+                n: number;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["UploadOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    read_pages_api_v1_uploads__upload_id__read_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                upload_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            202: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["UploadOut"];
                 };
             };
             /** @description Validation Error */

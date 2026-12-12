@@ -10,6 +10,7 @@ from app.core.events import ALERT_ESCALATED, STAFF_NOTIFIED
 from app.core.models import Event
 from app.modules.demo.service import seed_id
 from app.modules.outcomes.escalation import escalate_due
+from tests.support import sign_in_as
 
 
 def run(client: TestClient, minutes_later: int) -> int:
@@ -41,10 +42,24 @@ def test_an_unopened_alert_goes_to_the_other_doctors_then_the_ward(client: TestC
     levels = sorted((e.payload["level"], e.payload["to"]) for e in escalations(client))
     assert levels == [(1, "other_doctors"), (2, "ward")]
     ward = next(e for e in escalations(client) if e.payload["to"] == "ward")
-    assert ward.payload["ward_phone"]
+    assert ward.payload["ward_phone"] == "+91 80 4000 1132"  # Ward 3B's nurse station
     assert murugan(client)["alert_escalated_to"] == "ward"
+    assert (
+        murugan(client)["alert_escalated_text"]
+        == "Called Ward 3B, Eye and ENT nurse station, +91 80 4000 1132"
+    )
     timeline = client.get(f"/api/v1/timeline/discharges/{seed_id('discharge:murugan')}").json()
-    assert any("escalated to the ward" in e["title"] for e in timeline["entries"])
+    assert any("Ward 3B" in (e["detail"] or "") for e in timeline["entries"])
+
+
+def test_level_one_goes_to_the_patients_own_department_first(client: TestClient) -> None:
+    run(client, 0)
+    first = next(e for e in escalations(client) if e.payload["level"] == 1)
+    # Murugan is Dr. Priya's patient in Ophthalmology at Jayanagar: her colleagues there, not
+    # the obstetricians, and not Dr. Priya herself. Dr. Arjun waits for his registration check.
+    assert first.payload["scope"] == "department"
+    assert first.payload["doctors"] == ["Dr. Meera Iyer", "Dr. Sneha Bhat"]
+    assert first.payload["text"].startswith("Escalated to Ophthalmology doctors at Jayanagar")
 
 
 def test_an_opened_alert_is_not_escalated(client: TestClient) -> None:
@@ -103,6 +118,7 @@ def staff_events(client: TestClient) -> list[Event]:
 
 
 def test_each_level_reaches_staff_once(client: TestClient) -> None:
+    sign_in_as(client, "hod-meera")  # the head of Ophthalmology turns on alert pushes
     assert client.post("/api/v1/auth/push", json=PHONE_A).status_code == 204
     push, sms = FakePush(), FakeSms()
     notifier = StaffNotifier(DASHBOARD, push, "k", "mailto:x@example.org", sms)
@@ -123,7 +139,16 @@ def test_each_level_reaches_staff_once(client: TestClient) -> None:
     assert events == [(1, "push", 1), (2, "sms", 1)]
 
 
+def test_a_doctor_in_another_department_gets_no_push(client: TestClient) -> None:
+    sign_in_as(client, "dr-fathima")  # Obstetrics: not her department's patient
+    client.post("/api/v1/auth/push", json=PHONE_A)
+    push = FakePush()
+    run_notified(client, 0, StaffNotifier(DASHBOARD, push, "k", "s", FakeSms()))
+    assert push.calls == []
+
+
 def test_no_patient_details_leave_the_app(client: TestClient) -> None:
+    sign_in_as(client, "hod-meera")
     client.post("/api/v1/auth/push", json=PHONE_A)
     push, sms = FakePush(), FakeSms()
     run_notified(client, 70, StaffNotifier(DASHBOARD, push, "k", "s", sms))

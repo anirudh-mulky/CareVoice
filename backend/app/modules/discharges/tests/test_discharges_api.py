@@ -10,7 +10,7 @@ from app.core.db import Base, Database
 from app.core.events import DISCHARGE_APPROVED, DomainEvent
 from app.modules.demo.service import seed_id
 from app.providers.base import ProviderKind
-from tests.support import CONSENT
+from tests.support import CONSENT, sign_in_as
 
 RAMESH = (
     "Ramesh, 68, cataract right eye, standard template, "
@@ -226,12 +226,13 @@ def test_unknown_discharge_is_404_in_the_error_shape(client: TestClient) -> None
 
 
 def test_list_puts_alerts_first_and_filters_by_status(client: TestClient) -> None:
-    items = client.get("/api/v1/discharges").json()
+    items = client.get("/api/v1/discharges", params={"view": "department"}).json()
     assert items[0]["status"] == "alert"
-    assert items[0]["patient_name"] == "Murugan"
+    assert items[0]["patient_name"] == "Murugan Selvam"
     assert items[0]["recovery_day"] == 3
+    sign_in_as(client, "dr-fathima")
     understood = client.get("/api/v1/discharges", params={"status": "understood"}).json()
-    assert [i["patient_name"] for i in understood] == ["Sunita"]
+    assert [i["patient_name"] for i in understood] == ["Sunita Yadav"]
 
 
 def test_llm_unclear_flags_become_field_names(client: TestClient) -> None:

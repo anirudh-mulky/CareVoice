@@ -20,7 +20,9 @@ const row = (id: string, name: string, status: string) => ({
   latest_report_id: null,
   latest_report_type: null,
 });
-const ELEVEN_DAYS_AGO = new Date(Date.now() - 11 * 86_400_000 - 60_000).toISOString();
+const ELEVEN_DAYS_AGO = new Date(
+  Date.now() - 11 * 86_400_000 - 60_000,
+).toISOString();
 const PATIENTS = [
   {
     ...row("d-1", "Murugan", "alert"),
@@ -36,8 +38,12 @@ const PATIENTS = [
 function server(reports: unknown[] = [], patients = PATIENTS) {
   const statuses: (string | null)[] = [];
   fakeApi({
-    "GET /api/v1/health": () => ({ body: { status: "ok", mode: "demo", version: "0.1.0" } }),
-    "GET /api/v1/system/status": () => ({ body: { mode: "demo", key_not_set: false, providers: [] } }),
+    "GET /api/v1/health": () => ({
+      body: { status: "ok", mode: "demo", version: "0.1.0" },
+    }),
+    "GET /api/v1/system/status": () => ({
+      body: { mode: "demo", key_not_set: false, providers: [] },
+    }),
     "GET /api/v1/reports": () => ({ body: reports }),
     "GET /api/v1/discharges": (_b, url) => {
       const status = url.searchParams.get("status");
@@ -49,10 +55,14 @@ function server(reports: unknown[] = [], patients = PATIENTS) {
 }
 
 function open(path: string) {
-  const client = new QueryClient({ defaultOptions: { queries: { retry: false } } });
+  const client = new QueryClient({
+    defaultOptions: { queries: { retry: false } },
+  });
   render(
     <QueryClientProvider client={client}>
-      <RouterProvider router={createMemoryRouter(routes, { initialEntries: [path] })} />
+      <RouterProvider
+        router={createMemoryRouter(routes, { initialEntries: [path] })}
+      />
     </QueryClientProvider>,
   );
 }
@@ -64,7 +74,9 @@ test("the tiles count patients at a glance and filter the list", async () => {
   open("/doctor");
   const alerts = await screen.findByRole("button", { name: "Show alerts (1)" });
   // Active patients leaves drafts out.
-  expect(screen.getByText("Active patients").previousSibling).toHaveTextContent("2");
+  expect(screen.getByText("Active patients").previousSibling).toHaveTextContent(
+    "2",
+  );
 
   await userEvent.click(alerts);
   expect(alerts).toHaveClass("ring-2");
@@ -80,8 +92,12 @@ test("the sidebar shows the open alerts and keeps demo controls apart", async ()
   const nav = await screen.findByRole("navigation", { name: "Doctor" });
   expect(await within(nav).findByTitle("1 open alert")).toHaveTextContent("1");
   const demo = screen.getByRole("region", { name: "Demo controls" });
-  expect(within(demo).getByRole("button", { name: /Simulate next day/ })).toBeInTheDocument();
-  expect(within(demo).getByRole("button", { name: /Reset demo/ })).toBeInTheDocument();
+  expect(
+    within(demo).getByRole("button", { name: /Simulate next day/ }),
+  ).toBeInTheDocument();
+  expect(
+    within(demo).getByRole("button", { name: /Reset demo/ }),
+  ).toBeInTheDocument();
 });
 
 test("an open alert stays in Needs attention, with how long it has waited, even with no new reports", async () => {
@@ -92,7 +108,10 @@ test("an open alert stays in Needs attention, with how long it has waited, even 
   expect(within(list).getByText(/Waiting 11 days/)).toBeInTheDocument();
   expect(within(list).getByText("Not opened yet")).toBeInTheDocument();
   expect(within(list).getByText("Escalated to the ward")).toBeInTheDocument();
-  expect(within(list).getByRole("link")).toHaveAttribute("href", "/doctor/reports/r-9");
+  expect(within(list).getByRole("link")).toHaveAttribute(
+    "href",
+    "/doctor/reports/r-9",
+  );
   expect(screen.queryByText(/All caught up/)).not.toBeInTheDocument();
 });
 
@@ -108,11 +127,21 @@ test("with no new reports and no open alerts the inbox says all caught up", asyn
 test("an episode past its follow-up offers to close, and asks before closing", async () => {
   const closed: string[] = [];
   fakeApi({
-    "GET /api/v1/health": () => ({ body: { status: "ok", mode: "demo", version: "0.1.0" } }),
-    "GET /api/v1/system/status": () => ({ body: { mode: "demo", key_not_set: false, providers: [] } }),
+    "GET /api/v1/health": () => ({
+      body: { status: "ok", mode: "demo", version: "0.1.0" },
+    }),
+    "GET /api/v1/system/status": () => ({
+      body: { mode: "demo", key_not_set: false, providers: [] },
+    }),
     "GET /api/v1/reports": () => ({ body: [] }),
     "GET /api/v1/discharges": () => ({
-      body: [{ ...row("d-5", "Sunita", "understood"), recovery_day: 16, ready_to_close: true }],
+      body: [
+        {
+          ...row("d-5", "Sunita", "understood"),
+          recovery_day: 16,
+          ready_to_close: true,
+        },
+      ],
     }),
     "POST /api/v1/discharges/:id/close": (_b, url) => {
       closed.push(url.pathname);
@@ -120,9 +149,15 @@ test("an episode past its follow-up offers to close, and asks before closing", a
     },
   });
   open("/doctor");
-  expect(await screen.findByText(/Past the follow-up visit, nothing open/)).toBeInTheDocument();
-  await userEvent.click(screen.getByRole("button", { name: "Close care episode" }));
+  expect(
+    await screen.findByText(/Past the follow-up visit, nothing open/),
+  ).toBeInTheDocument();
+  await userEvent.click(
+    screen.getByRole("button", { name: "Close care episode" }),
+  );
   expect(closed).toEqual([]); // asks first
   await userEvent.click(screen.getByRole("button", { name: "Yes, close it" }));
-  await vi.waitFor(() => expect(closed).toEqual(["/api/v1/discharges/d-5/close"]));
+  await vi.waitFor(() =>
+    expect(closed).toEqual(["/api/v1/discharges/d-5/close"]),
+  );
 });
