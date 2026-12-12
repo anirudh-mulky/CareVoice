@@ -485,6 +485,8 @@ class Discharge(Base):
     admitted_on: Mapped[date | None] = mapped_column(Date)
     bed: Mapped[str | None] = mapped_column(String(10))
     prepared_by_id: Mapped[uuid.UUID | None] = mapped_column(ForeignKey("users.id"))
+    # The case record (phone photos of the case sheet) this card was built from, if any.
+    case_record_id: Mapped[uuid.UUID | None] = mapped_column(ForeignKey("case_records.id"))
     created_at: Mapped[datetime] = _created_at()
 
 
@@ -640,6 +642,98 @@ class StaffPushSubscription(Base):
     auth: Mapped[str] = mapped_column(String(100))
     revoked_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
     created_at: Mapped[datetime] = _created_at()
+
+
+class UploadStatus(enum.StrEnum):
+    collecting = "collecting"  # pages being added from the phone
+    reading = "reading"  # pages being read in the background
+    ready = "ready"  # the case record is drafted
+    failed = "failed"  # no page could be read
+    approved = "approved"  # its record became an approved discharge
+    discarded = "discarded"  # cancelled; its files are deleted at once
+
+
+class PageStatus(enum.StrEnum):
+    stored = "stored"
+    read = "read"
+    failed = "failed"
+
+
+class CaseRecordStatus(enum.StrEnum):
+    draft = "draft"
+    approved = "approved"
+
+
+class CaseUpload(Base):
+    """One set of phone photos (or PDFs) of a patient's case sheet and discharge summary.
+
+    The phone adds pages, the laptop watches the same row: no file passes between them."""
+
+    __tablename__ = "case_uploads"
+
+    id: Mapped[uuid.UUID] = _uuid_pk()
+    hospital_id: Mapped[uuid.UUID] = _hospital_fk()
+    created_by: Mapped[uuid.UUID] = mapped_column(ForeignKey("users.id"))
+    status: Mapped[UploadStatus] = mapped_column(
+        _enum(UploadStatus), default=UploadStatus.collecting
+    )
+    error: Mapped[str | None] = mapped_column(String(500))
+    record_id: Mapped[uuid.UUID | None] = mapped_column()
+    created_at: Mapped[datetime] = _created_at()
+    updated_at: Mapped[datetime] = mapped_column(
+        DateTime(timezone=True), default=utcnow, onupdate=utcnow
+    )
+
+
+class CasePage(Base):
+    """One page of an upload. The file lives in the document store under storage_key, a path
+    with no names in it; text is what was read from it (staff only)."""
+
+    __tablename__ = "case_pages"
+    __table_args__ = (Index("ix_case_pages_upload_n", "upload_id", "n"),)
+
+    id: Mapped[uuid.UUID] = _uuid_pk()
+    hospital_id: Mapped[uuid.UUID] = _hospital_fk()
+    upload_id: Mapped[uuid.UUID] = mapped_column(
+        ForeignKey("case_uploads.id", ondelete="CASCADE"), index=True
+    )
+    n: Mapped[int] = mapped_column(Integer)  # order, from 1
+    kind: Mapped[str] = mapped_column(String(8))  # image / pdf
+    content_type: Mapped[str] = mapped_column(String(40))
+    size_bytes: Mapped[int] = mapped_column(Integer)
+    storage_key: Mapped[str | None] = mapped_column(String(200))  # None once deleted
+    status: Mapped[PageStatus] = mapped_column(_enum(PageStatus), default=PageStatus.stored)
+    text: Mapped[str | None] = mapped_column(Text)
+    error: Mapped[str | None] = mapped_column(String(500))
+    created_at: Mapped[datetime] = _created_at()
+
+
+class CaseRecordRow(Base):
+    """The structured case record read from an upload's pages (see ai/tasks/extract_case_record).
+
+    data is the record as JSON; provenance says which page (or dictation) each field came from;
+    unclear_fields are the paths a person must check before approval."""
+
+    __tablename__ = "case_records"
+
+    id: Mapped[uuid.UUID] = _uuid_pk()
+    hospital_id: Mapped[uuid.UUID] = _hospital_fk()
+    upload_id: Mapped[uuid.UUID] = mapped_column(
+        ForeignKey("case_uploads.id", ondelete="CASCADE"), index=True
+    )
+    discharge_id: Mapped[uuid.UUID | None] = mapped_column()
+    data: Mapped[dict[str, Any]] = mapped_column(JsonType, default=dict)
+    provenance: Mapped[dict[str, Any]] = mapped_column(JsonType, default=dict)
+    unclear_fields: Mapped[list[str]] = mapped_column(JsonType, default=list)
+    status: Mapped[CaseRecordStatus] = mapped_column(
+        _enum(CaseRecordStatus), default=CaseRecordStatus.draft
+    )
+    approved_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
+    photos_deleted_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
+    created_at: Mapped[datetime] = _created_at()
+    updated_at: Mapped[datetime] = mapped_column(
+        DateTime(timezone=True), default=utcnow, onupdate=utcnow
+    )
 
 
 class AppendOnlyError(RuntimeError):
