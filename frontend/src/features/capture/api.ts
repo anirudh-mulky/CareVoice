@@ -148,3 +148,26 @@ export function valueAt(record: unknown, path: string): unknown {
   }
   return cur;
 }
+
+export type VoiceEditOut = Schemas["VoiceEditOut"];
+export type ProposedChange = Schemas["ProposedChange"];
+
+/** What the doctor said -> proposed changes (nothing saved). */
+export const proposeEdit = (id: string, transcript: string) =>
+  unwrap(
+    api.POST("/api/v1/case-records/{record_id}/voice-edit", {
+      params: { path: { record_id: id } },
+      body: { transcript },
+    }),
+  );
+
+/** Save the changes the doctor accepted; they are marked as dictated. */
+export const applyEdits = (id: string, changes: ProposedChange[]) =>
+  unwrap(
+    api.POST("/api/v1/case-records/{record_id}/apply", {
+      params: { path: { record_id: id } },
+      body: {
+        changes: changes.map(({ op, path, value }) => ({ op, path, value })),
+      },
+    }),
+  );

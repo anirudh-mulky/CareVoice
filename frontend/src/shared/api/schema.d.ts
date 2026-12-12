@@ -257,6 +257,26 @@ export interface paths {
         patch: operations["edit_record_api_v1_case_records__record_id__patch"];
         trace?: never;
     };
+    "/api/v1/case-records/{record_id}/apply": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Apply Changes
+         * @description Save the proposed changes the doctor accepted; they are marked as dictated.
+         */
+        post: operations["apply_changes_api_v1_case_records__record_id__apply_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/case-records/{record_id}/to-discharge": {
         parameters: {
             query?: never;
@@ -272,6 +292,26 @@ export interface paths {
          *     approval follow; nothing reaches the patient before approval.
          */
         post: operations["case_record_to_discharge_api_v1_case_records__record_id__to_discharge_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/case-records/{record_id}/voice-edit": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Voice Edit
+         * @description A spoken change -> proposed before/after lines. Nothing changes until Apply.
+         */
+        post: operations["voice_edit_api_v1_case_records__record_id__voice_edit_post"];
         delete?: never;
         options?: never;
         head?: never;
@@ -1578,6 +1618,11 @@ export interface components {
             /** Note */
             note?: string | null;
         };
+        /** ApplyIn */
+        ApplyIn: {
+            /** Changes */
+            changes: components["schemas"]["Change"][];
+        };
         /**
          * ApproveIn
          * @description Consent, recorded when the doctor approves (DPDP: clear consent for health data and voice).
@@ -1810,6 +1855,18 @@ export interface components {
          * @enum {string}
          */
         CaseRecordStatus: "draft" | "approved";
+        /** Change */
+        Change: {
+            /**
+             * Op
+             * @enum {string}
+             */
+            op: "set" | "add" | "remove";
+            /** Path */
+            path: string;
+            /** Value */
+            value?: unknown;
+        };
         /** ChannelStatus */
         ChannelStatus: {
             /** Name */
@@ -2667,6 +2724,22 @@ export interface components {
             teams: components["schemas"]["Team"][];
             /** Title */
             title: string | null;
+        };
+        /** ProposedChange */
+        ProposedChange: {
+            /** After */
+            after?: unknown;
+            /** Before */
+            before?: unknown;
+            /**
+             * Op
+             * @enum {string}
+             */
+            op: "set" | "add" | "remove";
+            /** Path */
+            path: string;
+            /** Value */
+            value?: unknown;
         };
         /**
          * ProviderKind
@@ -3551,6 +3624,20 @@ export interface components {
             name: string;
             type: components["schemas"]["ActorType"];
         };
+        /** VoiceEditIn */
+        VoiceEditIn: {
+            /** Transcript */
+            transcript: string;
+        };
+        /** VoiceEditOut */
+        VoiceEditOut: {
+            /** Changes */
+            changes: components["schemas"]["ProposedChange"][];
+            /** Dropped */
+            dropped?: string[];
+            /** Not Understood */
+            not_understood?: string | null;
+        };
         /** WardOut */
         WardOut: {
             /** Department Id */
@@ -4072,6 +4159,41 @@ export interface operations {
             };
         };
     };
+    apply_changes_api_v1_case_records__record_id__apply_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                record_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["ApplyIn"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["CaseRecordOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
     case_record_to_discharge_api_v1_case_records__record_id__to_discharge_post: {
         parameters: {
             query?: never;
@@ -4090,6 +4212,41 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["CaseHandOff"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    voice_edit_api_v1_case_records__record_id__voice_edit_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                record_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["VoiceEditIn"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["VoiceEditOut"];
                 };
             };
             /** @description Validation Error */

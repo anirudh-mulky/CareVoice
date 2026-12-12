@@ -171,6 +171,24 @@
         "title": "AlertHandledIn",
         "type": "object"
       },
+      "ApplyIn": {
+        "properties": {
+          "changes": {
+            "items": {
+              "$ref": "#/components/schemas/Change"
+            },
+            "maxItems": 20,
+            "minItems": 1,
+            "title": "Changes",
+            "type": "array"
+          }
+        },
+        "required": [
+          "changes"
+        ],
+        "title": "ApplyIn",
+        "type": "object"
+      },
       "ApproveIn": {
         "description": "Consent, recorded when the doctor approves (DPDP: clear consent for health data and voice).\n\nNeeded once per patient; later discharges reuse it unless the consent wording changed.",
         "properties": {
@@ -855,6 +873,34 @@
         ],
         "title": "CaseRecordStatus",
         "type": "string"
+      },
+      "Change": {
+        "properties": {
+          "op": {
+            "enum": [
+              "set",
+              "add",
+              "remove"
+            ],
+            "title": "Op",
+            "type": "string"
+          },
+          "path": {
+            "maxLength": 120,
+            "minLength": 1,
+            "title": "Path",
+            "type": "string"
+          },
+          "value": {
+            "title": "Value"
+          }
+        },
+        "required": [
+          "op",
+          "path"
+        ],
+        "title": "Change",
+        "type": "object"
       },
       "ChannelStatus": {
         "properties": {
@@ -3619,6 +3665,40 @@
         "title": "Profile",
         "type": "object"
       },
+      "ProposedChange": {
+        "properties": {
+          "after": {
+            "title": "After"
+          },
+          "before": {
+            "title": "Before"
+          },
+          "op": {
+            "enum": [
+              "set",
+              "add",
+              "remove"
+            ],
+            "title": "Op",
+            "type": "string"
+          },
+          "path": {
+            "maxLength": 120,
+            "minLength": 1,
+            "title": "Path",
+            "type": "string"
+          },
+          "value": {
+            "title": "Value"
+          }
+        },
+        "required": [
+          "op",
+          "path"
+        ],
+        "title": "ProposedChange",
+        "type": "object"
+      },
       "ProviderKind": {
         "enum": [
           "stt",
@@ -6146,6 +6226,55 @@
         "title": "Viewer",
         "type": "object"
       },
+      "VoiceEditIn": {
+        "properties": {
+          "transcript": {
+            "maxLength": 2000,
+            "minLength": 1,
+            "title": "Transcript",
+            "type": "string"
+          }
+        },
+        "required": [
+          "transcript"
+        ],
+        "title": "VoiceEditIn",
+        "type": "object"
+      },
+      "VoiceEditOut": {
+        "properties": {
+          "changes": {
+            "items": {
+              "$ref": "#/components/schemas/ProposedChange"
+            },
+            "title": "Changes",
+            "type": "array"
+          },
+          "dropped": {
+            "items": {
+              "type": "string"
+            },
+            "title": "Dropped",
+            "type": "array"
+          },
+          "not_understood": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Not Understood"
+          }
+        },
+        "required": [
+          "changes"
+        ],
+        "title": "VoiceEditOut",
+        "type": "object"
+      },
       "WardOut": {
         "properties": {
           "department_id": {
@@ -7005,6 +7134,60 @@
         ]
       }
     },
+    "/api/v1/case-records/{record_id}/apply": {
+      "post": {
+        "description": "Save the proposed changes the doctor accepted; they are marked as dictated.",
+        "operationId": "apply_changes_api_v1_case_records__record_id__apply_post",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "record_id",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "title": "Record Id",
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ApplyIn"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/CaseRecordOut"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Apply Changes",
+        "tags": [
+          "capture"
+        ]
+      }
+    },
     "/api/v1/case-records/{record_id}/to-discharge": {
       "post": {
         "description": "The case record's Patient fields -> a draft care card. The usual review, consent and\napproval follow; nothing reaches the patient before approval.",
@@ -7046,6 +7229,60 @@
         "summary": "Case Record To Discharge",
         "tags": [
           "discharges"
+        ]
+      }
+    },
+    "/api/v1/case-records/{record_id}/voice-edit": {
+      "post": {
+        "description": "A spoken change -> proposed before/after lines. Nothing changes until Apply.",
+        "operationId": "voice_edit_api_v1_case_records__record_id__voice_edit_post",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "record_id",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "title": "Record Id",
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/VoiceEditIn"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/VoiceEditOut"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Voice Edit",
+        "tags": [
+          "capture"
         ]
       }
     },

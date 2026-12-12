@@ -14,11 +14,14 @@ from app.core.storage import DocumentStore
 from app.modules.capture import service
 from app.modules.capture.layout import layout
 from app.modules.capture.schemas import (
+    ApplyIn,
     CaseRecordOut,
     PageAdded,
     PageOrder,
     RecordSection,
     UploadOut,
+    VoiceEditIn,
+    VoiceEditOut,
 )
 
 router = APIRouter(prefix="/api/v1", tags=["capture"], dependencies=[Depends(require_staff)])
@@ -207,4 +210,30 @@ def edit_record(
     staff = require(current_doctor(session), "prepare_discharge")
     row = service.load_record(session, staff, record_id)
     row = service.patch_record(session, request.app.state.bus, staff, row, body)
+    return service.record_out(session, row)
+
+
+@router.post("/case-records/{record_id}/voice-edit", response_model=VoiceEditOut)
+async def voice_edit(
+    record_id: uuid.UUID,
+    body: VoiceEditIn,
+    request: Request,
+    session: Session = Depends(get_session),
+) -> VoiceEditOut:
+    """A spoken change -> proposed before/after lines. Nothing changes until Apply."""
+    limit(request, "voice_edit", 30, 60)
+    staff = require(current_doctor(session), "prepare_discharge")
+    row = service.load_record(session, staff, record_id)
+    return await service.voice_edit(session, request.app.state.providers, row, body.transcript)
+
+
+@router.post("/case-records/{record_id}/apply", response_model=CaseRecordOut)
+def apply_changes(
+    record_id: uuid.UUID, body: ApplyIn, request: Request, session: Session = Depends(get_session)
+) -> CaseRecordOut:
+    """Save the proposed changes the doctor accepted; they are marked as dictated."""
+    staff = require(current_doctor(session), "prepare_discharge")
+    row = service.load_record(session, staff, record_id)
+    changes: list[tuple[str, str, Any]] = [(c.op, c.path, c.value) for c in body.changes]
+    row = service.apply_changes(session, request.app.state.bus, staff, row, changes, "dictation")
     return service.record_out(session, row)

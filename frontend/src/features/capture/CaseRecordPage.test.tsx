@@ -229,3 +229,51 @@ test("a refused hand-off says why and marks the fields", async () => {
   );
   expect(screen.getByLabelText("Card language").className).toMatch(/amber/);
 });
+
+test("a typed or spoken change is proposed as before/after and saved only on Apply", async () => {
+  const calls = fakeApi({
+    "GET /api/v1/case-records/layout": () => ({ body: LAYOUT }),
+    "GET /api/v1/case-records/:id": () => ({
+      body: record({ record: { ...record().record, allergies: [] } }),
+    }),
+    "GET /api/v1/discharges/templates": () => ({ body: [] }),
+    "POST /api/v1/case-records/:id/voice-edit": () => ({
+      body: {
+        changes: [
+          {
+            op: "add",
+            path: "allergies",
+            value: "sulfa",
+            before: [],
+            after: ["sulfa"],
+          },
+        ],
+        not_understood: null,
+        dropped: [],
+      },
+    }),
+    "POST /api/v1/case-records/:id/apply": () => ({
+      body: record({ record: { ...record().record, allergies: ["sulfa"] } }),
+    }),
+  });
+  renderPage();
+  await screen.findByRole("heading", { name: "Ramesh Kumar" });
+  expect(
+    screen.getByRole("button", { name: "Say a change to the record" }),
+  ).toBeInTheDocument();
+  await userEvent.click(screen.getByRole("button", { name: "Type a change" }));
+  const panelInput = screen.getByLabelText("Type a change");
+  await userEvent.type(panelInput, "add allergy to sulfa");
+  await userEvent.click(screen.getByRole("button", { name: "Check" }));
+  const panel = await screen.findByRole("dialog", { name: "Proposed changes" });
+  expect(within(panel).getByText("sulfa")).toBeInTheDocument();
+  expect(calls.some((c) => c.path.endsWith("/apply"))).toBe(false);
+  await userEvent.click(
+    within(panel).getByRole("button", { name: /Apply change/ }),
+  );
+  await waitFor(() =>
+    expect(calls.find((c) => c.path.endsWith("/apply"))?.body).toEqual({
+      changes: [{ op: "add", path: "allergies", value: "sulfa" }],
+    }),
+  );
+});
