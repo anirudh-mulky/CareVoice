@@ -49,13 +49,25 @@ class Settings(BaseSettings):
     tts_provider: str = "browser"
     translate_provider: str = "browser"
     sarvam_api_key: SecretStr = SecretStr("")
-    bhashini_api_key: SecretStr = SecretStr("")
+    bhashini_api_key: SecretStr = SecretStr("")  # ULCA API key (free, bhashini.gov.in)
+    bhashini_user_id: str = ""  # ULCA user ID, from the same profile page as the key
+    # Which Bhashini pipeline picks the models: MeitY's public one by default.
+    bhashini_pipeline_id: str = "64392f96daac500b55c543cd"
     llm_provider: str = ""
     llm_model: str = ""
     llm_api_key: SecretStr = SecretStr("")
     # The model that reads a photo of a discharge summary. Empty = the provider's default
     # (groq: qwen/qwen3.8-27b; anthropic: LLM_MODEL, which reads images and PDFs itself).
     llm_vision_model: str = ""
+    # Reads photos of discharge summaries first, when set (the LLM's own vision model is the
+    # backup). Free tier: Google may use what is sent, so only demo summaries; real patients
+    # need a paid (billing-enabled) key. https://aistudio.google.com/apikey
+    gemini_api_key: SecretStr = SecretStr("")
+    gemini_vision_model: str = "gemini-3.8-flash"
+    # Gemini thinks before it answers; "low" reads a summary in ~25 s instead of ~40 s.
+    # Empty = the model's default. ("minimal" is refused by gemini-3.8-flash.)
+    gemini_thinking_level: str = "low"
+    gemini_timeout_seconds: float = 60.0  # reading a photo takes longer than other calls
     # Real providers (Part 12). Keys come only from the environment, never from the repo.
     sarvam_stt_model: str = "saaras:v4"
     sarvam_tts_model: str = "bulbul:v3"

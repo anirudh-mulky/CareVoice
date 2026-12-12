@@ -353,6 +353,17 @@
             "title": "Language",
             "type": "string"
           },
+          "machine_note": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Machine Note"
+          },
           "medicines": {
             "items": {
               "$ref": "#/components/schemas/CareMedicine"
@@ -389,6 +400,7 @@
           "language",
           "translated",
           "partly_translated",
+          "machine_note",
           "title",
           "greeting",
           "red_flags_title",

@@ -69,6 +69,7 @@ async def patient_home(
         request.app.state.providers,
         access,
         demo=request.app.state.settings.demo_endpoints,
+        bus=request.app.state.bus,
     )
 
 
@@ -120,7 +121,9 @@ async def preview_card(
 ) -> CardPreview:
     """What the patient will see and hear, in their language, before approval (nothing sent)."""
     hospital = current_doctor(session).hospital_id
-    return await service.preview(session, request.app.state.providers, hospital, discharge_id)
+    return await service.preview(
+        session, request.app.state.providers, hospital, discharge_id, request.app.state.bus
+    )
 
 
 @demo_router.get("/demo-links", response_model=list[DemoPatientLink])

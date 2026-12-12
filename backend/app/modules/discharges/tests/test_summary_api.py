@@ -209,3 +209,31 @@ def test_the_sample_summary_is_served_for_printing(client: TestClient) -> None:
     assert res.status_code == 200
     assert res.headers["content-type"].startswith("text/plain")
     assert "SYNTHETIC DEMO DOCUMENT" in res.text
+
+
+def test_an_invented_dose_from_the_ai_is_flagged_for_the_doctor(client: TestClient) -> None:
+    class Inventive:
+        """An AI that reads the summary but writes Metformin's dose wrong."""
+
+        name = "fake-llm"
+
+        async def json(self, task: str, prompt: str, schema: Any) -> Any:
+            out = extract_summary(ExtractSummaryInput(summary_text=SAMPLE, templates=TEMPLATES))
+            metformin = next(m for m in out.medicines if m.name.startswith("Metformin"))
+            metformin.dose = "1000 mg"  # the summary says 500 mg
+            return out
+
+    providers = client.app.state.providers  # type: ignore[attr-defined]
+    original = providers._active[ProviderKind.llm]
+    providers._active[ProviderKind.llm] = Inventive()
+    try:
+        body = read(client, SAMPLE)
+    finally:
+        providers._active[ProviderKind.llm] = original
+    assert any("Metformin" in n and "dose was not found" in n for n in body["notes"])
+    flagged = [
+        body["card"]["extra_instructions"][int(f[19:-1])]
+        for f in body["unclear_fields"]
+        if f.startswith("extra_instructions[")
+    ]
+    assert any("Metformin" in line for line in flagged)

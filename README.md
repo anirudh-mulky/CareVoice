@@ -122,6 +122,11 @@ real mode on your own machine:
 3. Run `docker compose up -d --build`. Then check http://localhost:3000/api/v1/system/status: each
    provider should report `"mode": "real"`.
 
+To translate for free, set `TRANSLATE_PROVIDER=bhashini` with `BHASHINI_USER_ID` and
+`BHASHINI_API_KEY` (register at https://bhashini.gov.in/ulca/user/register; both are on the My
+Profile page). Bhashini, the Government of India's service, covers all 22 scheduled languages.
+With `SARVAM_API_KEY` also set, Sarvam translates whenever Bhashini fails.
+
 Any provider whose key is missing falls back to demo mode. The staff screens then show a **Key not
 set, using demo mode** badge; nothing crashes. If a real provider fails during use, the app also
 falls back: to browser speech, and to the rule engine for understanding. `.env.example` lists every
@@ -213,6 +218,8 @@ in the host's variables (Railway), never in the repo.
 |---|---|---|
 | `PROVIDER_MODE` | `demo` | `real` uses the keys below; any missing key falls back to demo and shows "Key not set" |
 | `SARVAM_API_KEY` | empty | Sarvam speech-to-text, voices and translation |
+| `GEMINI_API_KEY`, `GEMINI_VISION_MODEL` | empty, `gemini-3.8-flash` | reads photos and scanned PDFs of discharge summaries first, with the LLM as backup. Free tier: Google may use what is sent, so demo summaries only; real patients need a paid key |
+| `BHASHINI_USER_ID`, `BHASHINI_API_KEY` | empty | free translation with `TRANSLATE_PROVIDER=bhashini`; Sarvam is the backup |
 | `LLM_PROVIDER`, `LLM_MODEL`, `LLM_API_KEY` | empty | the AI that reads dictation and reports: `groq` (or `anthropic`); empty = the rule engine |
 | `FRONTEND_ORIGIN` | `http://localhost:5173` | allowed browser origin (CORS): set to the deploy's own URL |
 | `DEMO_ENDPOINTS` | `false` | demo doctor sign-in, Reset demo, Simulate next day, demo patient links |

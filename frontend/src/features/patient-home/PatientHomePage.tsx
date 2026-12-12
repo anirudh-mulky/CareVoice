@@ -96,6 +96,15 @@ export function PatientHomePage() {
           {t(card.translated ? "patient.partly_translated" : "patient.not_translated")}
         </p>
       )}
+      {card.translated && !card.partly_translated && card.machine_note && (
+        <p
+          role="note"
+          lang={card.language}
+          className="rounded-2xl bg-amber-50 px-4 py-3 text-base text-amber-900 ring-1 ring-amber-200"
+        >
+          {card.machine_note}
+        </p>
+      )}
 
       {home.status === "alert" && (
         <section
