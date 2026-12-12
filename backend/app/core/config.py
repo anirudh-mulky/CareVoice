@@ -43,6 +43,16 @@ class Settings(BaseSettings):
     database_url: str = f"sqlite:///{BACKEND_DIR / 'data' / 'carevoice.db'}"
     media_dir: Path = BACKEND_DIR / "data" / "media"  # report audio; on the Docker volume
     s3_bucket: str = ""
+    # Page photos of case sheets: local = this volume (MEDIA_DIR/uploads); s3 = a bucket
+    # (Backblaze B2, not built yet). Photos are deleted this many days after approval.
+    document_store: Literal["local", "s3"] = "local"
+    document_retention_days: int = 30
+    upload_max_pages: int = 15
+    upload_max_page_bytes: int = 10_000_000
+    s3_endpoint: str = ""
+    s3_region: str = ""
+    s3_key_id: str = ""
+    s3_secret: SecretStr = SecretStr("")
     static_dir: Path = BACKEND_DIR / "static"
 
     # Providers (Part 2 wires these into the registry)
