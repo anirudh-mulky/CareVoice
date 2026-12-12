@@ -28,9 +28,10 @@ def registry(tmp_path: Path) -> ProviderRegistry:
     return providers
 
 
-def test_five_tasks_each_with_schema_prompt_and_rules() -> None:
+def test_every_task_has_a_schema_prompt_and_rules() -> None:
     assert sorted(TASKS) == [
         "analyse_symptom",
+        "extract_case_record",
         "extract_discharge",
         "extract_summary",
         "extract_template",
