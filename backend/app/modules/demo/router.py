@@ -15,7 +15,10 @@ def reset_demo(request: Request, response: Response) -> ResetResult:
 
     Every account and session is reseeded too, so the caller is signed in again as the
     demo doctor."""
-    counts = service.reset(request.app.state.db, request.app.state.bus)
+    settings = request.app.state.settings
+    counts = service.reset(
+        request.app.state.db, request.app.state.bus, service.demo_password(settings)
+    )
     with request.app.state.db.session() as session:
         start_session(session, demo_doctor(session), request, response)
     return ResetResult(counts=counts)

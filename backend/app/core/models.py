@@ -24,6 +24,7 @@ from sqlalchemy import (
     Integer,
     String,
     Text,
+    UniqueConstraint,
     event,
 )
 from sqlalchemy.dialects.postgresql import JSONB
@@ -44,9 +45,34 @@ def _enum(cls: type[enum.Enum]) -> Enum:
 
 
 class Role(enum.StrEnum):
+    """The permission family. A person's title (consultant, staff nurse ...) is Designation."""
+
     doctor = "doctor"
     nurse = "nurse"
     admin = "admin"
+    coordinator = "coordinator"
+    front_desk = "front_desk"
+
+
+class Designation(enum.StrEnum):
+    """What a staff member is called in the hospital, and so what they can see and do
+    (core/permissions.py). Role stays the coarse family that older checks use."""
+
+    org_admin = "org_admin"
+    group_medical_director = "group_medical_director"
+    quality_manager = "quality_manager"
+    medical_superintendent = "medical_superintendent"
+    nursing_superintendent = "nursing_superintendent"
+    care_coordinator = "care_coordinator"
+    front_desk = "front_desk"
+    hod = "hod"
+    consultant = "consultant"
+    resident = "resident"
+    nurse_in_charge = "nurse_in_charge"
+    staff_nurse = "staff_nurse"
+    pharmacist = "pharmacist"
+    dietitian = "dietitian"
+    physiotherapist = "physiotherapist"
 
 
 class DischargeStatus(enum.StrEnum):
@@ -98,6 +124,7 @@ class ActorType(enum.StrEnum):
     system = "system"
     doctor = "doctor"
     nurse = "nurse"
+    staff = "staff"  # a care coordinator or admin
     patient = "patient"
     carer = "carer"
 
@@ -122,6 +149,78 @@ class Hospital(Base):
     city: Mapped[str] = mapped_column(String(100))
     phone: Mapped[str | None] = mapped_column(String(32))  # the patient's "Call hospital" button
     default_languages: Mapped[list[str]] = mapped_column(JsonType, default=list)
+    # The hospital group: the legal company that owns the brand and the UHID scheme.
+    legal_name: Mapped[str | None] = mapped_column(String(200))
+    short_code: Mapped[str | None] = mapped_column(String(8))
+    created_at: Mapped[datetime] = _created_at()
+
+
+class Branch(Base):
+    """One medical establishment (one address) of the group, with its own registrations,
+    phones and medical superintendent. Dashboards and escalation scope to the branch."""
+
+    __tablename__ = "branches"
+    __table_args__ = (UniqueConstraint("hospital_id", "short_code"),)
+
+    id: Mapped[uuid.UUID] = _uuid_pk()
+    hospital_id: Mapped[uuid.UUID] = _hospital_fk()
+    name: Mapped[str] = mapped_column(String(120))
+    short_code: Mapped[str] = mapped_column(String(4))
+    address_line: Mapped[str] = mapped_column(String(200))
+    locality: Mapped[str] = mapped_column(String(200))
+    city: Mapped[str] = mapped_column(String(100))
+    district: Mapped[str] = mapped_column(String(100))
+    state: Mapped[str] = mapped_column(String(100))
+    pin_code: Mapped[str] = mapped_column(String(6))
+    phone: Mapped[str] = mapped_column(String(16))
+    emergency_phone: Mapped[str] = mapped_column(String(16))  # level 2 escalation fallback
+    email: Mapped[str | None] = mapped_column(String(254))
+    kpme_reg_no: Mapped[str | None] = mapped_column(String(40))
+    kpme_valid_until: Mapped[date | None] = mapped_column(Date)
+    hfr_id: Mapped[str | None] = mapped_column(String(16))  # ABDM Health Facility Registry
+    nabh_cert_no: Mapped[str | None] = mapped_column(String(20))
+    nabh_level: Mapped[str | None] = mapped_column(String(8))  # full | entry | shco
+    nabh_valid_from: Mapped[date | None] = mapped_column(Date)
+    nabh_valid_until: Mapped[date | None] = mapped_column(Date)
+    beds: Mapped[int | None] = mapped_column(Integer)
+    active: Mapped[bool] = mapped_column(Boolean, default=True)
+    created_at: Mapped[datetime] = _created_at()
+
+
+class Department(Base):
+    """A specialty at one branch: Ophthalmology at Jayanagar is not Ophthalmology at Whitefield.
+    Templates belong to a department; level 1 escalation goes to its doctors."""
+
+    __tablename__ = "departments"
+    __table_args__ = (UniqueConstraint("branch_id", "name"),)
+
+    id: Mapped[uuid.UUID] = _uuid_pk()
+    hospital_id: Mapped[uuid.UUID] = _hospital_fk()
+    branch_id: Mapped[uuid.UUID] = mapped_column(
+        ForeignKey("branches.id", ondelete="CASCADE"), index=True
+    )
+    name: Mapped[str] = mapped_column(String(60))
+    phone: Mapped[str | None] = mapped_column(String(16))
+    created_at: Mapped[datetime] = _created_at()
+
+
+class Ward(Base):
+    """Where the patient was admitted. Nurses work by ward; its nurse station phone is the
+    level 2 escalation target."""
+
+    __tablename__ = "wards"
+
+    id: Mapped[uuid.UUID] = _uuid_pk()
+    hospital_id: Mapped[uuid.UUID] = _hospital_fk()
+    branch_id: Mapped[uuid.UUID] = mapped_column(
+        ForeignKey("branches.id", ondelete="CASCADE"), index=True
+    )
+    department_id: Mapped[uuid.UUID | None] = mapped_column(
+        ForeignKey("departments.id", ondelete="SET NULL")
+    )
+    name: Mapped[str] = mapped_column(String(60))
+    floor: Mapped[str | None] = mapped_column(String(40))
+    phone: Mapped[str] = mapped_column(String(16))
     created_at: Mapped[datetime] = _created_at()
 
 
@@ -129,6 +228,7 @@ class User(Base):
     """Staff only; patients are not users in Round 2."""
 
     __tablename__ = "users"
+    __table_args__ = (UniqueConstraint("hospital_id", "employee_id"),)
 
     id: Mapped[uuid.UUID] = _uuid_pk()
     hospital_id: Mapped[uuid.UUID] = _hospital_fk()
@@ -138,6 +238,85 @@ class User(Base):
     email: Mapped[str | None] = mapped_column(String(254))
     # scrypt hash ("scrypt$salt$hash"); None means the account can't sign in with a password.
     password_hash: Mapped[str | None] = mapped_column(String(255))
+    # The hospital hierarchy. All nullable: rows from before it still work (as a hospital-wide
+    # consultant or staff nurse, see core/permissions.py).
+    title: Mapped[str | None] = mapped_column(String(8))  # Dr. / Sr. / Mr. / Ms. / Mrs.
+    designation: Mapped[Designation | None] = mapped_column(_enum(Designation))
+    employee_id: Mapped[str | None] = mapped_column(String(16))
+    primary_branch_id: Mapped[uuid.UUID | None] = mapped_column(ForeignKey("branches.id"))
+    qualifications: Mapped[str | None] = mapped_column(String(200))
+    specialty: Mapped[str | None] = mapped_column(String(100))
+    council: Mapped[str | None] = mapped_column(String(100))  # medical or nursing council
+    registration_no: Mapped[str | None] = mapped_column(String(20))  # stored exactly as typed
+    registration_year: Mapped[int | None] = mapped_column(Integer)
+    hpr_id: Mapped[str | None] = mapped_column(String(14))  # ABDM professional registry
+    nmc_uid: Mapped[str | None] = mapped_column(String(32))  # reserved: NMC draft, not in force
+    # A person checked the number on the council's register; code never "verifies" it.
+    registration_verified_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
+    registration_verified_by_id: Mapped[uuid.UUID | None] = mapped_column(
+        ForeignKey("users.id", use_alter=True)
+    )
+    active: Mapped[bool | None] = mapped_column(Boolean, default=True)  # None on old rows: active
+    created_at: Mapped[datetime] = _created_at()
+
+
+class StaffAssignment(Base):
+    """Where someone works. A consultant may hold sessions at two branches and a resident
+    rotates, so one person can have several; one is primary."""
+
+    __tablename__ = "staff_assignments"
+
+    id: Mapped[uuid.UUID] = _uuid_pk()
+    hospital_id: Mapped[uuid.UUID] = _hospital_fk()
+    user_id: Mapped[uuid.UUID] = mapped_column(
+        ForeignKey("users.id", ondelete="CASCADE"), index=True
+    )
+    branch_id: Mapped[uuid.UUID] = mapped_column(ForeignKey("branches.id", ondelete="CASCADE"))
+    department_id: Mapped[uuid.UUID | None] = mapped_column(
+        ForeignKey("departments.id", ondelete="SET NULL")
+    )
+    ward_id: Mapped[uuid.UUID | None] = mapped_column(ForeignKey("wards.id", ondelete="SET NULL"))
+    designation: Mapped[Designation] = mapped_column(_enum(Designation))
+    is_primary: Mapped[bool] = mapped_column(Boolean, default=False)
+    reports_to_id: Mapped[uuid.UUID | None] = mapped_column(ForeignKey("users.id"))
+    note: Mapped[str | None] = mapped_column(String(100))  # e.g. "Thursday session"
+    active: Mapped[bool] = mapped_column(Boolean, default=True)
+    created_at: Mapped[datetime] = _created_at()
+
+
+class StaffInvite(Base):
+    """Staff never sign themselves up: an admin invites them after checking their registration.
+    The link holds a random token; only its SHA-256 is stored. Valid 72 hours, used once."""
+
+    __tablename__ = "staff_invites"
+
+    id: Mapped[uuid.UUID] = _uuid_pk()
+    hospital_id: Mapped[uuid.UUID] = _hospital_fk()
+    name: Mapped[str] = mapped_column(String(100))
+    title: Mapped[str] = mapped_column(String(8))
+    email: Mapped[str] = mapped_column(String(254))
+    phone: Mapped[str] = mapped_column(String(16))
+    employee_id: Mapped[str | None] = mapped_column(String(16))
+    designation: Mapped[Designation] = mapped_column(_enum(Designation))
+    branch_id: Mapped[uuid.UUID] = mapped_column(ForeignKey("branches.id", ondelete="CASCADE"))
+    department_id: Mapped[uuid.UUID | None] = mapped_column(
+        ForeignKey("departments.id", ondelete="SET NULL")
+    )
+    ward_id: Mapped[uuid.UUID | None] = mapped_column(ForeignKey("wards.id", ondelete="SET NULL"))
+    reports_to_id: Mapped[uuid.UUID | None] = mapped_column(ForeignKey("users.id"))
+    qualifications: Mapped[str | None] = mapped_column(String(200))
+    specialty: Mapped[str | None] = mapped_column(String(100))
+    council: Mapped[str | None] = mapped_column(String(100))
+    registration_no: Mapped[str | None] = mapped_column(String(20))
+    registration_year: Mapped[int | None] = mapped_column(Integer)
+    token_hash: Mapped[str] = mapped_column(String(64), unique=True)
+    # Kept only on the demo deploy so the admin page can show the link again.
+    demo_token: Mapped[str | None] = mapped_column(String(64))
+    expires_at: Mapped[datetime] = mapped_column(DateTime(timezone=True))
+    accepted_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
+    accepted_user_id: Mapped[uuid.UUID | None] = mapped_column(ForeignKey("users.id"))
+    invited_by_id: Mapped[uuid.UUID] = mapped_column(ForeignKey("users.id"))
+    revoked_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
     created_at: Mapped[datetime] = _created_at()
 
 
@@ -159,6 +338,7 @@ class StaffSession(Base):
 
 class Patient(Base):
     __tablename__ = "patients"
+    __table_args__ = (UniqueConstraint("hospital_id", "uhid"),)
 
     id: Mapped[uuid.UUID] = _uuid_pk()
     hospital_id: Mapped[uuid.UUID] = _hospital_fk()
@@ -171,6 +351,16 @@ class Patient(Base):
     consent_version: Mapped[str | None] = mapped_column(String(32))
     consent_by: Mapped[str | None] = mapped_column(String(16))  # patient | carer
     consent_method: Mapped[str | None] = mapped_column(String(16))  # spoken | ticked
+    # One UHID for the whole group: a patient seen at two branches keeps one record.
+    uhid: Mapped[str | None] = mapped_column(String(16))
+    dob: Mapped[date | None] = mapped_column(Date)
+    alt_phone: Mapped[str | None] = mapped_column(String(32))
+    locality: Mapped[str | None] = mapped_column(String(100))
+    city: Mapped[str | None] = mapped_column(String(100))
+    pin_code: Mapped[str | None] = mapped_column(String(6))
+    abha_number: Mapped[str | None] = mapped_column(String(14))  # shown masked; never Aadhaar
+    abha_address: Mapped[str | None] = mapped_column(String(100))
+    home_branch_id: Mapped[uuid.UUID | None] = mapped_column(ForeignKey("branches.id"))
     created_at: Mapped[datetime] = _created_at()
 
 
@@ -188,6 +378,7 @@ class Carer(Base):
     relation: Mapped[str] = mapped_column(String(50))
     phone: Mapped[str | None] = mapped_column(String(32))
     preferred_language: Mapped[str] = mapped_column(String(8))
+    is_primary: Mapped[bool | None] = mapped_column(Boolean)
     created_at: Mapped[datetime] = _created_at()
 
 
@@ -213,6 +404,10 @@ class Template(Base):
     # [{day, time, message_en}]
     reminders: Mapped[list[dict[str, Any]]] = mapped_column(JsonType, default=list)
     follow_up_day: Mapped[int | None] = mapped_column(Integer)
+    # The department that owns it (its HOD). Other branches use it by department name.
+    department_id: Mapped[uuid.UUID | None] = mapped_column(
+        ForeignKey("departments.id", ondelete="SET NULL")
+    )
     created_at: Mapped[datetime] = _created_at()
 
 
@@ -247,6 +442,7 @@ class Discharge(Base):
             ["templates.id", "templates.version"],
         ),
         Index("ix_discharges_hospital_status", "hospital_id", "status"),
+        UniqueConstraint("branch_id", "ip_number"),
     )
 
     id: Mapped[uuid.UUID] = _uuid_pk()
@@ -280,6 +476,15 @@ class Discharge(Base):
         _enum(DischargeStatus), default=DischargeStatus.draft
     )
     approved_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
+    # The admission this episode follows: where, which bed, and who wrote the discharge.
+    # doctor_id stays the treating consultant; prepared_by_id may be a nurse or resident.
+    branch_id: Mapped[uuid.UUID | None] = mapped_column(ForeignKey("branches.id"), index=True)
+    department_id: Mapped[uuid.UUID | None] = mapped_column(ForeignKey("departments.id"))
+    ward_id: Mapped[uuid.UUID | None] = mapped_column(ForeignKey("wards.id"))
+    ip_number: Mapped[str | None] = mapped_column(String(20))
+    admitted_on: Mapped[date | None] = mapped_column(Date)
+    bed: Mapped[str | None] = mapped_column(String(10))
+    prepared_by_id: Mapped[uuid.UUID | None] = mapped_column(ForeignKey("users.id"))
     created_at: Mapped[datetime] = _created_at()
 
 

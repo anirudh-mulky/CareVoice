@@ -24,6 +24,7 @@ ALL_MODULES = (
     "reminders",
     "timeline",
     "voice",
+    "org",
     "demo",
 )
 
@@ -89,6 +90,9 @@ class Settings(BaseSettings):
     # Doctors may create their own account. Off by default: accounts come from the
     # create_doctor command (python -m app.create_doctor). Local dev turns it on.
     allow_staff_signup: bool = False
+    # Demo deploy only (with DEMO_ENDPOINTS=true): the password every seeded person signs in
+    # with, by work email or employee ID. Empty: seeded people can only use "Try as".
+    demo_staff_password: SecretStr = SecretStr("")
     # Proxies in front of the app that append to X-Forwarded-For (Railway: 1; none: 0). The
     # rate limiter takes the caller's address that many places from the header's right end.
     trusted_proxy_hops: int = 1

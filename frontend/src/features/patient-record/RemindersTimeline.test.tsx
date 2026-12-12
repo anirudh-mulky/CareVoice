@@ -7,7 +7,8 @@ import { routes } from "@/app/routes";
 import { fakeApi } from "@/test/fakeApi";
 import { installSynthesis, removeSynthesis, voice } from "@/test/fakeSpeech";
 
-const DAY3_KN = "ಕಣ್ಣಿನ ಹನಿ ಹಾಕುವ ಸಮಯ. ನಿಮ್ಮ ಕಣ್ಣು ಕೆಂಪಾಗಿದೆಯೇ ಅಥವಾ ನೋವಿದೆಯೇ? ಮೈಕ್ ಒತ್ತಿ ಹೇಳಿ.";
+const DAY3_KN =
+  "ಕಣ್ಣಿನ ಹನಿ ಹಾಕುವ ಸಮಯ. ನಿಮ್ಮ ಕಣ್ಣು ಕೆಂಪಾಗಿದೆಯೇ ಅಥವಾ ನೋವಿದೆಯೇ? ಮೈಕ್ ಒತ್ತಿ ಹೇಳಿ.";
 
 const home = {
   patient_name: "Ramesh",
@@ -33,10 +34,14 @@ const home = {
 };
 
 function open(path: string) {
-  const client = new QueryClient({ defaultOptions: { queries: { retry: false } } });
+  const client = new QueryClient({
+    defaultOptions: { queries: { retry: false } },
+  });
   return render(
     <QueryClientProvider client={client}>
-      <RouterProvider router={createMemoryRouter(routes, { initialEntries: [path] })} />
+      <RouterProvider
+        router={createMemoryRouter(routes, { initialEntries: [path] })}
+      />
     </QueryClientProvider>,
   );
 }
@@ -56,7 +61,16 @@ test("today's sent reminder plays by itself in Kannada and the play is recorded"
       body: {
         recovery_day: 3,
         language: "kn",
-        reminders: [{ day: 3, time: "09:00", text: DAY3_KN, state: "sent", message_id: "m-r3", played }],
+        reminders: [
+          {
+            day: 3,
+            time: "09:00",
+            text: DAY3_KN,
+            state: "sent",
+            message_id: "m-r3",
+            played,
+          },
+        ],
       },
     }),
     "POST /api/v1/patient/good/messages/m-r3/played": () => {
@@ -68,8 +82,12 @@ test("today's sent reminder plays by itself in Kannada and the play is recorded"
   const card = await screen.findByRole("region", { name: "ಇಂದಿನ ಜ್ಞಾಪನೆ" });
   expect(within(card).getByText(DAY3_KN)).toBeInTheDocument();
   expect(within(card).getByText("09:00 ಕ್ಕೆ")).toBeInTheDocument();
-  await waitFor(() => expect(spoken.some((s) => s.text.includes("ಕಣ್ಣಿನ ಹನಿ"))).toBe(true));
-  await waitFor(() => expect(calls.some((c) => c.path.endsWith("/m-r3/played"))).toBe(true));
+  await waitFor(() =>
+    expect(spoken.some((s) => s.text.includes("ಕಣ್ಣಿನ ಹನಿ"))).toBe(true),
+  );
+  await waitFor(() =>
+    expect(calls.some((c) => c.path.endsWith("/m-r3/played"))).toBe(true),
+  );
 });
 
 test("an upcoming reminder shows its time without playing", async () => {
@@ -81,7 +99,16 @@ test("an upcoming reminder shows its time without playing", async () => {
       body: {
         recovery_day: 3,
         language: "kn",
-        reminders: [{ day: 3, time: "09:00", text: DAY3_KN, state: "upcoming", message_id: null, played: false }],
+        reminders: [
+          {
+            day: 3,
+            time: "09:00",
+            text: DAY3_KN,
+            state: "upcoming",
+            message_id: null,
+            played: false,
+          },
+        ],
       },
     }),
   });
@@ -115,7 +142,9 @@ const discharge = {
 
 function doctorServer() {
   return fakeApi({
-    "GET /api/v1/system/status": () => ({ body: { mode: "demo", providers: [] } }),
+    "GET /api/v1/system/status": () => ({
+      body: { mode: "demo", providers: [] },
+    }),
     "GET /api/v1/discharges/d-1": () => ({ body: discharge }),
     "GET /api/v1/reports": () => ({ body: [] }),
     "GET /api/v1/discharges": () => ({ body: [] }),
@@ -165,7 +194,8 @@ function doctorServer() {
             at: "2026-11-26T05:10:00Z",
             type: "teachback.scored",
             actor: "patient",
-            title: "Teach-back try 1 (patient): named 6 of 6 warning signs, understood",
+            title:
+              "Teach-back try 1 (patient): named 6 of 6 warning signs, understood",
             detail: null,
             tone: "good",
             report_id: null,
@@ -184,7 +214,12 @@ function doctorServer() {
       },
     }),
     "POST /api/v1/demo/advance-day": () => ({
-      body: { patients: [{ patient_name: "Ramesh", recovery_day: 3, reminders_sent: 1 }], reminders_sent: 1 },
+      body: {
+        patients: [
+          { patient_name: "Ramesh", recovery_day: 3, reminders_sent: 1 },
+        ],
+        reminders_sent: 1,
+      },
     }),
   });
 }
@@ -192,10 +227,14 @@ function doctorServer() {
 test("the patient record shows reminders and a timeline with times", async () => {
   doctorServer();
   open("/doctor/patients/d-1");
-  expect(await screen.findByRole("heading", { name: /Ramesh/ })).toBeInTheDocument();
+  expect(
+    await screen.findByRole("heading", { name: /Ramesh/ }),
+  ).toBeInTheDocument();
   const timeline = await screen.findByRole("list", { name: "Timeline" });
   const items = within(timeline).getAllByRole("listitem");
-  expect(items.map((li) => li.querySelector("p.font-medium")?.textContent)).toEqual([
+  expect(
+    items.map((li) => li.querySelector("p.font-medium")?.textContent),
+  ).toEqual([
     "Discharge approved; care card sent to patient and carer",
     "Teach-back try 1 (patient): named 6 of 6 warning signs, understood",
     "Reminder sent (day 3, 09:00)",
@@ -206,7 +245,9 @@ test("the patient record shows reminders and a timeline with times", async () =>
   expect(within(reminders).getByText("Upcoming")).toBeInTheDocument();
   expect(await screen.findByText(/6 of 8/)).toBeInTheDocument();
   expect(screen.getByText("75%")).toBeInTheDocument();
-  expect(screen.getByText(/No reminders for Mystery drops/)).toBeInTheDocument();
+  expect(
+    screen.getByText(/No reminders for Mystery drops/),
+  ).toBeInTheDocument();
 });
 
 test("a sent dose has an I-took-it button, and tapping it records the dose", async () => {
@@ -249,7 +290,15 @@ test("a sent dose has an I-took-it button, and tapping it records the dose", asy
 test("simulate next day reports the new day and reminders sent", async () => {
   const calls = doctorServer();
   open("/doctor");
-  await userEvent.click(await screen.findByRole("button", { name: /Simulate next day/ }));
-  expect(await screen.findByText("Ramesh: day 3. 1 reminder sent.")).toBeInTheDocument();
-  expect(calls.some((c) => c.method === "POST" && c.path === "/api/v1/demo/advance-day")).toBe(true);
+  await userEvent.click(
+    await screen.findByRole("button", { name: /Simulate next day/ }),
+  );
+  expect(
+    await screen.findByText("Ramesh: day 3. 1 reminder sent."),
+  ).toBeInTheDocument();
+  expect(
+    calls.some(
+      (c) => c.method === "POST" && c.path === "/api/v1/demo/advance-day",
+    ),
+  ).toBe(true);
 });

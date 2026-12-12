@@ -1,18 +1,439 @@
 [
   {
+    "key": "user:org-kavya",
+    "hospital": "hospital:demo",
+    "title": "Ms.",
+    "name": "Kavya Srinivas",
+    "designation": "org_admin",
+    "role": "admin",
+    "employee_id": "VH-HO-0007",
+    "email": "kavya.srinivas@vrikshahospitals.example",
+    "phone": "+91 90000 01000",
+    "council": null,
+    "registration_no": null,
+    "registration_year": null,
+    "qualifications": null,
+    "specialty": null,
+    "registration_verified": false,
+    "assignments": []
+  },
+  {
+    "key": "user:ms-suresh",
+    "hospital": "hospital:demo",
+    "title": "Dr.",
+    "name": "Suresh Kulkarni",
+    "designation": "medical_superintendent",
+    "role": "doctor",
+    "employee_id": "VH-JYN-0101",
+    "email": "suresh.kulkarni@vrikshahospitals.example",
+    "phone": "+91 90000 01001",
+    "council": "Karnataka Medical Council",
+    "registration_no": "990417",
+    "registration_year": 1998,
+    "qualifications": "MBBS, MD (Hospital Administration)",
+    "specialty": "Hospital Administration",
+    "registration_verified": true,
+    "assignments": [
+      {
+        "branch": "branch:jayanagar",
+        "primary": true
+      }
+    ]
+  },
+  {
+    "key": "user:hod-meera",
+    "hospital": "hospital:demo",
+    "title": "Dr.",
+    "name": "Meera Iyer",
+    "designation": "hod",
+    "role": "doctor",
+    "employee_id": "VH-JYN-1011",
+    "email": "meera.iyer@vrikshahospitals.example",
+    "phone": "+91 90000 01002",
+    "council": "Karnataka Medical Council",
+    "registration_no": "992286",
+    "registration_year": 2003,
+    "qualifications": "MBBS, MS (Ophthalmology)",
+    "specialty": "Ophthalmology",
+    "registration_verified": true,
+    "assignments": [
+      {
+        "branch": "branch:jayanagar",
+        "primary": true,
+        "department": "department:jyn-ophthalmology"
+      }
+    ]
+  },
+  {
     "key": "user:dr-priya",
     "hospital": "hospital:demo",
-    "name": "Dr. Priya",
+    "title": "Dr.",
+    "name": "Priya Raman",
+    "designation": "consultant",
     "role": "doctor",
+    "employee_id": "VH-JYN-1042",
+    "email": "priya.raman@vrikshahospitals.example",
     "phone": "+91 90000 00001",
-    "email": "priya@example.com"
+    "council": "Karnataka Medical Council",
+    "registration_no": "998214",
+    "registration_year": 2011,
+    "qualifications": "MBBS, MS (Ophthalmology)",
+    "specialty": "Ophthalmology",
+    "registration_verified": true,
+    "assignments": [
+      {
+        "branch": "branch:jayanagar",
+        "primary": true,
+        "department": "department:jyn-ophthalmology",
+        "reports_to": "user:hod-meera"
+      }
+    ]
+  },
+  {
+    "key": "user:res-arjun",
+    "hospital": "hospital:demo",
+    "title": "Dr.",
+    "name": "Arjun Shetty",
+    "designation": "resident",
+    "role": "doctor",
+    "employee_id": "VH-JYN-1187",
+    "email": "arjun.shetty@vrikshahospitals.example",
+    "phone": "+91 90000 01004",
+    "council": "Karnataka Medical Council",
+    "registration_no": "999731",
+    "registration_year": 2021,
+    "qualifications": "MBBS, DNB Ophthalmology (resident)",
+    "specialty": "Ophthalmology",
+    "registration_verified": false,
+    "assignments": [
+      {
+        "branch": "branch:jayanagar",
+        "primary": true,
+        "department": "department:jyn-ophthalmology",
+        "reports_to": "user:dr-priya"
+      }
+    ]
+  },
+  {
+    "key": "user:hod-lakshmi",
+    "hospital": "hospital:demo",
+    "title": "Dr.",
+    "name": "Lakshmi Narayan",
+    "designation": "hod",
+    "role": "doctor",
+    "employee_id": "VH-JYN-1021",
+    "email": "lakshmi.narayan@vrikshahospitals.example",
+    "phone": "+91 90000 01005",
+    "council": "Karnataka Medical Council",
+    "registration_no": "991902",
+    "registration_year": 2001,
+    "qualifications": "MBBS, MS (OBG)",
+    "specialty": "Obstetrics and Gynaecology",
+    "registration_verified": true,
+    "assignments": [
+      {
+        "branch": "branch:jayanagar",
+        "primary": true,
+        "department": "department:jyn-obg"
+      }
+    ]
+  },
+  {
+    "key": "user:dr-fathima",
+    "hospital": "hospital:demo",
+    "title": "Dr.",
+    "name": "Fathima Khan",
+    "designation": "consultant",
+    "role": "doctor",
+    "employee_id": "VH-JYN-1063",
+    "email": "fathima.khan@vrikshahospitals.example",
+    "phone": "+91 90000 01006",
+    "council": "Karnataka Medical Council",
+    "registration_no": "997480",
+    "registration_year": 2013,
+    "qualifications": "MBBS, DGO, DNB (OBG)",
+    "specialty": "Obstetrics and Gynaecology",
+    "registration_verified": true,
+    "assignments": [
+      {
+        "branch": "branch:jayanagar",
+        "primary": true,
+        "department": "department:jyn-obg",
+        "reports_to": "user:hod-lakshmi"
+      }
+    ]
+  },
+  {
+    "key": "user:dr-rahul",
+    "hospital": "hospital:demo",
+    "title": "Dr.",
+    "name": "Rahul Menon",
+    "designation": "consultant",
+    "role": "doctor",
+    "employee_id": "VH-JYN-1078",
+    "email": "rahul.menon@vrikshahospitals.example",
+    "phone": "+91 90000 01007",
+    "council": "Karnataka Medical Council",
+    "registration_no": "996655",
+    "registration_year": 2012,
+    "qualifications": "MBBS, MS (General Surgery)",
+    "specialty": "General Surgery",
+    "registration_verified": true,
+    "assignments": [
+      {
+        "branch": "branch:jayanagar",
+        "primary": true,
+        "department": "department:jyn-surgery"
+      }
+    ]
+  },
+  {
+    "key": "user:nic-mary",
+    "hospital": "hospital:demo",
+    "title": "Sr.",
+    "name": "Mary Thomas",
+    "designation": "nurse_in_charge",
+    "role": "nurse",
+    "employee_id": "VH-JYN-2014",
+    "email": "mary.thomas@vrikshahospitals.example",
+    "phone": "+91 90000 01008",
+    "council": "Karnataka State Nursing Council",
+    "registration_no": "998102",
+    "registration_year": null,
+    "qualifications": "B.Sc Nursing",
+    "specialty": null,
+    "registration_verified": true,
+    "assignments": [
+      {
+        "branch": "branch:jayanagar",
+        "primary": true,
+        "department": "department:jyn-ophthalmology",
+        "ward": "ward:jyn-3b"
+      }
+    ]
   },
   {
     "key": "user:nurse-anita",
     "hospital": "hospital:demo",
-    "name": "Anita",
+    "title": "Ms.",
+    "name": "Anita D'Souza",
+    "designation": "staff_nurse",
     "role": "nurse",
+    "employee_id": "VH-JYN-2066",
+    "email": "anita.dsouza@vrikshahospitals.example",
     "phone": "+91 90000 00002",
-    "email": "anita@example.com"
+    "council": "Karnataka State Nursing Council",
+    "registration_no": "999245",
+    "registration_year": null,
+    "qualifications": "GNM",
+    "specialty": null,
+    "registration_verified": true,
+    "assignments": [
+      {
+        "branch": "branch:jayanagar",
+        "primary": true,
+        "department": "department:jyn-ophthalmology",
+        "ward": "ward:jyn-3b",
+        "reports_to": "user:nic-mary"
+      }
+    ]
+  },
+  {
+    "key": "user:nurse-kavitha",
+    "hospital": "hospital:demo",
+    "title": "Ms.",
+    "name": "Kavitha Gowda",
+    "designation": "staff_nurse",
+    "role": "nurse",
+    "employee_id": "VH-JYN-2071",
+    "email": "kavitha.gowda@vrikshahospitals.example",
+    "phone": "+91 90000 01010",
+    "council": "Karnataka State Nursing Council",
+    "registration_no": "999388",
+    "registration_year": null,
+    "qualifications": "B.Sc Nursing",
+    "specialty": null,
+    "registration_verified": true,
+    "assignments": [
+      {
+        "branch": "branch:jayanagar",
+        "primary": true,
+        "department": "department:jyn-obg",
+        "ward": "ward:jyn-4a"
+      }
+    ]
+  },
+  {
+    "key": "user:cc-rekha",
+    "hospital": "hospital:demo",
+    "title": "Ms.",
+    "name": "Rekha Prasad",
+    "designation": "care_coordinator",
+    "role": "coordinator",
+    "employee_id": "VH-JYN-3003",
+    "email": "rekha.prasad@vrikshahospitals.example",
+    "phone": "+91 90000 01011",
+    "council": null,
+    "registration_no": null,
+    "registration_year": null,
+    "qualifications": null,
+    "specialty": null,
+    "registration_verified": false,
+    "assignments": [
+      {
+        "branch": "branch:jayanagar",
+        "primary": true
+      }
+    ]
+  },
+  {
+    "key": "user:ms-anand",
+    "hospital": "hospital:demo",
+    "title": "Dr.",
+    "name": "Anand Rao",
+    "designation": "medical_superintendent",
+    "role": "doctor",
+    "employee_id": "VH-WFD-0101",
+    "email": "anand.rao@vrikshahospitals.example",
+    "phone": "+91 90000 01012",
+    "council": "Karnataka Medical Council",
+    "registration_no": "990893",
+    "registration_year": 1999,
+    "qualifications": "MBBS, MHA",
+    "specialty": "Hospital Administration",
+    "registration_verified": true,
+    "assignments": [
+      {
+        "branch": "branch:whitefield",
+        "primary": true
+      }
+    ]
+  },
+  {
+    "key": "user:dr-sneha",
+    "hospital": "hospital:demo",
+    "title": "Dr.",
+    "name": "Sneha Bhat",
+    "designation": "consultant",
+    "role": "doctor",
+    "employee_id": "VH-WFD-1015",
+    "email": "sneha.bhat@vrikshahospitals.example",
+    "phone": "+91 90000 01013",
+    "council": "Karnataka Medical Council",
+    "registration_no": "998760",
+    "registration_year": 2014,
+    "qualifications": "MBBS, MS (Ophthalmology)",
+    "specialty": "Ophthalmology",
+    "registration_verified": true,
+    "assignments": [
+      {
+        "branch": "branch:whitefield",
+        "primary": true,
+        "department": "department:wfd-ophthalmology"
+      },
+      {
+        "branch": "branch:jayanagar",
+        "primary": false,
+        "department": "department:jyn-ophthalmology",
+        "note": "Thursday session"
+      }
+    ]
+  },
+  {
+    "key": "user:nurse-divya",
+    "hospital": "hospital:demo",
+    "title": "Ms.",
+    "name": "Divya Nair",
+    "designation": "staff_nurse",
+    "role": "nurse",
+    "employee_id": "VH-WFD-2008",
+    "email": "divya.nair@vrikshahospitals.example",
+    "phone": "+91 90000 01014",
+    "council": "Karnataka State Nursing Council",
+    "registration_no": "999502",
+    "registration_year": null,
+    "qualifications": "B.Sc Nursing",
+    "specialty": null,
+    "registration_verified": true,
+    "assignments": [
+      {
+        "branch": "branch:whitefield",
+        "primary": true,
+        "department": "department:wfd-ophthalmology",
+        "ward": "ward:wfd-daycare"
+      }
+    ]
+  },
+  {
+    "key": "user:ms-farhan",
+    "hospital": "hospital:demo",
+    "title": "Dr.",
+    "name": "Farhan Ali",
+    "designation": "medical_superintendent",
+    "role": "doctor",
+    "employee_id": "VH-HBL-0101",
+    "email": "farhan.ali@vrikshahospitals.example",
+    "phone": "+91 90000 01015",
+    "council": "Karnataka Medical Council",
+    "registration_no": "991344",
+    "registration_year": 2000,
+    "qualifications": "MBBS, MD (General Medicine)",
+    "specialty": "General Medicine",
+    "registration_verified": true,
+    "assignments": [
+      {
+        "branch": "branch:hebbal",
+        "primary": true
+      }
+    ]
+  },
+  {
+    "key": "user:dr-nandini",
+    "hospital": "hospital:demo",
+    "title": "Dr.",
+    "name": "Nandini Kamath",
+    "designation": "consultant",
+    "role": "doctor",
+    "employee_id": "VH-HBL-1009",
+    "email": "nandini.kamath@vrikshahospitals.example",
+    "phone": "+91 90000 01016",
+    "council": "Karnataka Medical Council",
+    "registration_no": "997915",
+    "registration_year": 2015,
+    "qualifications": "MBBS, MS (OBG)",
+    "specialty": "Obstetrics and Gynaecology",
+    "registration_verified": true,
+    "assignments": [
+      {
+        "branch": "branch:hebbal",
+        "primary": true,
+        "department": "department:hbl-obg"
+      }
+    ]
+  },
+  {
+    "key": "user:nic-shanthi",
+    "hospital": "hospital:demo",
+    "title": "Sr.",
+    "name": "Shanthi Raj",
+    "designation": "nurse_in_charge",
+    "role": "nurse",
+    "employee_id": "VH-HBL-2003",
+    "email": "shanthi.raj@vrikshahospitals.example",
+    "phone": "+91 90000 01017",
+    "council": "Karnataka State Nursing Council",
+    "registration_no": "998640",
+    "registration_year": null,
+    "qualifications": "Post Basic B.Sc Nursing",
+    "specialty": null,
+    "registration_verified": true,
+    "assignments": [
+      {
+        "branch": "branch:hebbal",
+        "primary": true,
+        "department": "department:hbl-obg",
+        "ward": "ward:hbl-maternity"
+      }
+    ]
   }
 ]

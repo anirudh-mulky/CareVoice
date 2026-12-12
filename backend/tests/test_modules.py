@@ -45,7 +45,7 @@ def test_old_database_is_upgraded_in_place_without_losing_data(tmp_path: Path) -
         conn.execute(text("ALTER TABLE users DROP COLUMN password_hash"))
     old.engine.dispose()
     with TestClient(create_app(settings)) as client:
-        client.post("/api/v1/auth/demo").raise_for_status()
+        client.post("/api/v1/auth/demo?person=org-kavya").raise_for_status()  # sees every branch
         assert len(client.get("/api/v1/discharges").json()) == before
     engine = Database(settings.database_url).engine
     assert "password_hash" in {c["name"] for c in inspect(engine).get_columns("users")}

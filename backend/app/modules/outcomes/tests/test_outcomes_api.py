@@ -16,7 +16,7 @@ from app.core.events import (
     REPORT_ALERT,
 )
 from app.modules.demo.service import seed_id
-from tests.support import CONSENT
+from tests.support import CONSENT, sign_in_as
 
 RAMESH = (
     "Ramesh, 68, cataract right eye, standard template, "
@@ -233,7 +233,9 @@ def test_remedies_come_only_from_the_template(client: TestClient, ramesh: tuple[
 
 
 def test_the_seeded_hindi_minor_report_gets_the_hindi_remedy(client: TestClient) -> None:
-    sunita = next(r for r in client.get("/api/v1/reports").json() if r["patient_name"] == "Sunita")
+    sign_in_as(client, "dr-fathima")  # Sunita's consultant
+    reports = client.get("/api/v1/reports").json()
+    sunita = next(r for r in reports if r["patient_name"] == "Sunita Yadav")
     res = client.post(
         f"/api/v1/reports/{sunita['id']}/remedy", json={"minor_ids": ["ms_wound_itch"]}
     )

@@ -6,6 +6,7 @@ from sqlalchemy.orm import Session
 from app.core.context import current_doctor, require_doctor, require_staff
 from app.core.db import get_session
 from app.core.models import ActorType, Role
+from app.core.permissions import in_scope, require
 from app.modules.outcomes import service
 from app.modules.outcomes.schemas import (
     ActionResult,
@@ -17,7 +18,9 @@ from app.modules.outcomes.schemas import (
 )
 
 # Doctor actions on a confirmed report, and on the care episode.
-router = APIRouter(prefix="/api/v1", tags=["outcomes"], dependencies=[Depends(require_staff)])
+router = APIRouter(
+    prefix="/api/v1", tags=["outcomes"], dependencies=[Depends(require_staff), Depends(in_scope)]
+)
 
 
 @router.get("/reports/{report_id}/actions", response_model=ReportActions)
@@ -84,7 +87,7 @@ def alert_handled(
     session: Session = Depends(get_session),
 ) -> ActionResult:
     """The doctor has dealt with the alert, and says what they did (kept for audits)."""
-    staff = current_doctor(session)
+    staff = require(current_doctor(session), "handle_alert")
     return service.handle_alert(
         session,
         request.app.state.bus,
@@ -93,7 +96,9 @@ def alert_handled(
         discharge_id,
         action=body.action,
         note=(body.note or "").strip() or None,
-        actor_type=ActorType.nurse if staff.role is Role.nurse else ActorType.doctor,
+        actor_type={Role.nurse: ActorType.nurse, Role.doctor: ActorType.doctor}.get(
+            staff.role, ActorType.staff
+        ),
     )
 
 

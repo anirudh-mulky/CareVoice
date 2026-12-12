@@ -12,7 +12,7 @@ from app.core.events import REPORT_CONFIRMED, REPORT_REJECTED, DomainEvent
 from app.modules.demo.service import seed_id
 from app.modules.reports.service import localise_read_back
 from app.providers.registry import ProviderRegistry
-from tests.support import CONSENT, make_settings
+from tests.support import CONSENT, make_settings, sign_in_as
 
 RAMESH = (
     "Ramesh, 68, cataract right eye, standard template, "
@@ -95,7 +95,7 @@ def test_yes_sends_an_english_report_the_doctor_can_read(
     listed = client.get("/api/v1/reports").json()
     assert listed[0]["id"] == report_id and listed[0]["type"] == "alert"
     report = client.get(f"/api/v1/reports/{report_id}").json()
-    assert report["patient_name"] == "Ramesh"
+    assert report["patient_name"] == "Ramesh Gowda"
     assert report["transcript_native"] == RED_EYE
     assert report["translation_en"] == "My eye is very red, and there is pain."
     assert report["summary_en"].startswith("Patient reports redness, pain")
@@ -192,6 +192,7 @@ def test_a_carer_report_is_marked_as_such(client: TestClient) -> None:
 def test_another_patients_link_cannot_confirm(client: TestClient, ramesh: tuple[str, str]) -> None:
     _, token = ramesh
     report_id = speak(client, token, RED_EYE)["report_id"]
+    sign_in_as(client, "dr-fathima")
     other = tokens(client, str(seed_id("discharge:sunita")))["patient"]
     res = client.post(f"/api/v1/patient/{other}/reports/{report_id}/confirm", json={"answer": True})
     assert res.status_code == 404
@@ -254,11 +255,14 @@ def test_marking_seen(client: TestClient, ramesh: tuple[str, str]) -> None:
 
 
 def test_the_doctor_list_puts_alerts_first(client: TestClient) -> None:
+    # Dr. Priya sees her department's reports only: Murugan, not Dr. Fathima's Sunita.
+    assert [r["patient_name"] for r in client.get("/api/v1/reports").json()] == ["Murugan Selvam"]
+    sign_in_as(client, "ms-suresh")  # the superintendent sees the whole branch
     listed = client.get("/api/v1/reports").json()
-    assert [r["patient_name"] for r in listed] == ["Murugan", "Sunita"]
+    assert [r["patient_name"] for r in listed] == ["Murugan Selvam", "Sunita Yadav"]
     assert [r["type"] for r in listed] == ["alert", "minor"]
     minors = client.get("/api/v1/reports", params={"type": "minor"}).json()
-    assert [r["patient_name"] for r in minors] == ["Sunita"]
+    assert [r["patient_name"] for r in minors] == ["Sunita Yadav"]
 
 
 def test_dashboard_search_and_report_counts(client: TestClient, ramesh: tuple[str, str]) -> None:
@@ -266,7 +270,13 @@ def test_dashboard_search_and_report_counts(client: TestClient, ramesh: tuple[st
     report_id = speak(client, token, RED_EYE)["report_id"]
     confirm(client, token, report_id, answer=True)
     found = client.get("/api/v1/discharges", params={"q": "rame"}).json()
-    assert [d["patient_name"] for d in found] == ["Ramesh"]
+    assert [d["patient_name"] for d in found] == ["Ramesh Gowda"]
+    assert (
+        client.get("/api/v1/discharges", params={"q": "vh00405519", "view": "department"}).json()[
+            0
+        ]["patient_name"]
+        == "Murugan Selvam"
+    )  # a UHID finds the patient too
     row = found[0]
     assert row["id"] == discharge_id
     assert (row["new_reports"], row["latest_report_id"], row["latest_report_type"]) == (
@@ -302,10 +312,10 @@ def test_an_english_tail_on_a_tamil_read_back_is_translated(tmp_path: Path) -> N
 def test_the_report_lists_who_to_call(client: TestClient) -> None:
     """An alert says "contact this patient today": the doctor sees the numbers to call."""
     reports = client.get("/api/v1/reports").json()
-    murugan = next(r for r in reports if r["patient_name"] == "Murugan")
+    murugan = next(r for r in reports if r["patient_name"] == "Murugan Selvam")
     detail = client.get(f"/api/v1/reports/{murugan['id']}").json()
     assert detail["contacts"][0] == {
-        "name": "Murugan",
+        "name": "Murugan Selvam",
         "relation": "patient",
         "phone": "+91 90000 10003",
     }

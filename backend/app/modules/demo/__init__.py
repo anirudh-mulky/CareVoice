@@ -13,6 +13,7 @@ from app.modules.demo.router import router
 def register(app: FastAPI, bus: EventBus) -> None:
     settings: Settings = app.state.settings
     if settings.seed_on_startup:
-        on_startup(app, service.seed_if_empty)
+        password = service.demo_password(settings)
+        on_startup(app, lambda db, bus: service.seed_if_empty(db, bus, password))
     if settings.demo_endpoints:
         app.include_router(router)

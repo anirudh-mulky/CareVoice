@@ -1,0 +1,21 @@
+[
+  {
+    "key": "invite:jyn-resident",
+    "hospital": "hospital:demo",
+    "title": "Dr.",
+    "name": "Nikhil Joshi",
+    "designation": "resident",
+    "employee_id": "VH-JYN-1192",
+    "email": "nikhil.joshi@vrikshahospitals.example",
+    "phone": "+91 90000 01018",
+    "branch": "branch:jayanagar",
+    "department": "department:jyn-ophthalmology",
+    "reports_to": "user:dr-priya",
+    "council": "Karnataka Medical Council",
+    "registration_no": "999804",
+    "registration_year": 2022,
+    "qualifications": "MBBS, DNB Ophthalmology (resident)",
+    "specialty": "Ophthalmology",
+    "invited_by": "user:ms-suresh"
+  }
+]

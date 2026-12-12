@@ -4,11 +4,13 @@ from fastapi import APIRouter, Depends, Query, Request
 from fastapi.responses import FileResponse, Response
 from sqlalchemy.orm import Session
 
+from app.core import permissions
 from app.core.context import current_doctor, require_staff
 from app.core.db import get_session
 from app.core.errors import AppError
 from app.core.models import ReportStatus, ReportType
 from app.core.patient_access import resolve_token
+from app.core.permissions import in_scope
 from app.modules.reports import service
 from app.modules.reports.schemas import (
     ConfirmIn,
@@ -24,7 +26,9 @@ from app.modules.reports.schemas import (
 patient_router = APIRouter(prefix="/api/v1/patient", tags=["patient"])
 # Doctor: confirmed reports only.
 staff_router = APIRouter(
-    prefix="/api/v1/reports", tags=["reports"], dependencies=[Depends(require_staff)]
+    prefix="/api/v1/reports",
+    tags=["reports"],
+    dependencies=[Depends(require_staff), Depends(in_scope)],
 )
 
 
@@ -76,8 +80,10 @@ def list_reports(
     session: Session = Depends(get_session),
 ) -> list[ReportListItem]:
     """Confirmed reports, alerts first, then unseen, then newest."""
-    hospital_id = current_doctor(session).hospital_id
-    return service.list_reports(session, hospital_id, status, type, discharge_id)
+    staff = current_doctor(session)
+    return service.list_reports(
+        session, staff.hospital_id, status, type, discharge_id, permissions.visible(staff)
+    )
 
 
 @staff_router.get("/{report_id}", response_model=ReportDetail)

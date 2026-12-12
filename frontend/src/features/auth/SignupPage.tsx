@@ -8,34 +8,62 @@ import { ApiError } from "@/shared/api/client";
 import { ME_KEY, staffSignup, useAuthOptions } from "@/shared/auth";
 import { toast } from "@/shared/toast";
 import { Button } from "@/shared/ui/button";
-import { AuthHeading, AuthLayout, FieldLabel, FormError, RoleSwitch } from "./AuthLayout";
+import {
+  AuthHeading,
+  AuthLayout,
+  FieldLabel,
+  FormError,
+  RoleSwitch,
+} from "./AuthLayout";
 import { PhoneCode } from "./PhoneCode";
 import { type Role, signIn } from "./session";
 import { authInput, authPrimary } from "./styles";
 
 const EMAIL = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
-const SPECIALTIES = ["Ophthalmology", "General surgery", "Obstetrics and gynaecology", "Orthopaedics", "Other"];
+const SPECIALTIES = [
+  "Ophthalmology",
+  "General surgery",
+  "Obstetrics and gynaecology",
+  "Orthopaedics",
+  "Other",
+];
 
 /** 0-3: length, a number, a mixed case or symbol. Shown as a bar; only length is required. */
 function strength(password: string): number {
   if (password.length < 8) return password ? 1 : 0;
-  return 1 + Number(/\d/.test(password)) + Number((/[A-Z]/.test(password) && /[a-z]/.test(password)) || /[^\w]/.test(password));
+  return (
+    1 +
+    Number(/\d/.test(password)) +
+    Number(
+      (/[A-Z]/.test(password) && /[a-z]/.test(password)) ||
+        /[^\w]/.test(password),
+    )
+  );
 }
 
 function withTitle(name: string): string {
   const clean = name.trim();
-  return /^dr\.?\s/i.test(clean) ? clean.replace(/^dr\.?\s*/i, "Dr. ") : `Dr. ${clean}`;
+  return /^dr\.?\s/i.test(clean)
+    ? clean.replace(/^dr\.?\s*/i, "Dr. ")
+    : `Dr. ${clean}`;
 }
 
 function DoctorSignup() {
   const navigate = useNavigate();
   const queryClient = useQueryClient();
-  const [form, setForm] = useState({ name: "", hospital: "", specialty: SPECIALTIES[0]!, email: "", password: "" });
+  const [form, setForm] = useState({
+    name: "",
+    hospital: "",
+    specialty: SPECIALTIES[0]!,
+    email: "",
+    password: "",
+  });
   const [agree, setAgree] = useState(false);
   const [show, setShow] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
-  const set = (key: keyof typeof form, value: string) => setForm((f) => ({ ...f, [key]: value }));
+  const set = (key: keyof typeof form, value: string) =>
+    setForm((f) => ({ ...f, [key]: value }));
   const level = strength(form.password);
 
   const submit = (e: FormEvent) => {
@@ -43,7 +71,8 @@ function DoctorSignup() {
     if (!form.name.trim()) return setError("Enter your full name.");
     if (!form.hospital.trim()) return setError("Enter your hospital.");
     if (!EMAIL.test(form.email)) return setError("Enter your work email.");
-    if (form.password.length < 8) return setError("Use at least 8 characters for your password.");
+    if (form.password.length < 8)
+      return setError("Use at least 8 characters for your password.");
     if (!agree) return setError("Please confirm you will use demo data only.");
     setError(null);
     setBusy(true);
@@ -51,11 +80,17 @@ function DoctorSignup() {
     staffSignup(name, form.email.trim(), form.password)
       .then((me) => {
         queryClient.setQueryData(ME_KEY, me);
-        toast(`Account created. Welcome, ${me.name}.`, "success", { nextScreen: true });
+        toast(`Account created. Welcome, ${me.name}.`, "success", {
+          nextScreen: true,
+        });
         navigate("/doctor");
       })
       .catch((err: unknown) => {
-        setError(err instanceof ApiError ? err.message : "Could not create the account. Check your connection.");
+        setError(
+          err instanceof ApiError
+            ? err.message
+            : "Could not create the account. Check your connection.",
+        );
         setBusy(false);
       });
   };
@@ -141,7 +176,12 @@ function DoctorSignup() {
                 key={i}
                 className={cn(
                   "h-1 rounded-full bg-black/10 transition-colors",
-                  level >= i && (level === 1 ? "bg-amber-400" : level === 2 ? "bg-lime-500" : "bg-emerald-600"),
+                  level >= i &&
+                    (level === 1
+                      ? "bg-amber-400"
+                      : level === 2
+                        ? "bg-lime-500"
+                        : "bg-emerald-600"),
                 )}
               />
             ))}
@@ -162,7 +202,8 @@ function DoctorSignup() {
       </label>
       {error && <FormError>{error}</FormError>}
       <Button type="submit" className={`${authPrimary} mt-1`} disabled={busy}>
-        {busy && <Loader2 className="animate-spin" aria-hidden />} Create account <ArrowRight aria-hidden />
+        {busy && <Loader2 className="animate-spin" aria-hidden />} Create
+        account <ArrowRight aria-hidden />
       </Button>
     </form>
   );
@@ -183,7 +224,11 @@ function PatientSignup() {
           submitLabel="Create account"
           onVerified={() => {
             signIn("patient", name, lang);
-            toast(`Welcome, ${name.trim()}. Your hospital will send your care card here.`, "success", { nextScreen: true });
+            toast(
+              `Welcome, ${name.trim()}. Your hospital will send your care card here.`,
+              "success",
+              { nextScreen: true },
+            );
             navigate("/patient");
           }}
         />
@@ -221,7 +266,11 @@ function PatientSignup() {
               Language for your care card
             </p>
           </div>
-          <div role="group" aria-labelledby="lang-label" className="grid grid-cols-2 gap-2">
+          <div
+            role="group"
+            aria-labelledby="lang-label"
+            className="grid grid-cols-2 gap-2"
+          >
             {LANG_CODES.map((code) => (
               <button
                 key={code}
@@ -265,7 +314,12 @@ function Steps({ step, label }: { step: 1 | 2; label: string }) {
       </div>
       <div className="mt-2 grid grid-cols-2 gap-1.5" aria-hidden>
         <span className="h-1 rounded-full bg-primary" />
-        <span className={cn("h-1 rounded-full transition-colors", step === 2 ? "bg-primary" : "bg-black/10")} />
+        <span
+          className={cn(
+            "h-1 rounded-full transition-colors",
+            step === 2 ? "bg-primary" : "bg-black/10",
+          )}
+        />
       </div>
     </div>
   );
@@ -280,7 +334,10 @@ export function SignupPage() {
     return (
       <AuthLayout
         footer={
-          <Link to={`/login?role=${role}`} className="font-semibold text-primary underline-offset-4 hover:underline">
+          <Link
+            to={`/login?role=${role}`}
+            className="font-semibold text-primary underline-offset-4 hover:underline"
+          >
             Back to sign in
           </Link>
         }
@@ -289,8 +346,8 @@ export function SignupPage() {
           <p className="text-[15px] text-muted-foreground">Loading…</p>
         ) : (
           <AuthHeading title="Ask your hospital admin for an account">
-            Accounts on this server are set up by the hospital. Patients get their link from the hospital by WhatsApp or SMS: no
-            account needed.
+            Accounts on this server are set up by the hospital. Patients get
+            their link from the hospital by WhatsApp or SMS: no account needed.
           </AuthHeading>
         )}
       </AuthLayout>
@@ -300,18 +357,26 @@ export function SignupPage() {
       footer={
         <>
           Already have an account?{" "}
-          <Link to={`/login?role=${role}`} className="font-semibold text-primary underline-offset-4 hover:underline">
+          <Link
+            to={`/login?role=${role}`}
+            className="font-semibold text-primary underline-offset-4 hover:underline"
+          >
             Sign in
           </Link>
         </>
       }
     >
-      <AuthHeading title="Create your account">Who are you signing up as?</AuthHeading>
+      <AuthHeading title="Create your account">
+        Who are you signing up as?
+      </AuthHeading>
       <div className="mt-8">
         <RoleSwitch
           role={role}
           onChange={(r) => setParams({ role: r }, { replace: true })}
-          details={{ doctor: "Discharge by voice", patient: "Hear care in your language" }}
+          details={{
+            doctor: "Discharge by voice",
+            patient: "Hear care in your language",
+          }}
         />
       </div>
       <div key={role} className="animate-rise mt-7">

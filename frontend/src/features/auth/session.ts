@@ -4,7 +4,12 @@
  * it: the demo flow works without signing in.
  */
 export type Role = "doctor" | "patient";
-export type MockSession = { role: Role; name: string; detail?: string; signedInAt: string };
+export type MockSession = {
+  role: Role;
+  name: string;
+  detail?: string;
+  signedInAt: string;
+};
 
 const KEY = "carevoice.mock-session";
 
@@ -14,7 +19,12 @@ export function getSession(): MockSession | null {
     if (!raw) return null;
     const value = JSON.parse(raw) as Partial<MockSession>;
     return value.role === "doctor" || value.role === "patient"
-      ? { role: value.role, name: String(value.name ?? ""), detail: value.detail, signedInAt: String(value.signedInAt ?? "") }
+      ? {
+          role: value.role,
+          name: String(value.name ?? ""),
+          detail: value.detail,
+          signedInAt: String(value.signedInAt ?? ""),
+        }
       : null;
   } catch {
     return null;
@@ -22,7 +32,12 @@ export function getSession(): MockSession | null {
 }
 
 export function signIn(role: Role, name: string, detail?: string): MockSession {
-  const session = { role, name: name.trim(), detail, signedInAt: new Date().toISOString() };
+  const session = {
+    role,
+    name: name.trim(),
+    detail,
+    signedInAt: new Date().toISOString(),
+  };
   try {
     localStorage.setItem(KEY, JSON.stringify(session));
   } catch {

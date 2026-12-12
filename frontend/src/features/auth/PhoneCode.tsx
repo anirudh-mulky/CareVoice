@@ -11,7 +11,13 @@ const MOBILE = /^[6-9]\d{9}$/;
  * Patients sign in with their mobile number and a one-time code (mock: no SMS is sent and any
  * six digits are accepted). Calls onVerified with the number once the code is entered.
  */
-export function PhoneCode({ onVerified, submitLabel }: { onVerified: (phone: string) => void; submitLabel: string }) {
+export function PhoneCode({
+  onVerified,
+  submitLabel,
+}: {
+  onVerified: (phone: string) => void;
+  submitLabel: string;
+}) {
   const [phone, setPhone] = useState("");
   const [code, setCode] = useState("");
   const [step, setStep] = useState<"phone" | "code">("phone");
@@ -58,7 +64,9 @@ export function PhoneCode({ onVerified, submitLabel }: { onVerified: (phone: str
               className={`${authInput} pl-[4.4rem] tracking-wide`}
               value={phone}
               aria-invalid={error ? true : undefined}
-              onChange={(e) => setPhone(e.target.value.replace(/\D/g, "").slice(0, 10))}
+              onChange={(e) =>
+                setPhone(e.target.value.replace(/\D/g, "").slice(0, 10))
+              }
             />
           </div>
         </div>
@@ -71,7 +79,11 @@ export function PhoneCode({ onVerified, submitLabel }: { onVerified: (phone: str
   }
 
   return (
-    <form onSubmit={verify} className="animate-rise flex flex-col gap-4" noValidate>
+    <form
+      onSubmit={verify}
+      className="animate-rise flex flex-col gap-4"
+      noValidate
+    >
       <div className="flex flex-col gap-2">
         <FieldLabel
           htmlFor="code"
@@ -79,7 +91,11 @@ export function PhoneCode({ onVerified, submitLabel }: { onVerified: (phone: str
             <button
               type="button"
               className="font-medium text-primary hover:underline underline-offset-4"
-              onClick={() => { setStep("phone"); setCode(""); setError(null); }}
+              onClick={() => {
+                setStep("phone");
+                setCode("");
+                setError(null);
+              }}
             >
               Change number
             </button>
@@ -91,17 +107,28 @@ export function PhoneCode({ onVerified, submitLabel }: { onVerified: (phone: str
         <div className="relative">
           <div aria-hidden className="grid grid-cols-6 gap-2">
             {Array.from({ length: 6 }, (_, i) => {
-              const active = focused && (i === code.length || (i === 5 && code.length === 6));
+              const active =
+                focused &&
+                (i === code.length || (i === 5 && code.length === 6));
               return (
                 <span
                   key={i}
                   className={cn(
                     "flex h-12 items-center justify-center rounded-xl border bg-white font-mono text-[20px] font-semibold shadow-[0_1px_2px_rgb(41_37_30/0.04)] transition-[border-color,box-shadow]",
-                    active ? "border-primary/60 ring-4 ring-primary/12" : code[i] ? "border-foreground/25" : "border-black/[0.09]",
+                    active
+                      ? "border-primary/60 ring-4 ring-primary/12"
+                      : code[i]
+                        ? "border-foreground/25"
+                        : "border-black/[0.09]",
                     error && "border-red-400",
                   )}
                 >
-                  {code[i] ?? (active ? <span className="h-6 w-px animate-pulse bg-foreground/60" /> : "")}
+                  {code[i] ??
+                    (active ? (
+                      <span className="h-6 w-px animate-pulse bg-foreground/60" />
+                    ) : (
+                      ""
+                    ))}
                 </span>
               );
             })}
@@ -116,10 +143,14 @@ export function PhoneCode({ onVerified, submitLabel }: { onVerified: (phone: str
             aria-invalid={error ? true : undefined}
             onFocus={() => setFocused(true)}
             onBlur={() => setFocused(false)}
-            onChange={(e) => setCode(e.target.value.replace(/\D/g, "").slice(0, 6))}
+            onChange={(e) =>
+              setCode(e.target.value.replace(/\D/g, "").slice(0, 6))
+            }
           />
         </div>
-        <p className="text-[13px] text-muted-foreground">Demo: no SMS is sent. Any 6 digits work.</p>
+        <p className="text-[13px] text-muted-foreground">
+          Demo: no SMS is sent. Any 6 digits work.
+        </p>
       </div>
       {error && <FormError>{error}</FormError>}
       <Button type="submit" className={`${authPrimary} mt-1`} disabled={busy}>

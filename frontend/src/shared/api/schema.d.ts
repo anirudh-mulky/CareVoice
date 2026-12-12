@@ -13,8 +13,71 @@ export interface paths {
         };
         get?: never;
         put?: never;
-        /** Demo */
+        /**
+         * Demo
+         * @description Demo deploy only: sign in as a seeded person ("Try as"), no password.
+         */
         post: operations["demo_api_v1_auth_demo_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/auth/demo-people": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Demo People
+         * @description The seeded staff for "Try as", grouped by branch. Demo deploy only.
+         */
+        get: operations["demo_people_api_v1_auth_demo_people_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/auth/invite/{token}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Invite
+         * @description What an invite is for, so the person sees who invited them before setting a password.
+         */
+        get: operations["invite_api_v1_auth_invite__token__get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/auth/invite/{token}/accept": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Accept
+         * @description Set a password from an invite; the account is created and signed in.
+         */
+        post: operations["accept_api_v1_auth_invite__token__accept_post"];
         delete?: never;
         options?: never;
         head?: never;
@@ -243,7 +306,8 @@ export interface paths {
         };
         /**
          * List Discharges
-         * @description Dashboard list: alerts first, filter by status, search by name.
+         * @description Dashboard list: alerts first, filter by status, search by name or UHID. Only the
+         *     discharges the signed-in person may see (core/permissions.py).
          */
         get: operations["list_discharges_api_v1_discharges_get"];
         put?: never;
@@ -447,6 +511,144 @@ export interface paths {
         get: operations["health_api_v1_health_get"];
         put?: never;
         post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/org": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Org
+         * @description The hospital group: its branches, their departments and wards.
+         */
+        get: operations["org_api_v1_org_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/org/consultants": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Consultants
+         * @description Treating doctors whose registration is checked (the discharge form's picker).
+         */
+        get: operations["consultants_api_v1_org_consultants_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/org/invites": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Invites */
+        get: operations["invites_api_v1_org_invites_get"];
+        put?: never;
+        /**
+         * Invite
+         * @description Invite a doctor or nurse. The answer holds the join link once; send it to them.
+         */
+        post: operations["invite_api_v1_org_invites_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/org/invites/{invite_id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post?: never;
+        /** Revoke */
+        delete: operations["revoke_api_v1_org_invites__invite_id__delete"];
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/org/staff": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Staff
+         * @description Staff at the branches this admin or superintendent runs.
+         */
+        get: operations["staff_api_v1_org_staff_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/org/staff/{user_id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        /**
+         * Patch Staff
+         * @description Switch an account off or back on.
+         */
+        patch: operations["patch_staff_api_v1_org_staff__user_id__patch"];
+        trace?: never;
+    };
+    "/api/v1/org/staff/{user_id}/verify": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Verify
+         * @description Mark a registration checked on the council's register.
+         */
+        post: operations["verify_api_v1_org_staff__user_id__verify_post"];
         delete?: never;
         options?: never;
         head?: never;
@@ -1063,6 +1265,11 @@ export interface paths {
 export type webhooks = Record<string, never>;
 export interface components {
     schemas: {
+        /** AcceptIn */
+        AcceptIn: {
+            /** Password */
+            password: string;
+        };
         /** ActionResult */
         ActionResult: {
             discharge_status: components["schemas"]["DischargeStatus"];
@@ -1075,7 +1282,7 @@ export interface components {
          * ActorType
          * @enum {string}
          */
-        ActorType: "system" | "doctor" | "nurse" | "patient" | "carer";
+        ActorType: "system" | "doctor" | "nurse" | "staff" | "patient" | "carer";
         /**
          * Adherence
          * @description Doses sent so far and how many the patient marked taken.
@@ -1138,12 +1345,76 @@ export interface components {
              */
             outcome: "approved" | "already_approved";
         };
+        /** Assignment */
+        Assignment: {
+            /** Branch */
+            branch: string;
+            /** Department */
+            department: string | null;
+            /** Designation Label */
+            designation_label: string;
+            /** Is Primary */
+            is_primary: boolean;
+            /** Note */
+            note: string | null;
+            /** Reports To */
+            reports_to: string | null;
+            /** Ward */
+            ward: string | null;
+        };
         /** AuthOptions */
         AuthOptions: {
             /** Demo Login */
             demo_login: boolean;
             /** Signup */
             signup: boolean;
+        };
+        /** BranchOut */
+        BranchOut: {
+            /** Address */
+            address: string;
+            /** Beds */
+            beds: number | null;
+            /** Departments */
+            departments: components["schemas"]["DepartmentOut"][];
+            /** Emergency Phone */
+            emergency_phone: string;
+            /** Hfr Id */
+            hfr_id: string | null;
+            /**
+             * Id
+             * Format: uuid
+             */
+            id: string;
+            /** Kpme Reg No */
+            kpme_reg_no: string | null;
+            /** Kpme Valid Until */
+            kpme_valid_until: string | null;
+            /** Nabh Cert No */
+            nabh_cert_no: string | null;
+            /** Nabh Level */
+            nabh_level: string | null;
+            /** Nabh Valid Until */
+            nabh_valid_until: string | null;
+            /** Name */
+            name: string;
+            /** Phone */
+            phone: string;
+            /** Pin Code */
+            pin_code: string;
+            /** Short Code */
+            short_code: string;
+            /** Wards */
+            wards: components["schemas"]["WardOut"][];
+        };
+        /** BranchRef */
+        BranchRef: {
+            /** Id */
+            id: string;
+            /** Name */
+            name: string;
+            /** Short Code */
+            short_code: string;
         };
         /** BriefLine */
         BriefLine: {
@@ -1286,6 +1557,23 @@ export interface components {
          * @enum {string}
          */
         ConfirmOutcome: "sent" | "say_again" | "unclear";
+        /**
+         * Consultant
+         * @description For the discharge form's "Treating consultant" picker.
+         */
+        Consultant: {
+            /** Department Ids */
+            department_ids: string[];
+            /** Designation Label */
+            designation_label: string;
+            /**
+             * Id
+             * Format: uuid
+             */
+            id: string;
+            /** Name */
+            name: string;
+        };
         /** Contact */
         Contact: {
             /** Name */
@@ -1307,11 +1595,45 @@ export interface components {
             /** Template Name */
             template_name: string;
         };
+        /** DemoPerson */
+        DemoPerson: {
+            /** Branch */
+            branch: string;
+            /** Designation Label */
+            designation_label: string;
+            /** Key */
+            key: string;
+            /** Name */
+            name: string;
+            /** Where */
+            where: string;
+        };
+        /** DepartmentOut */
+        DepartmentOut: {
+            /**
+             * Id
+             * Format: uuid
+             */
+            id: string;
+            /** Name */
+            name: string;
+            /** Phone */
+            phone: string | null;
+        };
+        /**
+         * Designation
+         * @description What a staff member is called in the hospital, and so what they can see and do
+         *     (core/permissions.py). Role stays the coarse family that older checks use.
+         * @enum {string}
+         */
+        Designation: "org_admin" | "group_medical_director" | "quality_manager" | "medical_superintendent" | "nursing_superintendent" | "care_coordinator" | "front_desk" | "hod" | "consultant" | "resident" | "nurse_in_charge" | "staff_nurse" | "pharmacist" | "dietitian" | "physiotherapist";
         /**
          * DischargeCard
          * @description The editable card the doctor sees. Every field may still be empty while drafting.
          */
         "DischargeCard-Input": {
+            /** Admitted On */
+            admitted_on?: string | null;
             /** Age */
             age?: number | null;
             /** Allergies */
@@ -1321,12 +1643,16 @@ export interface components {
              * @default false
              */
             allergy_checked: boolean;
+            /** Bed */
+            bed?: string | null;
             /** Carer Phone */
             carer_phone?: string | null;
             /** Checked Medicines */
             checked_medicines?: string[];
             /** Conditions */
             conditions?: string[];
+            /** Consultant Id */
+            consultant_id?: string | null;
             /** Diagnosis */
             diagnosis?: string | null;
             /** Extra Instructions */
@@ -1351,12 +1677,18 @@ export interface components {
             template_id?: string | null;
             /** Template Name */
             template_name?: string | null;
+            /** Uhid */
+            uhid?: string | null;
+            /** Ward Id */
+            ward_id?: string | null;
         };
         /**
          * DischargeCard
          * @description The editable card the doctor sees. Every field may still be empty while drafting.
          */
         "DischargeCard-Output": {
+            /** Admitted On */
+            admitted_on: string | null;
             /** Age */
             age: number | null;
             /** Allergies */
@@ -1366,12 +1698,16 @@ export interface components {
              * @default false
              */
             allergy_checked: boolean;
+            /** Bed */
+            bed: string | null;
             /** Carer Phone */
             carer_phone: string | null;
             /** Checked Medicines */
             checked_medicines: string[];
             /** Conditions */
             conditions: string[];
+            /** Consultant Id */
+            consultant_id: string | null;
             /** Diagnosis */
             diagnosis: string | null;
             /** Extra Instructions */
@@ -1396,11 +1732,17 @@ export interface components {
             template_id: string | null;
             /** Template Name */
             template_name: string | null;
+            /** Uhid */
+            uhid: string | null;
+            /** Ward Id */
+            ward_id: string | null;
         };
         /** DischargeListItem */
         DischargeListItem: {
             /** Age */
             age: number | null;
+            /** Alert Escalated Text */
+            alert_escalated_text: string | null;
             /** Alert Escalated To */
             alert_escalated_to: string | null;
             /**
@@ -1414,11 +1756,17 @@ export interface components {
             alert_since: string | null;
             /** Approved At */
             approved_at: string | null;
+            /** Bed */
+            bed: string | null;
+            /** Branch Code */
+            branch_code: string | null;
             /**
              * Card Unheard
              * @default false
              */
             card_unheard: boolean;
+            /** Consultant */
+            consultant: string | null;
             /**
              * Discharged On
              * Format: date
@@ -1451,6 +1799,10 @@ export interface components {
             status: components["schemas"]["DischargeStatus"];
             /** Template Name */
             template_name: string;
+            /** Uhid */
+            uhid: string | null;
+            /** Ward */
+            ward: string | null;
         };
         /** DischargeOut */
         DischargeOut: {
@@ -1479,6 +1831,7 @@ export interface components {
              */
             id: string;
             patient: components["schemas"]["PatientRef"];
+            placement: components["schemas"]["Placement"];
             /** Recovery Day */
             recovery_day: number;
             status: components["schemas"]["DischargeStatus"];
@@ -1572,6 +1925,96 @@ export interface components {
             /** Phone */
             phone: string | null;
         };
+        /** InviteIn */
+        InviteIn: {
+            /**
+             * Branch Id
+             * Format: uuid
+             */
+            branch_id: string;
+            /** Council */
+            council?: string | null;
+            /** Department Id */
+            department_id?: string | null;
+            designation: components["schemas"]["Designation"];
+            /** Email */
+            email: string;
+            /** Employee Id */
+            employee_id?: string | null;
+            /** Name */
+            name: string;
+            /** Phone */
+            phone: string;
+            /** Qualifications */
+            qualifications?: string | null;
+            /** Registration No */
+            registration_no?: string | null;
+            /** Registration Year */
+            registration_year?: number | null;
+            /** Reports To Id */
+            reports_to_id?: string | null;
+            /** Specialty */
+            specialty?: string | null;
+            /** Title */
+            title: string;
+            /** Ward Id */
+            ward_id?: string | null;
+        };
+        /** InviteOut */
+        InviteOut: {
+            /** Branch */
+            branch: string;
+            /** Department */
+            department: string | null;
+            /** Designation Label */
+            designation_label: string;
+            /** Email */
+            email: string;
+            /**
+             * Expires At
+             * Format: date-time
+             */
+            expires_at: string;
+            /**
+             * Id
+             * Format: uuid
+             */
+            id: string;
+            /** Invited By */
+            invited_by: string;
+            /** Link */
+            link: string | null;
+            /** Name */
+            name: string;
+            /** Ward */
+            ward: string | null;
+        };
+        /** InviteView */
+        InviteView: {
+            /** Branch */
+            branch: string;
+            /** Department */
+            department: string | null;
+            /** Designation Label */
+            designation_label: string;
+            /** Email */
+            email: string;
+            /** Employee Id */
+            employee_id: string | null;
+            /**
+             * Expires At
+             * Format: date-time
+             */
+            expires_at: string;
+            /** Hospital */
+            hospital: string;
+            /** Invited By */
+            invited_by: string;
+            /** Name */
+            name: string;
+            /** Ward */
+            ward: string | null;
+        };
         /**
          * JobStatus
          * @enum {string}
@@ -1592,20 +2035,47 @@ export interface components {
             /** Language */
             language: string;
         };
-        /** LoginIn */
+        /**
+         * LoginIn
+         * @description Work email or employee ID ("VH-JYN-1042") in login; email is the older field name.
+         */
         LoginIn: {
             /** Email */
-            email: string;
+            email?: string | null;
+            /** Login */
+            login?: string | null;
             /** Password */
             password: string;
         };
         /** Me */
         Me: {
+            branch?: components["schemas"]["BranchRef"] | null;
+            /**
+             * Branches
+             * @default []
+             */
+            branches: components["schemas"]["BranchRef"][];
+            /**
+             * Can
+             * @default []
+             */
+            can: string[];
             /**
              * Demo
              * @default false
              */
             demo: boolean;
+            /** Department */
+            department?: string | null;
+            /** Designation */
+            designation?: string | null;
+            /**
+             * Designation Label
+             * @default
+             */
+            designation_label: string;
+            /** Employee Id */
+            employee_id?: string | null;
             /** Hospital */
             hospital: string;
             /** Id */
@@ -1614,6 +2084,15 @@ export interface components {
             name: string;
             /** Role */
             role: string;
+            /** Title */
+            title?: string | null;
+            /**
+             * Views
+             * @default []
+             */
+            views: string[];
+            /** Ward */
+            ward?: string | null;
         };
         /** Medicine */
         "Medicine-Input": {
@@ -1664,6 +2143,20 @@ export interface components {
             remedy_en: string;
             /** Symptom En */
             symptom_en: string;
+        };
+        /** OrgOut */
+        OrgOut: {
+            /** Branches */
+            branches: components["schemas"]["BranchOut"][];
+            /**
+             * Id
+             * Format: uuid
+             */
+            id: string;
+            /** Legal Name */
+            legal_name: string | null;
+            /** Name */
+            name: string;
         };
         /**
          * Outcome
@@ -1717,6 +2210,34 @@ export interface components {
             name: string;
             /** Preferred Language */
             preferred_language: string;
+        };
+        /**
+         * Placement
+         * @description Where the patient was admitted and who looks after them, as the record shows it.
+         */
+        Placement: {
+            /** Admitted On */
+            admitted_on: string | null;
+            /** Bed */
+            bed: string | null;
+            /** Branch */
+            branch: string | null;
+            /** Branch Code */
+            branch_code: string | null;
+            /** Consultant */
+            consultant: string | null;
+            /** Department */
+            department: string | null;
+            /** Ip Number */
+            ip_number: string | null;
+            /** Prepared By */
+            prepared_by: string | null;
+            /** Uhid */
+            uhid: string | null;
+            /** Ward */
+            ward: string | null;
+            /** Ward Phone */
+            ward_phone: string | null;
         };
         /**
          * ProviderKind
@@ -2119,6 +2640,46 @@ export interface components {
             /** Text */
             text: string;
         };
+        /** StaffOut */
+        StaffOut: {
+            /** Active */
+            active: boolean;
+            /** Assignments */
+            assignments: components["schemas"]["Assignment"][];
+            /** Council */
+            council: string | null;
+            designation: components["schemas"]["Designation"] | null;
+            /** Designation Label */
+            designation_label: string;
+            /** Email */
+            email: string | null;
+            /** Employee Id */
+            employee_id: string | null;
+            /**
+             * Id
+             * Format: uuid
+             */
+            id: string;
+            /** Name */
+            name: string;
+            /** Phone */
+            phone: string | null;
+            /** Qualifications */
+            qualifications: string | null;
+            /** Registration No */
+            registration_no: string | null;
+            /** Registration Verified At */
+            registration_verified_at: string | null;
+            /** Registration Verified By */
+            registration_verified_by: string | null;
+            /** Registration Year */
+            registration_year: number | null;
+        };
+        /** StaffPatch */
+        StaffPatch: {
+            /** Active */
+            active: boolean;
+        };
         /** StaffPushIn */
         StaffPushIn: {
             /** Endpoint */
@@ -2482,6 +3043,22 @@ export interface components {
             name: string;
             type: components["schemas"]["ActorType"];
         };
+        /** WardOut */
+        WardOut: {
+            /** Department Id */
+            department_id: string | null;
+            /** Floor */
+            floor: string | null;
+            /**
+             * Id
+             * Format: uuid
+             */
+            id: string;
+            /** Name */
+            name: string;
+            /** Phone */
+            phone: string;
+        };
         /** Medicine */
         app__ai__tasks__extract_template__schema__Medicine: {
             /** Dose */
@@ -2579,6 +3156,7 @@ export interface operations {
         parameters: {
             query?: {
                 role?: "doctor" | "nurse";
+                person?: string | null;
             };
             header?: never;
             path?: never;
@@ -2588,6 +3166,92 @@ export interface operations {
         responses: {
             /** @description Successful Response */
             200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Me"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    demo_people_api_v1_auth_demo_people_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["DemoPerson"][];
+                };
+            };
+        };
+    };
+    invite_api_v1_auth_invite__token__get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                token: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["InviteView"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    accept_api_v1_auth_invite__token__accept_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                token: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["AcceptIn"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            201: {
                 headers: {
                     [name: string]: unknown;
                 };
@@ -2909,6 +3573,10 @@ export interface operations {
                 status?: components["schemas"]["DischargeStatus"] | null;
                 /** @description Search by patient name */
                 q?: string | null;
+                /** @description Whose patients; empty: the person's default view */
+                view?: ("mine" | "department" | "ward" | "branch" | "org") | null;
+                branch_id?: string | null;
+                department_id?: string | null;
             };
             header?: never;
             path?: never;
@@ -3288,6 +3956,214 @@ export interface operations {
                     "application/json": {
                         [key: string]: string;
                     };
+                };
+            };
+        };
+    };
+    org_api_v1_org_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["OrgOut"];
+                };
+            };
+        };
+    };
+    consultants_api_v1_org_consultants_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Consultant"][];
+                };
+            };
+        };
+    };
+    invites_api_v1_org_invites_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["InviteOut"][];
+                };
+            };
+        };
+    };
+    invite_api_v1_org_invites_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["InviteIn"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["InviteOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    revoke_api_v1_org_invites__invite_id__delete: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                invite_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    staff_api_v1_org_staff_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["StaffOut"][];
+                };
+            };
+        };
+    };
+    patch_staff_api_v1_org_staff__user_id__patch: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                user_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["StaffPatch"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["StaffOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    verify_api_v1_org_staff__user_id__verify_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                user_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["StaffOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
                 };
             };
         };

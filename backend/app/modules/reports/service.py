@@ -14,7 +14,7 @@ from pathlib import Path
 from typing import Any
 
 import yaml
-from sqlalchemy import select
+from sqlalchemy import ColumnElement, select
 from sqlalchemy.orm import Session
 
 from app.ai.registry import run_task
@@ -356,13 +356,17 @@ def list_reports(
     status: ReportStatus | None = None,
     report_type: ReportType | None = None,
     discharge_id: uuid.UUID | None = None,
+    visible: ColumnElement[bool] | None = None,
 ) -> list[ReportListItem]:
+    """visible: which discharges the signed-in person may see (core/permissions.visible)."""
     query = (
         select(Report, Discharge, Patient)
         .join(Discharge, Discharge.id == Report.discharge_id)
         .join(Patient, Patient.id == Discharge.patient_id)
         .where(Report.hospital_id == hospital_id, Report.confirmed_by_patient.is_(True))
     )
+    if visible is not None:
+        query = query.where(visible)
     if status is not None:
         query = query.where(Report.status == status)
     if report_type is not None:
