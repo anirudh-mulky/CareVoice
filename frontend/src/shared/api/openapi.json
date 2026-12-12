@@ -2822,6 +2822,27 @@
         "title": "Outcome",
         "type": "string"
       },
+      "PasswordIn": {
+        "properties": {
+          "current_password": {
+            "maxLength": 200,
+            "title": "Current Password",
+            "type": "string"
+          },
+          "new_password": {
+            "maxLength": 200,
+            "minLength": 10,
+            "title": "New Password",
+            "type": "string"
+          }
+        },
+        "required": [
+          "current_password",
+          "new_password"
+        ],
+        "title": "PasswordIn",
+        "type": "object"
+      },
       "PatientHome": {
         "properties": {
           "card": {
@@ -2957,6 +2978,101 @@
           "consented"
         ],
         "title": "PatientRef",
+        "type": "object"
+      },
+      "Person": {
+        "description": "One line of the staff directory: how colleagues reach each other.",
+        "properties": {
+          "branch": {
+            "title": "Branch",
+            "type": "string"
+          },
+          "department": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Department"
+          },
+          "designation_label": {
+            "title": "Designation Label",
+            "type": "string"
+          },
+          "email": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Email"
+          },
+          "employee_id": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Employee Id"
+          },
+          "id": {
+            "format": "uuid",
+            "title": "Id",
+            "type": "string"
+          },
+          "is_me": {
+            "title": "Is Me",
+            "type": "boolean"
+          },
+          "name": {
+            "title": "Name",
+            "type": "string"
+          },
+          "phone": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Phone"
+          },
+          "ward": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Ward"
+          }
+        },
+        "required": [
+          "id",
+          "name",
+          "designation_label",
+          "employee_id",
+          "email",
+          "phone",
+          "branch",
+          "department",
+          "ward",
+          "is_me"
+        ],
+        "title": "Person",
         "type": "object"
       },
       "Placement": {
@@ -3099,6 +3215,118 @@
           "prepared_by"
         ],
         "title": "Placement",
+        "type": "object"
+      },
+      "Profile": {
+        "description": "Everything a staff member sees about themselves and where they work.",
+        "properties": {
+          "branches": {
+            "items": {
+              "$ref": "#/components/schemas/BranchOut"
+            },
+            "title": "Branches",
+            "type": "array"
+          },
+          "direct_reports": {
+            "items": {
+              "$ref": "#/components/schemas/Person"
+            },
+            "title": "Direct Reports",
+            "type": "array"
+          },
+          "hospital": {
+            "title": "Hospital",
+            "type": "string"
+          },
+          "hpr_id": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Hpr Id"
+          },
+          "joined_at": {
+            "format": "date-time",
+            "title": "Joined At",
+            "type": "string"
+          },
+          "legal_name": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Legal Name"
+          },
+          "me": {
+            "$ref": "#/components/schemas/StaffOut"
+          },
+          "other_branches": {
+            "items": {
+              "$ref": "#/components/schemas/BranchOut"
+            },
+            "title": "Other Branches",
+            "type": "array"
+          },
+          "reports_to": {
+            "items": {
+              "$ref": "#/components/schemas/Person"
+            },
+            "title": "Reports To",
+            "type": "array"
+          },
+          "specialty": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Specialty"
+          },
+          "teams": {
+            "items": {
+              "$ref": "#/components/schemas/Team"
+            },
+            "title": "Teams",
+            "type": "array"
+          },
+          "title": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Title"
+          }
+        },
+        "required": [
+          "me",
+          "title",
+          "specialty",
+          "hpr_id",
+          "joined_at",
+          "hospital",
+          "legal_name",
+          "branches",
+          "other_branches",
+          "teams",
+          "reports_to",
+          "direct_reports"
+        ],
+        "title": "Profile",
         "type": "object"
       },
       "ProviderKind": {
@@ -4630,6 +4858,74 @@
         "title": "TeachbackState",
         "type": "object"
       },
+      "Team": {
+        "description": "A department or ward the signed-in person belongs to, with who is in it.",
+        "properties": {
+          "branch": {
+            "title": "Branch",
+            "type": "string"
+          },
+          "floor": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Floor"
+          },
+          "head": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Head"
+          },
+          "kind": {
+            "title": "Kind",
+            "type": "string"
+          },
+          "name": {
+            "title": "Name",
+            "type": "string"
+          },
+          "people": {
+            "items": {
+              "$ref": "#/components/schemas/Person"
+            },
+            "title": "People",
+            "type": "array"
+          },
+          "phone": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Phone"
+          }
+        },
+        "required": [
+          "kind",
+          "name",
+          "branch",
+          "phone",
+          "floor",
+          "head",
+          "people"
+        ],
+        "title": "Team",
+        "type": "object"
+      },
       "Template": {
         "properties": {
           "donts": {
@@ -5990,6 +6286,41 @@
         ]
       }
     },
+    "/api/v1/auth/password": {
+      "post": {
+        "description": "Change your own password. Every other device is signed out; this one stays in.",
+        "operationId": "change_password_api_v1_auth_password_post",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/PasswordIn"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "204": {
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Change Password",
+        "tags": [
+          "auth"
+        ]
+      }
+    },
     "/api/v1/auth/push": {
       "get": {
         "description": "The web push public key for alert notifications; null when web push is off.",
@@ -6952,6 +7283,61 @@
         ]
       }
     },
+    "/api/v1/org/directory": {
+      "get": {
+        "description": "Colleagues at your branches, with work email and phone (the group admin: every branch).",
+        "operationId": "directory_api_v1_org_directory_get",
+        "parameters": [
+          {
+            "in": "query",
+            "name": "branch_id",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "format": "uuid",
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Branch Id"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "items": {
+                    "$ref": "#/components/schemas/Person"
+                  },
+                  "title": "Response Directory Api V1 Org Directory Get",
+                  "type": "array"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Directory",
+        "tags": [
+          "org"
+        ]
+      }
+    },
     "/api/v1/org/invites": {
       "get": {
         "operationId": "invites_api_v1_org_invites_get",
@@ -7048,6 +7434,28 @@
           }
         },
         "summary": "Revoke",
+        "tags": [
+          "org"
+        ]
+      }
+    },
+    "/api/v1/org/me": {
+      "get": {
+        "description": "The signed-in person's record, their branch, their team and who they report to.",
+        "operationId": "my_profile_api_v1_org_me_get",
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Profile"
+                }
+              }
+            },
+            "description": "Successful Response"
+          }
+        },
+        "summary": "My Profile",
         "tags": [
           "org"
         ]

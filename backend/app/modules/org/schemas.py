@@ -123,3 +123,47 @@ class InviteOut(Schema):
 
 class StaffPatch(Schema):
     active: bool
+
+
+class Person(Schema):
+    """One line of the staff directory: how colleagues reach each other."""
+
+    id: uuid.UUID
+    name: str
+    designation_label: str
+    employee_id: str | None
+    email: str | None
+    phone: str | None
+    branch: str
+    department: str | None
+    ward: str | None
+    is_me: bool
+
+
+class Team(Schema):
+    """A department or ward the signed-in person belongs to, with who is in it."""
+
+    kind: str  # "department" or "ward"
+    name: str
+    branch: str
+    phone: str | None
+    floor: str | None
+    head: str | None  # HOD or nurse in-charge
+    people: list[Person]
+
+
+class Profile(Schema):
+    """Everything a staff member sees about themselves and where they work."""
+
+    me: StaffOut
+    title: str | None
+    specialty: str | None
+    hpr_id: str | None
+    joined_at: datetime
+    hospital: str
+    legal_name: str | None
+    branches: list[BranchOut]  # the branches they work at, full details
+    other_branches: list[BranchOut]  # the rest of the group, for referrals
+    teams: list[Team]
+    reports_to: list[Person]
+    direct_reports: list[Person]

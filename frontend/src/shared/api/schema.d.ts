@@ -152,6 +152,26 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/auth/password": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Change Password
+         * @description Change your own password. Every other device is signed out; this one stays in.
+         */
+        post: operations["change_password_api_v1_auth_password_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/auth/push": {
         parameters: {
             query?: never;
@@ -557,6 +577,26 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/org/directory": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Directory
+         * @description Colleagues at your branches, with work email and phone (the group admin: every branch).
+         */
+        get: operations["directory_api_v1_org_directory_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/org/invites": {
         parameters: {
             query?: never;
@@ -590,6 +630,26 @@ export interface paths {
         post?: never;
         /** Revoke */
         delete: operations["revoke_api_v1_org_invites__invite_id__delete"];
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/org/me": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * My Profile
+         * @description The signed-in person's record, their branch, their team and who they report to.
+         */
+        get: operations["my_profile_api_v1_org_me_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
         options?: never;
         head?: never;
         patch?: never;
@@ -2163,6 +2223,13 @@ export interface components {
          * @enum {string}
          */
         Outcome: "understood" | "try_again" | "needs_followup";
+        /** PasswordIn */
+        PasswordIn: {
+            /** Current Password */
+            current_password: string;
+            /** New Password */
+            new_password: string;
+        };
         /** PatientHome */
         PatientHome: {
             card: components["schemas"]["CareCard"];
@@ -2212,6 +2279,35 @@ export interface components {
             preferred_language: string;
         };
         /**
+         * Person
+         * @description One line of the staff directory: how colleagues reach each other.
+         */
+        Person: {
+            /** Branch */
+            branch: string;
+            /** Department */
+            department: string | null;
+            /** Designation Label */
+            designation_label: string;
+            /** Email */
+            email: string | null;
+            /** Employee Id */
+            employee_id: string | null;
+            /**
+             * Id
+             * Format: uuid
+             */
+            id: string;
+            /** Is Me */
+            is_me: boolean;
+            /** Name */
+            name: string;
+            /** Phone */
+            phone: string | null;
+            /** Ward */
+            ward: string | null;
+        };
+        /**
          * Placement
          * @description Where the patient was admitted and who looks after them, as the record shows it.
          */
@@ -2238,6 +2334,38 @@ export interface components {
             ward: string | null;
             /** Ward Phone */
             ward_phone: string | null;
+        };
+        /**
+         * Profile
+         * @description Everything a staff member sees about themselves and where they work.
+         */
+        Profile: {
+            /** Branches */
+            branches: components["schemas"]["BranchOut"][];
+            /** Direct Reports */
+            direct_reports: components["schemas"]["Person"][];
+            /** Hospital */
+            hospital: string;
+            /** Hpr Id */
+            hpr_id: string | null;
+            /**
+             * Joined At
+             * Format: date-time
+             */
+            joined_at: string;
+            /** Legal Name */
+            legal_name: string | null;
+            me: components["schemas"]["StaffOut"];
+            /** Other Branches */
+            other_branches: components["schemas"]["BranchOut"][];
+            /** Reports To */
+            reports_to: components["schemas"]["Person"][];
+            /** Specialty */
+            specialty: string | null;
+            /** Teams */
+            teams: components["schemas"]["Team"][];
+            /** Title */
+            title: string | null;
         };
         /**
          * ProviderKind
@@ -2777,6 +2905,26 @@ export interface components {
             question: string;
             /** Tries Used */
             tries_used: number;
+        };
+        /**
+         * Team
+         * @description A department or ward the signed-in person belongs to, with who is in it.
+         */
+        Team: {
+            /** Branch */
+            branch: string;
+            /** Floor */
+            floor: string | null;
+            /** Head */
+            head: string | null;
+            /** Kind */
+            kind: string;
+            /** Name */
+            name: string;
+            /** People */
+            people: components["schemas"]["Person"][];
+            /** Phone */
+            phone: string | null;
         };
         /** Template */
         Template: {
@@ -3357,6 +3505,37 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["AuthOptions"];
+                };
+            };
+        };
+    };
+    change_password_api_v1_auth_password_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["PasswordIn"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
                 };
             };
         };
@@ -4000,6 +4179,37 @@ export interface operations {
             };
         };
     };
+    directory_api_v1_org_directory_get: {
+        parameters: {
+            query?: {
+                branch_id?: string | null;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Person"][];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
     invites_api_v1_org_invites_get: {
         parameters: {
             query?: never;
@@ -4078,6 +4288,26 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    my_profile_api_v1_org_me_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Profile"];
                 };
             };
         };

@@ -45,7 +45,10 @@ from app.modules.org.schemas import (
     InviteIn,
     InviteOut,
     OrgOut,
+    Person,
+    Profile,
     StaffOut,
+    Team,
     WardOut,
 )
 
@@ -216,41 +219,50 @@ def staff_list(session: Session, staff: Staff) -> list[StaffOut]:
         mine = [a for a in assignments if a.user_id == u.id]
         if managed is not None and not any(a.branch_id in managed for a in mine):
             continue
-        out.append(
-            StaffOut(
-                id=u.id,
-                name=display_name(u),
-                designation=u.designation,
-                designation_label=permissions.DESIGNATION_LABEL[u.designation]
-                if u.designation
-                else u.role.value.capitalize(),
-                employee_id=u.employee_id,
-                email=u.email,
-                phone=u.phone,
-                qualifications=u.qualifications,
-                council=u.council,
-                registration_no=u.registration_no,
-                registration_year=u.registration_year,
-                registration_verified_at=u.registration_verified_at,
-                registration_verified_by=names.get(u.registration_verified_by_id)
-                if u.registration_verified_by_id
-                else None,
-                active=u.active is not False,
-                assignments=[
-                    Assignment(
-                        branch=branches.get(a.branch_id, ""),
-                        department=departments.get(a.department_id) if a.department_id else None,
-                        ward=wards.get(a.ward_id) if a.ward_id else None,
-                        designation_label=permissions.DESIGNATION_LABEL[a.designation],
-                        is_primary=a.is_primary,
-                        reports_to=names.get(a.reports_to_id) if a.reports_to_id else None,
-                        note=a.note,
-                    )
-                    for a in sorted(mine, key=lambda a: not a.is_primary)
-                ],
-            )
-        )
+        out.append(_staff_out(u, mine, names, branches, departments, wards))
     return out
+
+
+def _staff_out(
+    u: User,
+    mine: list[StaffAssignment],
+    names: dict[uuid.UUID, str],
+    branches: dict[uuid.UUID, str],
+    departments: dict[uuid.UUID, str],
+    wards: dict[uuid.UUID, str],
+) -> StaffOut:
+    return StaffOut(
+        id=u.id,
+        name=display_name(u),
+        designation=u.designation,
+        designation_label=permissions.DESIGNATION_LABEL[u.designation]
+        if u.designation
+        else u.role.value.capitalize(),
+        employee_id=u.employee_id,
+        email=u.email,
+        phone=u.phone,
+        qualifications=u.qualifications,
+        council=u.council,
+        registration_no=u.registration_no,
+        registration_year=u.registration_year,
+        registration_verified_at=u.registration_verified_at,
+        registration_verified_by=names.get(u.registration_verified_by_id)
+        if u.registration_verified_by_id
+        else None,
+        active=u.active is not False,
+        assignments=[
+            Assignment(
+                branch=branches.get(a.branch_id, ""),
+                department=departments.get(a.department_id) if a.department_id else None,
+                ward=wards.get(a.ward_id) if a.ward_id else None,
+                designation_label=permissions.DESIGNATION_LABEL[a.designation],
+                is_primary=a.is_primary,
+                reports_to=names.get(a.reports_to_id) if a.reports_to_id else None,
+                note=a.note,
+            )
+            for a in sorted(mine, key=lambda a: not a.is_primary)
+        ],
+    )
 
 
 def _require_admin(staff: Staff) -> None:
@@ -461,3 +473,196 @@ def revoke_invite(session: Session, bus: EventBus, staff: Staff, invite_id: uuid
         invite.demo_token = None
         _publish(session, bus, staff, INVITE_REVOKED, {"invite_id": str(invite.id)})
     session.flush()
+
+
+# --- Profile and directory -----------------------------------------------------------------
+
+
+def _lookups(
+    session: Session, staff: Staff
+) -> tuple[
+    list[User],
+    list[StaffAssignment],
+    dict[uuid.UUID, str],
+    dict[uuid.UUID, str],
+    dict[uuid.UUID, str],
+    dict[uuid.UUID, str],
+]:
+    users = list(
+        session.scalars(
+            select(User).where(User.hospital_id == staff.hospital_id).order_by(User.name)
+        )
+    )
+    assignments = list(
+        session.scalars(
+            select(StaffAssignment).where(
+                StaffAssignment.hospital_id == staff.hospital_id,
+                StaffAssignment.active.is_not(False),
+            )
+        )
+    )
+    names = {u.id: display_name(u) for u in users}
+    branches = {b.id: b.name for b in session.scalars(select(Branch))}
+    departments = {d.id: d.name for d in session.scalars(select(Department))}
+    wards = {w.id: w.name for w in session.scalars(select(Ward))}
+    return users, assignments, names, branches, departments, wards
+
+
+def _person(
+    u: User,
+    a: StaffAssignment | None,
+    staff: Staff,
+    branches: dict[uuid.UUID, str],
+    departments: dict[uuid.UUID, str],
+    wards: dict[uuid.UUID, str],
+) -> Person:
+    label = permissions.DESIGNATION_LABEL.get(a.designation if a else u.designation)  # type: ignore[arg-type]
+    return Person(
+        id=u.id,
+        name=display_name(u),
+        designation_label=label or u.role.value.capitalize(),
+        employee_id=u.employee_id,
+        email=u.email,
+        phone=u.phone,
+        branch=branches.get(a.branch_id, "") if a and a.branch_id else "Head office",
+        department=departments.get(a.department_id) if a and a.department_id else None,
+        ward=wards.get(a.ward_id) if a and a.ward_id else None,
+        is_me=u.id == staff.id,
+    )
+
+
+def _primary(assignments: list[StaffAssignment], user_id: uuid.UUID) -> StaffAssignment | None:
+    mine = [a for a in assignments if a.user_id == user_id]
+    return next((a for a in mine if a.is_primary), mine[0] if mine else None)
+
+
+def _sees_all(staff: Staff) -> bool:
+    """Group-level roles, and older accounts with no branch, see every branch."""
+    return staff.designation in GROUP_LEVEL - {D.medical_superintendent} or not staff.branch_ids
+
+
+def directory(session: Session, staff: Staff, branch_id: uuid.UUID | None = None) -> list[Person]:
+    """Active colleagues at the branches this person works at (the group admin: every branch),
+    one line per branch they work at, so a visiting consultant shows at both."""
+    if branch_id is not None and not _sees_all(staff) and branch_id not in staff.branch_ids:
+        raise AppError(403, "not_your_branch", "You can only see the directory of your own branch.")
+    users, assignments, _, branches, departments, wards = _lookups(session, staff)
+    by_id = {u.id: u for u in users if u.active is not False}
+    out: list[Person] = []
+    for a in assignments:
+        u = by_id.get(a.user_id)
+        if u is None:
+            continue
+        if branch_id is not None and a.branch_id != branch_id:
+            continue
+        if branch_id is None and not _sees_all(staff) and a.branch_id not in staff.branch_ids:
+            continue
+        out.append(_person(u, a, staff, branches, departments, wards))
+    out.sort(key=lambda p: (p.branch, p.department or p.ward or "~", p.name))
+    return out
+
+
+def profile(session: Session, staff: Staff) -> Profile:
+    users, assignments, names, branches, departments, wards = _lookups(session, staff)
+    me = next(u for u in users if u.id == staff.id)
+    mine = [a for a in assignments if a.user_id == me.id]
+    by_id = {u.id: u for u in users if u.active is not False}
+    structure = org(session, staff)
+    my_branch_ids = {a.branch_id for a in mine if a.branch_id}
+    all_branches = _sees_all(staff)
+
+    # Teams: each department and ward I am assigned to, with its people and head.
+    teams: list[Team] = []
+    dept_rows = {d.id: d for d in session.scalars(select(Department))}
+    ward_rows = {w.id: w for w in session.scalars(select(Ward))}
+    seen: set[tuple[str, uuid.UUID]] = set()
+    for a in sorted(mine, key=lambda a: not a.is_primary):
+        for kind, unit_id in (("ward", a.ward_id), ("department", a.department_id)):
+            if unit_id is None or (kind, unit_id) in seen:
+                continue
+            if kind == "department" and a.ward_id is not None:
+                continue  # a nurse's team is the ward, not the whole department
+            seen.add((kind, unit_id))
+            members = [
+                x
+                for x in assignments
+                if (x.ward_id if kind == "ward" else x.department_id) == unit_id
+            ]
+            heads = {D.hod} if kind == "department" else {D.nurse_in_charge}
+            head = next(
+                (
+                    names[x.user_id]
+                    for x in members
+                    if x.designation in heads and x.user_id in by_id
+                ),
+                None,
+            )
+            people = [
+                _person(by_id[x.user_id], x, staff, branches, departments, wards)
+                for x in members
+                if x.user_id in by_id
+            ]
+            people.sort(key=lambda p: (SENIOR.get(p.designation_label, 9), p.name))
+            if kind == "ward":
+                w = ward_rows[unit_id]
+                teams.append(
+                    Team(
+                        kind=kind,
+                        name=w.name,
+                        branch=branches.get(w.branch_id, ""),
+                        phone=w.phone,
+                        floor=w.floor,
+                        head=head,
+                        people=people,
+                    )
+                )
+            else:
+                d = dept_rows[unit_id]
+                teams.append(
+                    Team(
+                        kind=kind,
+                        name=d.name,
+                        branch=branches.get(d.branch_id, ""),
+                        phone=d.phone,
+                        floor=None,
+                        head=head,
+                        people=people,
+                    )
+                )
+
+    boss_ids = {a.reports_to_id for a in mine if a.reports_to_id}
+    reports_to = [
+        _person(by_id[i], _primary(assignments, i), staff, branches, departments, wards)
+        for i in boss_ids
+        if i in by_id
+    ]
+    direct = [
+        _person(by_id[a.user_id], a, staff, branches, departments, wards)
+        for a in assignments
+        if a.reports_to_id == me.id and a.user_id in by_id
+    ]
+    return Profile(
+        me=_staff_out(me, mine, names, branches, departments, wards),
+        title=me.title,
+        specialty=me.specialty,
+        hpr_id=me.hpr_id,
+        joined_at=me.created_at,
+        hospital=structure.name,
+        legal_name=structure.legal_name,
+        branches=[b for b in structure.branches if all_branches or b.id in my_branch_ids],
+        other_branches=[
+            b for b in structure.branches if not all_branches and b.id not in my_branch_ids
+        ],
+        teams=teams,
+        reports_to=sorted(reports_to, key=lambda p: p.name),
+        direct_reports=sorted(direct, key=lambda p: p.name),
+    )
+
+
+SENIOR = {
+    "Head of department": 0,
+    "Nurse in-charge": 0,
+    "Consultant": 1,
+    "Resident": 2,
+    "Staff nurse": 2,
+}

@@ -31,3 +31,25 @@ export const setActive = (userId: string, active: boolean) =>
       body: { active },
     }),
   );
+
+export type Profile = Schemas["Profile"];
+export type Person = Schemas["Person"];
+export type Team = Schemas["Team"];
+export type Branch = Schemas["BranchOut"];
+
+export const getProfile = () => unwrap(api.GET("/api/v1/org/me"));
+export const getDirectory = (branchId?: string) =>
+  unwrap(
+    api.GET("/api/v1/org/directory", {
+      params: { query: branchId ? { branch_id: branchId } : {} },
+    }),
+  );
+export const changePassword = (
+  current_password: string,
+  new_password: string,
+) =>
+  unwrap(
+    api.POST("/api/v1/auth/password", {
+      body: { current_password, new_password },
+    }),
+  );

@@ -31,7 +31,7 @@ from app.core.context import (
 )
 from app.core.db import get_session
 from app.core.errors import AppError
-from app.core.events import STAFF_JOINED, DomainEvent
+from app.core.events import PASSWORD_CHANGED, STAFF_JOINED, DomainEvent
 from app.core.models import (
     ActorType,
     Branch,
@@ -42,6 +42,7 @@ from app.core.models import (
     StaffAssignment,
     StaffInvite,
     StaffPushSubscription,
+    StaffSession,
     User,
     Ward,
 )
@@ -159,6 +160,11 @@ class InviteView(BaseModel):
 
 class AcceptIn(BaseModel):
     password: str = Field(min_length=10, max_length=200)
+
+
+class PasswordIn(BaseModel):
+    current_password: str = Field(max_length=200)
+    new_password: str = Field(min_length=10, max_length=200)
 
 
 def find_login(session: Session, login: str) -> User | None:
@@ -415,6 +421,43 @@ def build_auth_router() -> APIRouter:
         )
         start_session(session, user, request, response)
         return _me(session, user.id)
+
+    @router.post("/password", status_code=204)
+    def change_password(
+        body: PasswordIn,
+        request: Request,
+        session: Session = Depends(get_session),
+    ) -> Response:
+        """Change your own password. Every other device is signed out; this one stays in."""
+        limit(request, "password", 10, 300)
+        staff = staff_from_request(session, request)
+        if staff is None:
+            raise AppError(401, "not_signed_in", "Please sign in again.")
+        user = session.get(User, staff.id)
+        assert user is not None
+        if not verify_password(body.current_password, user.password_hash):
+            raise AppError(400, "wrong_password", "Your current password is not right.")
+        if body.new_password == body.current_password:
+            raise AppError(400, "same_password", "Pick a password you have not used here.")
+        user.password_hash = hash_password(body.new_password)
+        session.execute(
+            update(StaffSession)
+            .where(StaffSession.user_id == user.id, StaffSession.revoked_at.is_(None))
+            .values(revoked_at=datetime.now(UTC))
+        )
+        request.app.state.bus.publish(
+            session,
+            DomainEvent(
+                type=PASSWORD_CHANGED,
+                hospital_id=user.hospital_id,
+                actor_type=ActorType.staff,
+                actor_id=user.id,
+                payload={"name": display_name(user)},
+            ),
+        )
+        out = Response(status_code=204)
+        start_session(session, user, request, out)
+        return out
 
     @router.get("/push", response_model=StaffPushKey)
     def push_key(request: Request) -> StaffPushKey:
