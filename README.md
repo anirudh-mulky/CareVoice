@@ -270,7 +270,7 @@ in the host's variables (Railway), never in the repo.
 |---|---|---|
 | `PROVIDER_MODE` | `demo` | `real` uses the keys below; any missing key falls back to demo and shows "Key not set" |
 | `SARVAM_API_KEY` | empty | Sarvam speech-to-text, voices and translation |
-| `GEMINI_API_KEY`, `GEMINI_VISION_MODEL` | empty, `gemini-3.8-flash` | reads photos and scanned PDFs of discharge summaries first, with the LLM as backup. Free tier: Google may use what is sent, so demo summaries only; real patients need a paid key |
+| `GEMINI_API_KEY`, `GEMINI_VISION_MODEL` | empty, `gemini-3.8-flash` | reads photos and scanned PDFs of discharge summaries first, and turns a multi-page case sheet into the case record (too big for Groq's free tier), with the LLM and then the rule reader as backups. Free tier: Google may use what is sent, so demo summaries only; real patients need a paid key |
 | `BHASHINI_USER_ID`, `BHASHINI_API_KEY` | empty | free translation with `TRANSLATE_PROVIDER=bhashini`; Sarvam is the backup |
 | `LLM_PROVIDER`, `LLM_MODEL`, `LLM_API_KEY` | empty | the AI that reads dictation and reports: `groq` (or `anthropic`); empty = the rule engine |
 | `FRONTEND_ORIGIN` | `http://localhost:5173` | allowed browser origin (CORS): set to the deploy's own URL |
