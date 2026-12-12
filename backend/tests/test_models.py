@@ -29,6 +29,9 @@ EXPECTED_TABLES = {
     "wards",
     "staff_assignments",
     "staff_invites",
+    "case_uploads",
+    "case_pages",
+    "case_records",
 }
 
 
