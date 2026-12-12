@@ -4,9 +4,11 @@ Seed records use readable keys ("patient:ramesh") that map to stable UUIDs, so i
 and patient links are identical after every reset. All data is synthetic.
 """
 
+import hashlib
 import json
+import secrets
 import uuid
-from datetime import UTC, datetime, time, timedelta
+from datetime import UTC, date, datetime, time, timedelta
 from pathlib import Path
 from typing import Any
 
@@ -14,6 +16,7 @@ from sqlalchemy import func, select
 from sqlalchemy.orm import Session
 
 from app.core import models as m
+from app.core.config import Settings
 from app.core.db import Base, Database
 from app.core.events import (
     DEMO_DAY_ADVANCED,
@@ -23,14 +26,19 @@ from app.core.events import (
     DomainEvent,
     EventBus,
 )
+from app.core.seed_ids import seed_id as seed_id  # re-exported: tests use it from here
 
 SEED_DIR = Path(__file__).resolve().parents[2] / "seed"
-SEED_NAMESPACE = uuid.UUID("6f1c2b7e-3d4a-4c1e-9b8a-0c5e7d2f1a90")
 CONSENT_VERSION = "demo-v1"
 
 COUNTED_TABLES: dict[str, type[Base]] = {
     "hospitals": m.Hospital,
+    "branches": m.Branch,
+    "departments": m.Department,
+    "wards": m.Ward,
     "users": m.User,
+    "staff_assignments": m.StaffAssignment,
+    "staff_invites": m.StaffInvite,
     "patients": m.Patient,
     "carers": m.Carer,
     "templates": m.Template,
@@ -42,11 +50,6 @@ COUNTED_TABLES: dict[str, type[Base]] = {
     "scheduled_jobs": m.ScheduledJob,
     "access_tokens": m.AccessToken,
 }
-
-
-def seed_id(key: str) -> uuid.UUID:
-    """Stable UUID for a seed key, e.g. seed_id("patient:ramesh")."""
-    return uuid.uuid5(SEED_NAMESPACE, key)
 
 
 def _load(name: str, seed_dir: Path) -> list[dict[str, Any]]:
@@ -65,8 +68,32 @@ def counts(session: Session) -> dict[str, int]:
     }
 
 
-def seed(session: Session, now: datetime | None = None, seed_dir: Path = SEED_DIR) -> None:
-    """Insert the demo data. Call on an empty database (see seed_if_empty)."""
+def _id(key: str | None) -> uuid.UUID | None:
+    return seed_id(key) if key else None
+
+
+def _date(value: str | None) -> date | None:
+    return date.fromisoformat(value) if value else None
+
+
+def _password_hash(password: str | None) -> str | None:
+    if not password:
+        return None
+    from app.core.context import hash_password  # scrypt; only when a demo password is set
+
+    return hash_password(password)
+
+
+def seed(
+    session: Session,
+    now: datetime | None = None,
+    seed_dir: Path = SEED_DIR,
+    staff_password: str | None = None,
+) -> None:
+    """Insert the demo data. Call on an empty database (see seed_if_empty).
+
+    staff_password (DEMO_STAFF_PASSWORD, demo deploy only) lets every seeded person sign in
+    with their work email or employee ID; without it they can only use "Try as"."""
     now = now or datetime.now(UTC)
 
     for h in _load("hospitals", seed_dir):
@@ -74,25 +101,16 @@ def seed(session: Session, now: datetime | None = None, seed_dir: Path = SEED_DI
             m.Hospital(
                 id=seed_id(h["key"]),
                 name=h["name"],
+                legal_name=h.get("legal_name"),
+                short_code=h.get("short_code"),
                 city=h["city"],
                 phone=h.get("phone"),
                 default_languages=h["default_languages"],
             )
         )
     session.flush()
-
-    for u in _load("users", seed_dir):
-        session.add(
-            m.User(
-                id=seed_id(u["key"]),
-                hospital_id=seed_id(u["hospital"]),
-                name=u["name"],
-                role=m.Role(u["role"]),
-                phone=u.get("phone"),
-                email=u.get("email"),
-            )
-        )
-    session.flush()
+    _seed_hierarchy(session, seed_dir)
+    _seed_staff(session, seed_dir, now, _password_hash(staff_password))
 
     templates: dict[str, dict[str, Any]] = {}
     hospital_of_template: dict[str, uuid.UUID] = {}
@@ -114,6 +132,7 @@ def seed(session: Session, now: datetime | None = None, seed_dir: Path = SEED_DI
                 minor_symptoms=t["minor_symptoms"],
                 reminders=t["reminders"],
                 follow_up_day=t.get("follow_up_day"),
+                department_id=_id(t.get("department")),
             )
         )
     session.flush()
@@ -145,6 +164,12 @@ def seed(session: Session, now: datetime | None = None, seed_dir: Path = SEED_DI
                 preferred_language=p["preferred_language"],
                 consent_at=now - timedelta(days=5) if p.get("consented") else None,
                 consent_version=CONSENT_VERSION if p.get("consented") else None,
+                uhid=p.get("uhid"),
+                locality=p.get("locality"),
+                city=p.get("city"),
+                pin_code=p.get("pin_code"),
+                abha_address=p.get("abha_address"),
+                home_branch_id=_id(p.get("home_branch")),
             )
         )
     session.flush()
@@ -160,12 +185,159 @@ def seed(session: Session, now: datetime | None = None, seed_dir: Path = SEED_DI
                     relation=c["relation"],
                     phone=c.get("phone"),
                     preferred_language=c["preferred_language"],
+                    is_primary=c.get("is_primary"),
                 )
             )
     session.flush()
 
     for d in _load("discharges", seed_dir):
         _seed_discharge(session, d, templates, hospital_of_patient, now)
+    session.flush()
+
+
+def _seed_hierarchy(session: Session, seed_dir: Path) -> None:
+    """Branches, then their departments, then wards (each needs the one before)."""
+    for b in _load("branches", seed_dir):
+        session.add(
+            m.Branch(
+                id=seed_id(b["key"]),
+                hospital_id=seed_id(b["hospital"]),
+                name=b["name"],
+                short_code=b["short_code"],
+                address_line=b["address_line"],
+                locality=b["locality"],
+                city=b["city"],
+                district=b["district"],
+                state=b["state"],
+                pin_code=b["pin_code"],
+                phone=b["phone"],
+                emergency_phone=b["emergency_phone"],
+                kpme_reg_no=b.get("kpme_reg_no"),
+                kpme_valid_until=_date(b.get("kpme_valid_until")),
+                hfr_id=b.get("hfr_id"),
+                nabh_cert_no=b.get("nabh_cert_no"),
+                nabh_level=b.get("nabh_level"),
+                nabh_valid_from=_date(b.get("nabh_valid_from")),
+                nabh_valid_until=_date(b.get("nabh_valid_until")),
+                beds=b.get("beds"),
+            )
+        )
+    session.flush()
+    hospital_of: dict[str, uuid.UUID] = {
+        b["key"]: seed_id(b["hospital"]) for b in _load("branches", seed_dir)
+    }
+    for d in _load("departments", seed_dir):
+        session.add(
+            m.Department(
+                id=seed_id(d["key"]),
+                hospital_id=hospital_of[d["branch"]],
+                branch_id=seed_id(d["branch"]),
+                name=d["name"],
+                phone=d.get("phone"),
+            )
+        )
+    session.flush()
+    for w in _load("wards", seed_dir):
+        session.add(
+            m.Ward(
+                id=seed_id(w["key"]),
+                hospital_id=hospital_of[w["branch"]],
+                branch_id=seed_id(w["branch"]),
+                department_id=_id(w.get("department")),
+                name=w["name"],
+                floor=w.get("floor"),
+                phone=w["phone"],
+            )
+        )
+    session.flush()
+
+
+def _seed_staff(session: Session, seed_dir: Path, now: datetime, password_hash: str | None) -> None:
+    users = _load("users", seed_dir)
+    superintendent = {  # registrations are checked by the branch's medical superintendent
+        a["branch"]: u["key"]
+        for u in users
+        if u.get("designation") == "medical_superintendent"
+        for a in u.get("assignments", [])
+    }
+    group_admin = next((u["key"] for u in users if u.get("designation") == "org_admin"), None)
+    for u in users:
+        primary = next((a for a in u.get("assignments", []) if a.get("primary")), None)
+        session.add(
+            m.User(
+                id=seed_id(u["key"]),
+                hospital_id=seed_id(u["hospital"]),
+                title=u.get("title"),
+                name=u["name"],
+                role=m.Role(u["role"]),
+                designation=m.Designation(u["designation"]) if u.get("designation") else None,
+                employee_id=u.get("employee_id"),
+                phone=u.get("phone"),
+                email=u.get("email"),
+                password_hash=password_hash,
+                primary_branch_id=_id(primary["branch"]) if primary else None,
+                qualifications=u.get("qualifications"),
+                specialty=u.get("specialty"),
+                council=u.get("council"),
+                registration_no=u.get("registration_no"),
+                registration_year=u.get("registration_year"),
+                active=True,
+            )
+        )
+    session.flush()
+    for u in users:  # after every user exists: verifier and reports_to point at users
+        user = session.get(m.User, seed_id(u["key"]))
+        assert user is not None
+        primary = next((a for a in u.get("assignments", []) if a.get("primary")), None)
+        checked_by = superintendent.get(primary["branch"]) if primary else None
+        if checked_by == u["key"]:  # nobody checks their own registration: the group does
+            checked_by = group_admin
+        if u.get("registration_verified") and checked_by:
+            user.registration_verified_at = now - timedelta(days=30)
+            user.registration_verified_by_id = seed_id(checked_by)
+        for a in u.get("assignments", []):
+            session.add(
+                m.StaffAssignment(
+                    hospital_id=user.hospital_id,
+                    user_id=user.id,
+                    branch_id=seed_id(a["branch"]),
+                    department_id=_id(a.get("department")),
+                    ward_id=_id(a.get("ward")),
+                    designation=m.Designation(a.get("designation") or u["designation"]),
+                    is_primary=bool(a.get("primary")),
+                    reports_to_id=_id(a.get("reports_to")),
+                    note=a.get("note"),
+                )
+            )
+    session.flush()
+    for i in _load("invites", seed_dir):
+        token = secrets.token_urlsafe(24)
+        session.add(
+            m.StaffInvite(
+                id=seed_id(i["key"]),
+                hospital_id=seed_id(i["hospital"]),
+                title=i["title"],
+                name=i["name"],
+                email=i["email"],
+                phone=i["phone"],
+                employee_id=i.get("employee_id"),
+                designation=m.Designation(i["designation"]),
+                branch_id=seed_id(i["branch"]),
+                department_id=_id(i.get("department")),
+                ward_id=_id(i.get("ward")),
+                reports_to_id=_id(i.get("reports_to")),
+                council=i.get("council"),
+                registration_no=i.get("registration_no"),
+                registration_year=i.get("registration_year"),
+                qualifications=i.get("qualifications"),
+                specialty=i.get("specialty"),
+                token_hash=hashlib.sha256(token.encode("utf-8")).hexdigest(),
+                demo_token=token,  # fictional person on the demo: the admin page shows the link
+                expires_at=now + timedelta(hours=72),
+                invited_by_id=seed_id(i["invited_by"]),
+                created_at=now - timedelta(hours=2),
+            )
+        )
     session.flush()
 
 
@@ -202,6 +374,17 @@ def _seed_discharge(
             status=m.DischargeStatus(d["status"]),
             approved_at=approved_at,
             created_at=approved_at,
+            branch_id=_id(d.get("branch")),
+            department_id=_id(d.get("department")),
+            ward_id=_id(d.get("ward")),
+            ip_number=d.get("ip_number"),
+            bed=d.get("bed"),
+            admitted_on=(
+                now.date() - timedelta(days=d["admitted_days_ago"])
+                if "admitted_days_ago" in d
+                else None
+            ),
+            prepared_by_id=_id(d.get("prepared_by")),
         )
     )
     session.flush()
@@ -272,23 +455,29 @@ def _seed_discharge(
         )
 
 
-def seed_if_empty(db: Database, bus: EventBus) -> bool:
+def seed_if_empty(db: Database, bus: EventBus, staff_password: str | None = None) -> bool:
     """Seed on first start. Returns True if data was inserted. Safe to call repeatedly."""
     with db.session() as session:
         if is_seeded(session):
             return False
-        seed(session)
+        seed(session, staff_password=staff_password)
         bus.publish(session, DomainEvent(type=DEMO_SEEDED, payload=counts(session)))
     return True
 
 
-def reset(db: Database, bus: EventBus) -> dict[str, int]:
+def demo_password(settings: Settings) -> str | None:
+    """Seeded people get a password only on a demo deploy that sets DEMO_STAFF_PASSWORD."""
+    password = settings.demo_staff_password.get_secret_value()
+    return password if settings.demo_endpoints and password else None
+
+
+def reset(db: Database, bus: EventBus, staff_password: str | None = None) -> dict[str, int]:
     """Drop every table, recreate it and reseed. Demo only."""
     db.engine.dispose()
     db.drop_all()
     db.create_all()
     with db.session() as session:
-        seed(session)
+        seed(session, staff_password=staff_password)
         bus.publish(session, DomainEvent(type=DEMO_RESET))
         return counts(session)
 

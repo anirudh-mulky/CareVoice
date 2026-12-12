@@ -10,15 +10,23 @@ async function saveStaffPush(publicKey: string): Promise<void> {
   const sub = await subscribePush(publicKey);
   if (!sub) return;
   const { response } = await api.POST("/api/v1/auth/push", { body: sub });
-  if (!response.ok) throw new Error(`Could not save alert notifications (${response.status})`);
+  if (!response.ok)
+    throw new Error(`Could not save alert notifications (${response.status})`);
 }
 
 /** Ask once for alert notifications. With web push on, an alert nobody opens also reaches this
  *  device when the tab is closed; otherwise it is a notification while the tab is open. */
 export function AlertToggle() {
   const supported = typeof window !== "undefined" && "Notification" in window;
-  const [permission, setPermission] = useState(supported ? Notification.permission : "denied");
-  const key = useQuery({ queryKey: ["staff-push-key"], queryFn: getStaffPushKey, enabled: pushSupported(), staleTime: Infinity });
+  const [permission, setPermission] = useState(
+    supported ? Notification.permission : "denied",
+  );
+  const key = useQuery({
+    queryKey: ["staff-push-key"],
+    queryFn: getStaffPushKey,
+    enabled: pushSupported(),
+    staleTime: Infinity,
+  });
   if (!supported) return null;
 
   const turnOn = async () => {
@@ -38,7 +46,8 @@ export function AlertToggle() {
   if (permission === "granted") {
     return (
       <p className="flex items-center gap-2 px-2 text-[13px] text-muted-foreground">
-        <BellRing className="size-4 text-primary" aria-hidden /> Alert notifications on
+        <BellRing className="size-4 text-primary" aria-hidden /> Alert
+        notifications on
       </p>
     );
   }

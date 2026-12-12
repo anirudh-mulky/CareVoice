@@ -44,8 +44,8 @@ header, or run `docker compose down -v`.
 Use two browser windows side by side: one for the doctor and one for the patient. Every voice step
 also has a **Type instead** box, so the flow works without a microphone.
 
-1. **Doctor dictates a discharge.** Click **I'm a doctor**, then **Continue as demo doctor** (sign-in
-   is a mock: any details work, nothing is stored), then **New discharge**. Tap the mic and
+1. **Doctor dictates a discharge.** Click **I'm a doctor**, then under **Try as someone at the
+   hospital** pick **Dr. Priya Raman** (consultant, Ophthalmology, Jayanagar), then **New discharge**. Tap the mic and
    say (or type): _"Ramesh, 68, cataract right eye, standard template, diabetic so check sugar daily,
    add timolol drops, language Kannada."_ The care card fills itself in. The timolol line has no
    dose, so it is highlighted in yellow and **Approve** stays disabled. Doses are never guessed. Add
@@ -187,6 +187,46 @@ count includes a safety eval of **111 spoken symptom phrases** in 11 languages (
 Odia and Punjabi) that must each land on the right red flag, minor symptom or "escalate". The
 team wrote all of them; no native speaker has checked the 57 in the newer languages.
 
+## Hospital structure and sign-in
+
+The demo hospital group is **Vriksha Hospitals** (a made-up name) with three branches in
+Bengaluru: Jayanagar, Whitefield and Hebbal. Each branch has departments (Ophthalmology,
+Obstetrics and Gynaecology, ...) and wards (Ward 3B, Eye and ENT, ...).
+
+People have a **designation**, and it decides what they see and do:
+
+| Designation | Sees | Can |
+|---|---|---|
+| Group admin (head office) | every branch | invite anyone, check registrations, switch accounts off |
+| Medical superintendent | their branch | invite staff to their branch, check registrations |
+| Head of department | their department | everything a consultant can |
+| Consultant | their own patients (or their department) | approve and send cards, reply with remedies, close care |
+| Resident | their own patients (or their department) | the same, once their registration is checked |
+| Nurse in-charge, staff nurse | their ward | prepare discharges, run teach-back, mark alerts handled |
+| Care coordinator | their branch | follow up patients, resend links |
+| Front desk | their branch | look patients up |
+
+Sign-in works the way a hospital does it:
+
+1. **Nobody signs themselves up.** The group admin or a medical superintendent opens **Staff**,
+   fills in the person's name, role, branch, ward or department and council registration, and
+   gets a one-time **invite link** (valid 72 hours).
+2. The new person opens the link, sees who invited them and for which ward, and **sets their own
+   password**. The admin never sees it.
+3. They sign in with their **work email or employee ID** (`VH-JYN-1042`) and password.
+4. A doctor whose **council registration** is not checked yet can read their patients but cannot
+   send a discharge until the superintendent marks it checked. Nobody checks their own.
+5. When someone leaves, the admin **switches their account off**: their sessions end at once.
+
+Patients get a UHID (`VH00412873`), and each admission an IP number (`IP-JYN-2612-0001`), ward
+and bed. Escalations follow the structure: an unopened alert goes to the other doctors in that
+department, then to that ward's nurse station phone.
+
+On the demo deploy (`DEMO_ENDPOINTS=true`) the sign-in page lists every seeded person under
+**Try as someone at the hospital**. To also sign in as them with a password, set
+`DEMO_STAFF_PASSWORD`; their emails are in `backend/app/seed/users.json`. All names, numbers and
+registrations in the seed data are made up.
+
 ## Deploying
 
 The Dockerfile builds one container that serves the app and the API on port 3000. A deploy
@@ -199,16 +239,17 @@ services from the same repo, each with its own variables:
 | `ALLOW_STAFF_SIGNUP` | `false` (default) | `false` (default) |
 | `SEED_ON_STARTUP` | `true` (default): fake patients | `false`: no seed data |
 | `HOSPITAL_PHONE` | a placeholder, shown as "demo number" | the hospital's real number |
-| Doctor account | the demo doctor button | `python -m app.create_doctor` |
+| Staff accounts | "Try as" on the sign-in page | the group admin, then invite links |
 
-On the pilot, create the first doctor once from the service's shell:
+On the pilot, create the group admin once from the service's shell. They then invite everyone
+else from the **Staff** page:
 
 ```bash
-DOCTOR_EMAIL=... DOCTOR_PASSWORD=... DOCTOR_NAME="Dr. ..." python -m app.create_doctor
+DOCTOR_EMAIL=... DOCTOR_PASSWORD=... DOCTOR_NAME="..." STAFF_DESIGNATION=org_admin python -m app.create_doctor
 ```
 
-It also creates the hospital (`HOSPITAL_NAME`, `HOSPITAL_CITY`) if there is none, and does
-nothing if the account already exists. SQLite lives in `/app/data`: mount a volume there so
+It also creates the hospital (`HOSPITAL_NAME`, `HOSPITAL_CITY`) and a first branch
+(`BRANCH_CODE`, `BRANCH_NAME`) if there are none, and does nothing if the account already exists. SQLite lives in `/app/data`: mount a volume there so
 data survives a redeploy.
 
 Every variable has a safe default, so the app starts with none set. Provider keys go only
@@ -223,7 +264,8 @@ in the host's variables (Railway), never in the repo.
 | `LLM_PROVIDER`, `LLM_MODEL`, `LLM_API_KEY` | empty | the AI that reads dictation and reports: `groq` (or `anthropic`); empty = the rule engine |
 | `FRONTEND_ORIGIN` | `http://localhost:5173` | allowed browser origin (CORS): set to the deploy's own URL |
 | `DEMO_ENDPOINTS` | `false` | demo doctor sign-in, Reset demo, Simulate next day, demo patient links |
-| `ALLOW_STAFF_SIGNUP` | `false` | doctors can create their own account |
+| `ALLOW_STAFF_SIGNUP` | `false` | doctors can create their own account (local dev only; hospitals use invite links) |
+| `DEMO_STAFF_PASSWORD` | empty | demo deploy only: the password the seeded staff sign in with; empty leaves only "Try as" |
 | `SEED_ON_STARTUP` | `true` | add the fake demo patients to an empty database |
 | `HOSPITAL_PHONE` | empty | number on the "Call hospital" button and in ward escalations; empty hides the button |
 | `TRUSTED_PROXY_HOPS` | `1` | proxies in front of the app (Railway: 1); the rate limiter reads the caller's address from them |

@@ -1,4 +1,5 @@
 import uuid
+from typing import Literal
 
 from fastapi import APIRouter, Depends, Header, Query, Request
 from fastapi.responses import PlainTextResponse
@@ -8,6 +9,7 @@ from app.core.context import current_doctor, require_staff
 from app.core.db import get_session
 from app.core.errors import AppError
 from app.core.models import DischargeStatus
+from app.core.permissions import in_scope, require
 from app.core.ratelimit import limit
 from app.modules.discharges import service
 from app.modules.discharges.brief import RecoveryBrief, build_brief
@@ -23,7 +25,9 @@ from app.modules.discharges.schemas import (
 )
 
 router = APIRouter(
-    prefix="/api/v1/discharges", tags=["discharges"], dependencies=[Depends(require_staff)]
+    prefix="/api/v1/discharges",
+    tags=["discharges"],
+    dependencies=[Depends(require_staff), Depends(in_scope)],
 )
 
 
@@ -32,7 +36,7 @@ async def extract_discharge(
     body: ExtractRequest, request: Request, session: Session = Depends(get_session)
 ) -> ExtractResponse:
     """The doctor's spoken sentence -> a draft card with unclear fields. Nothing is saved."""
-    staff = current_doctor(session)
+    staff = require(current_doctor(session), "prepare_discharge")
     return await service.extract(session, staff, request.app.state.providers, body.transcript)
 
 
@@ -59,7 +63,7 @@ async def extract_from_summary(
     declared = int(request.headers.get("content-length") or 0)
     if declared > 10_000_000:
         raise AppError(413, "document_too_large", "The file is too large (10 MB at most).")
-    staff = current_doctor(session)
+    staff = require(current_doctor(session), "prepare_discharge")
     data = await request.body()
     return await service.extract_summary(
         session,
@@ -84,14 +88,16 @@ def discharge_templates(session: Session = Depends(get_session)) -> list[Templat
 
 @router.post("", response_model=DischargeOut, status_code=201)
 def create_draft(card: DischargeCard, session: Session = Depends(get_session)) -> DischargeOut:
-    return service.create_draft(session, current_doctor(session), card)
+    staff = require(current_doctor(session), "prepare_discharge")
+    return service.create_draft(session, staff, card)
 
 
 @router.patch("/{discharge_id}", response_model=DischargeOut)
 def update_draft(
     discharge_id: uuid.UUID, card: DischargeCard, session: Session = Depends(get_session)
 ) -> DischargeOut:
-    return service.update_draft(session, current_doctor(session), discharge_id, card)
+    staff = require(current_doctor(session), "prepare_discharge")
+    return service.update_draft(session, staff, discharge_id, card)
 
 
 @router.post("/{discharge_id}/approve", response_model=ApproveResult)
@@ -106,7 +112,7 @@ def approve_discharge(
     Repeating it (double tap) never sends twice."""
     return service.approve(
         session,
-        current_doctor(session),
+        require(current_doctor(session), "approve_send"),
         request.app.state.bus,
         discharge_id,
         consent=body or ApproveIn(),
@@ -119,15 +125,24 @@ def list_discharges(
     request: Request,
     status: DischargeStatus | None = Query(default=None),
     q: str | None = Query(default=None, max_length=100, description="Search by patient name"),
+    view: Literal["mine", "department", "ward", "branch", "org"] | None = Query(
+        default=None, description="Whose patients; empty: the person's default view"
+    ),
+    branch_id: uuid.UUID | None = Query(default=None),
+    department_id: uuid.UUID | None = Query(default=None),
     session: Session = Depends(get_session),
 ) -> list[DischargeListItem]:
-    """Dashboard list: alerts first, filter by status, search by name."""
+    """Dashboard list: alerts first, filter by status, search by name or UHID. Only the
+    discharges the signed-in person may see (core/permissions.py)."""
     return service.list_discharges(
         session,
         current_doctor(session),
         status,
         q,
         close_grace_days=request.app.state.settings.close_prompt_days_after_follow_up,
+        view=view,
+        branch_id=branch_id,
+        department_id=department_id,
     )
 
 

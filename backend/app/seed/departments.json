@@ -1,0 +1,44 @@
+[
+  {
+    "key": "department:jyn-ophthalmology",
+    "branch": "branch:jayanagar",
+    "name": "Ophthalmology",
+    "phone": "+91 80 4000 1130"
+  },
+  {
+    "key": "department:jyn-obg",
+    "branch": "branch:jayanagar",
+    "name": "Obstetrics and Gynaecology",
+    "phone": "+91 80 4000 1140"
+  },
+  {
+    "key": "department:jyn-surgery",
+    "branch": "branch:jayanagar",
+    "name": "General Surgery",
+    "phone": "+91 80 4000 1120"
+  },
+  {
+    "key": "department:wfd-ophthalmology",
+    "branch": "branch:whitefield",
+    "name": "Ophthalmology",
+    "phone": "+91 80 4000 2210"
+  },
+  {
+    "key": "department:wfd-ortho",
+    "branch": "branch:whitefield",
+    "name": "Orthopaedics",
+    "phone": "+91 80 4000 2220"
+  },
+  {
+    "key": "department:hbl-obg",
+    "branch": "branch:hebbal",
+    "name": "Obstetrics and Gynaecology",
+    "phone": "+91 80 4000 3340"
+  },
+  {
+    "key": "department:hbl-medicine",
+    "branch": "branch:hebbal",
+    "name": "General Medicine",
+    "phone": "+91 80 4000 3310"
+  }
+]

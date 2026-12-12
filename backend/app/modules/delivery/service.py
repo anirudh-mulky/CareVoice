@@ -29,13 +29,12 @@ from app.core.events import (
     DomainEvent,
     EventBus,
 )
-from app.core.hospital import hospital_phone
+from app.core.hospital import care_contact
 from app.core.models import (
     ActorType,
     Carer,
     Discharge,
     DischargeStatus,
-    Hospital,
     Message,
     MessageDirection,
     MessageKind,
@@ -44,6 +43,7 @@ from app.core.models import (
     TemplateTranslation,
     utcnow,
 )
+from app.core.names import first_name
 from app.core.patient_access import (
     PatientAccess,
     issue_token,
@@ -339,7 +339,7 @@ async def preview(
     lang = patient.preferred_language
     await ensure_translation(session, providers, discharge, lang, bus)
     lookup = await translate_extras(providers, list(discharge.extra_instructions), lang)
-    card = build_card(session, discharge, patient.name, lang, lookup)
+    card = build_card(session, discharge, first_name(patient.name), lang, lookup)
     return CardPreview(card=card, spoken=spoken_text(card))
 
 
@@ -370,9 +370,11 @@ def _card_message(
     lang = patient.preferred_language
     run_sync(ensure_translation(session, providers, discharge, lang, bus))
     lookup = run_sync(translate_extras(providers, list(discharge.extra_instructions), lang))
-    card = build_card(session, discharge, patient.name, lang, lookup)
+    card = build_card(session, discharge, first_name(patient.name), lang, lookup)
     english = (
-        card if card.language == "en" else build_card(session, discharge, patient.name, "en", {})
+        card
+        if card.language == "en"
+        else build_card(session, discharge, first_name(patient.name), "en", {})
     )
     message = Message(
         hospital_id=discharge.hospital_id,
@@ -455,8 +457,8 @@ def deliver(
 def _viewer(session: Session, access: PatientAccess, patient: Patient) -> Viewer:
     if access.recipient_type is ActorType.carer:
         carer = session.get(Carer, access.recipient_id)
-        return Viewer(type=ActorType.carer, name=carer.name if carer else "Carer")
-    return Viewer(type=ActorType.patient, name=patient.name)
+        return Viewer(type=ActorType.carer, name=first_name(carer.name) if carer else "Carer")
+    return Viewer(type=ActorType.patient, name=first_name(patient.name))
 
 
 def viewer_language(session: Session, access: PatientAccess, patient: Patient) -> str:
@@ -476,21 +478,17 @@ async def patient_home(
     bus: EventBus | None = None,
 ) -> PatientHome:
     discharge, patient, _ = _load_episode(session, access.discharge_id)
-    hospital = session.get(Hospital, discharge.hospital_id)
     wanted = viewer_language(session, access, patient)
     await ensure_translation(session, providers, discharge, wanted, bus)
     lookup = await translate_extras(providers, list(discharge.extra_instructions), wanted)
-    card = build_card(session, discharge, patient.name, wanted, lookup)
+    card = build_card(session, discharge, first_name(patient.name), wanted, lookup)
+    place, phone = care_contact(session, discharge)
     return PatientHome(
         patient_name=patient.name,
         viewer=_viewer(session, access, patient),
         language=card.language,
         ui_language=wanted,
-        hospital=HospitalInfo(
-            name=hospital.name if hospital else "",
-            phone=hospital_phone(hospital),
-            demo_number=demo and hospital_phone(hospital) is not None,
-        ),
+        hospital=HospitalInfo(name=place, phone=phone, demo_number=demo and phone is not None),
         status=discharge.status,
         recovery_day=recovery_day(discharge),
         card=card,

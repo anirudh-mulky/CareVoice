@@ -765,13 +765,14 @@
         "time": "10:00",
         "message_en": "Your eye check-up is tomorrow. Please come to the hospital."
       }
-    ]
+    ],
+    "department": "department:jyn-ophthalmology"
   },
   {
     "key": "template:c-section",
     "version": 1,
     "hospital": "hospital:demo",
-    "doctor": "user:dr-priya",
+    "doctor": "user:dr-fathima",
     "name": "C-section",
     "condition": "caesarean section",
     "follow_up_day": 7,
@@ -1478,6 +1479,7 @@
         "time": "10:00",
         "message_en": "Your stitch check is tomorrow. Please come to the hospital."
       }
-    ]
+    ],
+    "department": "department:jyn-obg"
   }
 ]

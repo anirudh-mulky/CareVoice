@@ -7,6 +7,7 @@ from app.ai.registry import run_task
 from app.ai.tasks.extract_template.schema import ExtractTemplateInput
 from app.core.context import current_doctor, require_staff
 from app.core.db import get_session
+from app.core.permissions import require
 from app.modules.templates import service
 from app.modules.templates.schemas import (
     TemplateDraft,
@@ -62,11 +63,14 @@ def mark_translation_checked(
     session: Session = Depends(get_session),
 ) -> TemplateOut:
     """Record that a native speaker checked this language: who marked it, and when."""
+    staff = require(current_doctor(session), "verify_translation")
     return service.mark_checked(
-        session, request.app.state.bus, current_doctor(session), template_id, language, version
+        session, request.app.state.bus, staff, template_id, language, version
     )
 
 
 @router.post("", response_model=TemplateOut, status_code=201)
 def save_template(body: TemplateSave, session: Session = Depends(get_session)) -> TemplateOut:
-    return service.save_template(session, current_doctor(session), body)
+    return service.save_template(
+        session, require(current_doctor(session), "manage_templates"), body
+    )

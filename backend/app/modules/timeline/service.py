@@ -205,6 +205,8 @@ def _handled(e: Event, look: Lookup) -> Line:
 
 def _escalated(e: Event, look: Lookup) -> Line:
     waited = int(e.payload.get("waited_minutes", 0))
+    if e.payload.get("text"):  # who it went to, in the hospital's own words
+        return f"Alert unopened for {waited} min", str(e.payload["text"]), "bad", None
     if e.payload.get("to") == "ward":
         phone = e.payload.get("ward_phone") or "the ward"
         return (

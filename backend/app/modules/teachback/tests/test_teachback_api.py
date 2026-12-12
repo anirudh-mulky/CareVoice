@@ -9,7 +9,7 @@ from app.core import models as m
 from app.core.db import Database
 from app.core.events import TEACHBACK_SCORED
 from app.modules.demo.service import seed_id
-from tests.support import CONSENT
+from tests.support import CONSENT, sign_in_as
 
 RAMESH = (
     "Ramesh, 68, cataract right eye, standard template, "
@@ -220,6 +220,7 @@ def test_a_bad_link_cannot_answer(client: TestClient) -> None:
 
 
 def test_a_seeded_understood_episode_is_complete(client: TestClient) -> None:
+    sign_in_as(client, "dr-fathima")
     sunita = str(seed_id("discharge:sunita"))
     token = tokens(client, sunita)["patient"]
     state = client.get(f"/api/v1/patient/{token}/teachback").json()

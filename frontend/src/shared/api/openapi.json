@@ -1,6 +1,21 @@
 {
   "components": {
     "schemas": {
+      "AcceptIn": {
+        "properties": {
+          "password": {
+            "maxLength": 200,
+            "minLength": 10,
+            "title": "Password",
+            "type": "string"
+          }
+        },
+        "required": [
+          "password"
+        ],
+        "title": "AcceptIn",
+        "type": "object"
+      },
       "ActionResult": {
         "properties": {
           "discharge_status": {
@@ -45,6 +60,7 @@
           "system",
           "doctor",
           "nurse",
+          "staff",
           "patient",
           "carer"
         ],
@@ -213,6 +229,77 @@
         "title": "ApproveResult",
         "type": "object"
       },
+      "Assignment": {
+        "properties": {
+          "branch": {
+            "title": "Branch",
+            "type": "string"
+          },
+          "department": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Department"
+          },
+          "designation_label": {
+            "title": "Designation Label",
+            "type": "string"
+          },
+          "is_primary": {
+            "title": "Is Primary",
+            "type": "boolean"
+          },
+          "note": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Note"
+          },
+          "reports_to": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Reports To"
+          },
+          "ward": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Ward"
+          }
+        },
+        "required": [
+          "branch",
+          "department",
+          "ward",
+          "designation_label",
+          "is_primary",
+          "reports_to",
+          "note"
+        ],
+        "title": "Assignment",
+        "type": "object"
+      },
       "AuthOptions": {
         "properties": {
           "demo_login": {
@@ -229,6 +316,175 @@
           "signup"
         ],
         "title": "AuthOptions",
+        "type": "object"
+      },
+      "BranchOut": {
+        "properties": {
+          "address": {
+            "title": "Address",
+            "type": "string"
+          },
+          "beds": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Beds"
+          },
+          "departments": {
+            "items": {
+              "$ref": "#/components/schemas/DepartmentOut"
+            },
+            "title": "Departments",
+            "type": "array"
+          },
+          "emergency_phone": {
+            "title": "Emergency Phone",
+            "type": "string"
+          },
+          "hfr_id": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Hfr Id"
+          },
+          "id": {
+            "format": "uuid",
+            "title": "Id",
+            "type": "string"
+          },
+          "kpme_reg_no": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Kpme Reg No"
+          },
+          "kpme_valid_until": {
+            "anyOf": [
+              {
+                "format": "date",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Kpme Valid Until"
+          },
+          "nabh_cert_no": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Nabh Cert No"
+          },
+          "nabh_level": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Nabh Level"
+          },
+          "nabh_valid_until": {
+            "anyOf": [
+              {
+                "format": "date",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Nabh Valid Until"
+          },
+          "name": {
+            "title": "Name",
+            "type": "string"
+          },
+          "phone": {
+            "title": "Phone",
+            "type": "string"
+          },
+          "pin_code": {
+            "title": "Pin Code",
+            "type": "string"
+          },
+          "short_code": {
+            "title": "Short Code",
+            "type": "string"
+          },
+          "wards": {
+            "items": {
+              "$ref": "#/components/schemas/WardOut"
+            },
+            "title": "Wards",
+            "type": "array"
+          }
+        },
+        "required": [
+          "id",
+          "name",
+          "short_code",
+          "address",
+          "pin_code",
+          "phone",
+          "emergency_phone",
+          "beds",
+          "kpme_reg_no",
+          "kpme_valid_until",
+          "hfr_id",
+          "nabh_cert_no",
+          "nabh_level",
+          "nabh_valid_until",
+          "departments",
+          "wards"
+        ],
+        "title": "BranchOut",
+        "type": "object"
+      },
+      "BranchRef": {
+        "properties": {
+          "id": {
+            "title": "Id",
+            "type": "string"
+          },
+          "name": {
+            "title": "Name",
+            "type": "string"
+          },
+          "short_code": {
+            "title": "Short Code",
+            "type": "string"
+          }
+        },
+        "required": [
+          "id",
+          "name",
+          "short_code"
+        ],
+        "title": "BranchRef",
         "type": "object"
       },
       "BriefLine": {
@@ -606,6 +862,40 @@
         "title": "ConfirmOutcome",
         "type": "string"
       },
+      "Consultant": {
+        "description": "For the discharge form's \"Treating consultant\" picker.",
+        "properties": {
+          "department_ids": {
+            "items": {
+              "format": "uuid",
+              "type": "string"
+            },
+            "title": "Department Ids",
+            "type": "array"
+          },
+          "designation_label": {
+            "title": "Designation Label",
+            "type": "string"
+          },
+          "id": {
+            "format": "uuid",
+            "title": "Id",
+            "type": "string"
+          },
+          "name": {
+            "title": "Name",
+            "type": "string"
+          }
+        },
+        "required": [
+          "id",
+          "name",
+          "designation_label",
+          "department_ids"
+        ],
+        "title": "Consultant",
+        "type": "object"
+      },
       "Contact": {
         "properties": {
           "name": {
@@ -664,9 +954,107 @@
         "title": "DemoPatientLink",
         "type": "object"
       },
+      "DemoPerson": {
+        "properties": {
+          "branch": {
+            "title": "Branch",
+            "type": "string"
+          },
+          "designation_label": {
+            "title": "Designation Label",
+            "type": "string"
+          },
+          "key": {
+            "title": "Key",
+            "type": "string"
+          },
+          "name": {
+            "title": "Name",
+            "type": "string"
+          },
+          "where": {
+            "title": "Where",
+            "type": "string"
+          }
+        },
+        "required": [
+          "key",
+          "name",
+          "designation_label",
+          "where",
+          "branch"
+        ],
+        "title": "DemoPerson",
+        "type": "object"
+      },
+      "DepartmentOut": {
+        "properties": {
+          "id": {
+            "format": "uuid",
+            "title": "Id",
+            "type": "string"
+          },
+          "name": {
+            "title": "Name",
+            "type": "string"
+          },
+          "phone": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Phone"
+          }
+        },
+        "required": [
+          "id",
+          "name",
+          "phone"
+        ],
+        "title": "DepartmentOut",
+        "type": "object"
+      },
+      "Designation": {
+        "description": "What a staff member is called in the hospital, and so what they can see and do\n(core/permissions.py). Role stays the coarse family that older checks use.",
+        "enum": [
+          "org_admin",
+          "group_medical_director",
+          "quality_manager",
+          "medical_superintendent",
+          "nursing_superintendent",
+          "care_coordinator",
+          "front_desk",
+          "hod",
+          "consultant",
+          "resident",
+          "nurse_in_charge",
+          "staff_nurse",
+          "pharmacist",
+          "dietitian",
+          "physiotherapist"
+        ],
+        "title": "Designation",
+        "type": "string"
+      },
       "DischargeCard-Input": {
         "description": "The editable card the doctor sees. Every field may still be empty while drafting.",
         "properties": {
+          "admitted_on": {
+            "anyOf": [
+              {
+                "format": "date",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Admitted On"
+          },
           "age": {
             "anyOf": [
               {
@@ -699,6 +1087,18 @@
             "title": "Allergy Checked",
             "type": "boolean"
           },
+          "bed": {
+            "anyOf": [
+              {
+                "maxLength": 10,
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Bed"
+          },
           "carer_phone": {
             "anyOf": [
               {
@@ -724,6 +1124,18 @@
             },
             "title": "Conditions",
             "type": "array"
+          },
+          "consultant_id": {
+            "anyOf": [
+              {
+                "format": "uuid",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Consultant Id"
           },
           "diagnosis": {
             "anyOf": [
@@ -838,6 +1250,30 @@
               }
             ],
             "title": "Template Name"
+          },
+          "uhid": {
+            "anyOf": [
+              {
+                "maxLength": 16,
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Uhid"
+          },
+          "ward_id": {
+            "anyOf": [
+              {
+                "format": "uuid",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Ward Id"
           }
         },
         "title": "DischargeCard",
@@ -846,6 +1282,18 @@
       "DischargeCard-Output": {
         "description": "The editable card the doctor sees. Every field may still be empty while drafting.",
         "properties": {
+          "admitted_on": {
+            "anyOf": [
+              {
+                "format": "date",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Admitted On"
+          },
           "age": {
             "anyOf": [
               {
@@ -878,6 +1326,18 @@
             "title": "Allergy Checked",
             "type": "boolean"
           },
+          "bed": {
+            "anyOf": [
+              {
+                "maxLength": 10,
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Bed"
+          },
           "carer_phone": {
             "anyOf": [
               {
@@ -903,6 +1363,18 @@
             },
             "title": "Conditions",
             "type": "array"
+          },
+          "consultant_id": {
+            "anyOf": [
+              {
+                "format": "uuid",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Consultant Id"
           },
           "diagnosis": {
             "anyOf": [
@@ -1017,6 +1489,30 @@
               }
             ],
             "title": "Template Name"
+          },
+          "uhid": {
+            "anyOf": [
+              {
+                "maxLength": 16,
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Uhid"
+          },
+          "ward_id": {
+            "anyOf": [
+              {
+                "format": "uuid",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Ward Id"
           }
         },
         "required": [
@@ -1035,7 +1531,12 @@
           "allergies",
           "conditions",
           "allergy_checked",
-          "summary_text"
+          "summary_text",
+          "uhid",
+          "ward_id",
+          "consultant_id",
+          "bed",
+          "admitted_on"
         ],
         "title": "DischargeCard",
         "type": "object"
@@ -1052,6 +1553,17 @@
               }
             ],
             "title": "Age"
+          },
+          "alert_escalated_text": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Alert Escalated Text"
           },
           "alert_escalated_to": {
             "anyOf": [
@@ -1105,10 +1617,43 @@
             ],
             "title": "Approved At"
           },
+          "bed": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Bed"
+          },
+          "branch_code": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Branch Code"
+          },
           "card_unheard": {
             "default": false,
             "title": "Card Unheard",
             "type": "boolean"
+          },
+          "consultant": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Consultant"
           },
           "discharged_on": {
             "format": "date",
@@ -1170,6 +1715,28 @@
           "template_name": {
             "title": "Template Name",
             "type": "string"
+          },
+          "uhid": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Uhid"
+          },
+          "ward": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Ward"
           }
         },
         "required": [
@@ -1190,7 +1757,13 @@
           "alert_report_id",
           "alert_opened",
           "alert_escalated_to",
-          "ready_to_close"
+          "alert_escalated_text",
+          "ready_to_close",
+          "uhid",
+          "branch_code",
+          "ward",
+          "bed",
+          "consultant"
         ],
         "title": "DischargeListItem",
         "type": "object"
@@ -1244,6 +1817,9 @@
           "patient": {
             "$ref": "#/components/schemas/PatientRef"
           },
+          "placement": {
+            "$ref": "#/components/schemas/Placement"
+          },
           "recovery_day": {
             "title": "Recovery Day",
             "type": "integer"
@@ -1275,7 +1851,8 @@
           "recovery_day",
           "approved_at",
           "created_at",
-          "contacts"
+          "contacts",
+          "placement"
         ],
         "title": "DischargeOut",
         "type": "object"
@@ -1517,6 +2094,321 @@
         "title": "HospitalInfo",
         "type": "object"
       },
+      "InviteIn": {
+        "properties": {
+          "branch_id": {
+            "format": "uuid",
+            "title": "Branch Id",
+            "type": "string"
+          },
+          "council": {
+            "anyOf": [
+              {
+                "maxLength": 100,
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Council"
+          },
+          "department_id": {
+            "anyOf": [
+              {
+                "format": "uuid",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Department Id"
+          },
+          "designation": {
+            "$ref": "#/components/schemas/Designation"
+          },
+          "email": {
+            "maxLength": 254,
+            "pattern": "^[^@\\s]+@[^@\\s]+\\.[^@\\s]+$",
+            "title": "Email",
+            "type": "string"
+          },
+          "employee_id": {
+            "anyOf": [
+              {
+                "maxLength": 16,
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Employee Id"
+          },
+          "name": {
+            "maxLength": 100,
+            "minLength": 2,
+            "title": "Name",
+            "type": "string"
+          },
+          "phone": {
+            "maxLength": 20,
+            "minLength": 10,
+            "title": "Phone",
+            "type": "string"
+          },
+          "qualifications": {
+            "anyOf": [
+              {
+                "maxLength": 200,
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Qualifications"
+          },
+          "registration_no": {
+            "anyOf": [
+              {
+                "maxLength": 20,
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Registration No"
+          },
+          "registration_year": {
+            "anyOf": [
+              {
+                "maximum": 2100.0,
+                "minimum": 1950.0,
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Registration Year"
+          },
+          "reports_to_id": {
+            "anyOf": [
+              {
+                "format": "uuid",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Reports To Id"
+          },
+          "specialty": {
+            "anyOf": [
+              {
+                "maxLength": 100,
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Specialty"
+          },
+          "title": {
+            "pattern": "^(Dr\\.|Sr\\.|Mr\\.|Ms\\.|Mrs\\.)$",
+            "title": "Title",
+            "type": "string"
+          },
+          "ward_id": {
+            "anyOf": [
+              {
+                "format": "uuid",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Ward Id"
+          }
+        },
+        "required": [
+          "title",
+          "name",
+          "email",
+          "phone",
+          "designation",
+          "branch_id"
+        ],
+        "title": "InviteIn",
+        "type": "object"
+      },
+      "InviteOut": {
+        "properties": {
+          "branch": {
+            "title": "Branch",
+            "type": "string"
+          },
+          "department": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Department"
+          },
+          "designation_label": {
+            "title": "Designation Label",
+            "type": "string"
+          },
+          "email": {
+            "title": "Email",
+            "type": "string"
+          },
+          "expires_at": {
+            "format": "date-time",
+            "title": "Expires At",
+            "type": "string"
+          },
+          "id": {
+            "format": "uuid",
+            "title": "Id",
+            "type": "string"
+          },
+          "invited_by": {
+            "title": "Invited By",
+            "type": "string"
+          },
+          "link": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Link"
+          },
+          "name": {
+            "title": "Name",
+            "type": "string"
+          },
+          "ward": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Ward"
+          }
+        },
+        "required": [
+          "id",
+          "name",
+          "email",
+          "designation_label",
+          "branch",
+          "department",
+          "ward",
+          "invited_by",
+          "expires_at",
+          "link"
+        ],
+        "title": "InviteOut",
+        "type": "object"
+      },
+      "InviteView": {
+        "properties": {
+          "branch": {
+            "title": "Branch",
+            "type": "string"
+          },
+          "department": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Department"
+          },
+          "designation_label": {
+            "title": "Designation Label",
+            "type": "string"
+          },
+          "email": {
+            "title": "Email",
+            "type": "string"
+          },
+          "employee_id": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Employee Id"
+          },
+          "expires_at": {
+            "format": "date-time",
+            "title": "Expires At",
+            "type": "string"
+          },
+          "hospital": {
+            "title": "Hospital",
+            "type": "string"
+          },
+          "invited_by": {
+            "title": "Invited By",
+            "type": "string"
+          },
+          "name": {
+            "title": "Name",
+            "type": "string"
+          },
+          "ward": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Ward"
+          }
+        },
+        "required": [
+          "name",
+          "email",
+          "employee_id",
+          "designation_label",
+          "hospital",
+          "branch",
+          "department",
+          "ward",
+          "invited_by",
+          "expires_at"
+        ],
+        "title": "InviteView",
+        "type": "object"
+      },
       "JobStatus": {
         "enum": [
           "pending",
@@ -1571,12 +2463,32 @@
         "type": "object"
       },
       "LoginIn": {
+        "description": "Work email or employee ID (\"VH-JYN-1042\") in login; email is the older field name.",
         "properties": {
           "email": {
-            "maxLength": 254,
-            "pattern": "^[^@\\s]+@[^@\\s]+\\.[^@\\s]+$",
-            "title": "Email",
-            "type": "string"
+            "anyOf": [
+              {
+                "maxLength": 254,
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Email"
+          },
+          "login": {
+            "anyOf": [
+              {
+                "maxLength": 254,
+                "minLength": 3,
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Login"
           },
           "password": {
             "maxLength": 200,
@@ -1586,7 +2498,6 @@
           }
         },
         "required": [
-          "email",
           "password"
         ],
         "title": "LoginIn",
@@ -1594,10 +2505,74 @@
       },
       "Me": {
         "properties": {
+          "branch": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/BranchRef"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "branches": {
+            "default": [],
+            "items": {
+              "$ref": "#/components/schemas/BranchRef"
+            },
+            "title": "Branches",
+            "type": "array"
+          },
+          "can": {
+            "default": [],
+            "items": {
+              "type": "string"
+            },
+            "title": "Can",
+            "type": "array"
+          },
           "demo": {
             "default": false,
             "title": "Demo",
             "type": "boolean"
+          },
+          "department": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Department"
+          },
+          "designation": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Designation"
+          },
+          "designation_label": {
+            "default": "",
+            "title": "Designation Label",
+            "type": "string"
+          },
+          "employee_id": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Employee Id"
           },
           "hospital": {
             "title": "Hospital",
@@ -1614,6 +2589,36 @@
           "role": {
             "title": "Role",
             "type": "string"
+          },
+          "title": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Title"
+          },
+          "views": {
+            "default": [],
+            "items": {
+              "type": "string"
+            },
+            "title": "Views",
+            "type": "array"
+          },
+          "ward": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Ward"
           }
         },
         "required": [
@@ -1769,6 +2774,45 @@
         "title": "MinorSymptom",
         "type": "object"
       },
+      "OrgOut": {
+        "properties": {
+          "branches": {
+            "items": {
+              "$ref": "#/components/schemas/BranchOut"
+            },
+            "title": "Branches",
+            "type": "array"
+          },
+          "id": {
+            "format": "uuid",
+            "title": "Id",
+            "type": "string"
+          },
+          "legal_name": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Legal Name"
+          },
+          "name": {
+            "title": "Name",
+            "type": "string"
+          }
+        },
+        "required": [
+          "id",
+          "name",
+          "legal_name",
+          "branches"
+        ],
+        "title": "OrgOut",
+        "type": "object"
+      },
       "Outcome": {
         "enum": [
           "understood",
@@ -1913,6 +2957,148 @@
           "consented"
         ],
         "title": "PatientRef",
+        "type": "object"
+      },
+      "Placement": {
+        "description": "Where the patient was admitted and who looks after them, as the record shows it.",
+        "properties": {
+          "admitted_on": {
+            "anyOf": [
+              {
+                "format": "date",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Admitted On"
+          },
+          "bed": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Bed"
+          },
+          "branch": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Branch"
+          },
+          "branch_code": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Branch Code"
+          },
+          "consultant": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Consultant"
+          },
+          "department": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Department"
+          },
+          "ip_number": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Ip Number"
+          },
+          "prepared_by": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Prepared By"
+          },
+          "uhid": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Uhid"
+          },
+          "ward": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Ward"
+          },
+          "ward_phone": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Ward Phone"
+          }
+        },
+        "required": [
+          "uhid",
+          "branch",
+          "branch_code",
+          "department",
+          "ward",
+          "ward_phone",
+          "bed",
+          "ip_number",
+          "admitted_on",
+          "consultant",
+          "prepared_by"
+        ],
+        "title": "Placement",
         "type": "object"
       },
       "ProviderKind": {
@@ -2952,6 +4138,176 @@
           "language"
         ],
         "title": "SpeakIn",
+        "type": "object"
+      },
+      "StaffOut": {
+        "properties": {
+          "active": {
+            "title": "Active",
+            "type": "boolean"
+          },
+          "assignments": {
+            "items": {
+              "$ref": "#/components/schemas/Assignment"
+            },
+            "title": "Assignments",
+            "type": "array"
+          },
+          "council": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Council"
+          },
+          "designation": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/Designation"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "designation_label": {
+            "title": "Designation Label",
+            "type": "string"
+          },
+          "email": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Email"
+          },
+          "employee_id": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Employee Id"
+          },
+          "id": {
+            "format": "uuid",
+            "title": "Id",
+            "type": "string"
+          },
+          "name": {
+            "title": "Name",
+            "type": "string"
+          },
+          "phone": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Phone"
+          },
+          "qualifications": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Qualifications"
+          },
+          "registration_no": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Registration No"
+          },
+          "registration_verified_at": {
+            "anyOf": [
+              {
+                "format": "date-time",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Registration Verified At"
+          },
+          "registration_verified_by": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Registration Verified By"
+          },
+          "registration_year": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Registration Year"
+          }
+        },
+        "required": [
+          "id",
+          "name",
+          "designation",
+          "designation_label",
+          "employee_id",
+          "email",
+          "phone",
+          "qualifications",
+          "council",
+          "registration_no",
+          "registration_year",
+          "registration_verified_at",
+          "registration_verified_by",
+          "active",
+          "assignments"
+        ],
+        "title": "StaffOut",
+        "type": "object"
+      },
+      "StaffPatch": {
+        "properties": {
+          "active": {
+            "title": "Active",
+            "type": "boolean"
+          }
+        },
+        "required": [
+          "active"
+        ],
+        "title": "StaffPatch",
         "type": "object"
       },
       "StaffPushIn": {
@@ -4030,6 +5386,55 @@
         "title": "Viewer",
         "type": "object"
       },
+      "WardOut": {
+        "properties": {
+          "department_id": {
+            "anyOf": [
+              {
+                "format": "uuid",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Department Id"
+          },
+          "floor": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Floor"
+          },
+          "id": {
+            "format": "uuid",
+            "title": "Id",
+            "type": "string"
+          },
+          "name": {
+            "title": "Name",
+            "type": "string"
+          },
+          "phone": {
+            "title": "Phone",
+            "type": "string"
+          }
+        },
+        "required": [
+          "id",
+          "name",
+          "floor",
+          "phone",
+          "department_id"
+        ],
+        "title": "WardOut",
+        "type": "object"
+      },
       "app__ai__tasks__extract_template__schema__Medicine": {
         "properties": {
           "dose": {
@@ -4303,6 +5708,7 @@
   "paths": {
     "/api/v1/auth/demo": {
       "post": {
+        "description": "Demo deploy only: sign in as a seeded person (\"Try as\"), no password.",
         "operationId": "demo_api_v1_auth_demo_post",
         "parameters": [
           {
@@ -4317,6 +5723,23 @@
               ],
               "title": "Role",
               "type": "string"
+            }
+          },
+          {
+            "in": "query",
+            "name": "person",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "pattern": "^[a-z]+-[a-z]+$",
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Person"
             }
           }
         ],
@@ -4343,6 +5766,128 @@
           }
         },
         "summary": "Demo",
+        "tags": [
+          "auth"
+        ]
+      }
+    },
+    "/api/v1/auth/demo-people": {
+      "get": {
+        "description": "The seeded staff for \"Try as\", grouped by branch. Demo deploy only.",
+        "operationId": "demo_people_api_v1_auth_demo_people_get",
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "items": {
+                    "$ref": "#/components/schemas/DemoPerson"
+                  },
+                  "title": "Response Demo People Api V1 Auth Demo People Get",
+                  "type": "array"
+                }
+              }
+            },
+            "description": "Successful Response"
+          }
+        },
+        "summary": "Demo People",
+        "tags": [
+          "auth"
+        ]
+      }
+    },
+    "/api/v1/auth/invite/{token}": {
+      "get": {
+        "description": "What an invite is for, so the person sees who invited them before setting a password.",
+        "operationId": "invite_api_v1_auth_invite__token__get",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "token",
+            "required": true,
+            "schema": {
+              "title": "Token",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/InviteView"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Invite",
+        "tags": [
+          "auth"
+        ]
+      }
+    },
+    "/api/v1/auth/invite/{token}/accept": {
+      "post": {
+        "description": "Set a password from an invite; the account is created and signed in.",
+        "operationId": "accept_api_v1_auth_invite__token__accept_post",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "token",
+            "required": true,
+            "schema": {
+              "title": "Token",
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/AcceptIn"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "201": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Me"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Accept",
         "tags": [
           "auth"
         ]
@@ -4705,7 +6250,7 @@
     },
     "/api/v1/discharges": {
       "get": {
-        "description": "Dashboard list: alerts first, filter by status, search by name.",
+        "description": "Dashboard list: alerts first, filter by status, search by name or UHID. Only the\ndischarges the signed-in person may see (core/permissions.py).",
         "operationId": "list_discharges_api_v1_discharges_get",
         "parameters": [
           {
@@ -4741,6 +6286,65 @@
               ],
               "description": "Search by patient name",
               "title": "Q"
+            }
+          },
+          {
+            "description": "Whose patients; empty: the person's default view",
+            "in": "query",
+            "name": "view",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "enum": [
+                    "mine",
+                    "department",
+                    "ward",
+                    "branch",
+                    "org"
+                  ],
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "description": "Whose patients; empty: the person's default view",
+              "title": "View"
+            }
+          },
+          {
+            "in": "query",
+            "name": "branch_id",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "format": "uuid",
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Branch Id"
+            }
+          },
+          {
+            "in": "query",
+            "name": "department_id",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "format": "uuid",
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Department Id"
             }
           }
         ],
@@ -5297,6 +6901,279 @@
         "summary": "Health",
         "tags": [
           "ops"
+        ]
+      }
+    },
+    "/api/v1/org": {
+      "get": {
+        "description": "The hospital group: its branches, their departments and wards.",
+        "operationId": "org_api_v1_org_get",
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/OrgOut"
+                }
+              }
+            },
+            "description": "Successful Response"
+          }
+        },
+        "summary": "Org",
+        "tags": [
+          "org"
+        ]
+      }
+    },
+    "/api/v1/org/consultants": {
+      "get": {
+        "description": "Treating doctors whose registration is checked (the discharge form's picker).",
+        "operationId": "consultants_api_v1_org_consultants_get",
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "items": {
+                    "$ref": "#/components/schemas/Consultant"
+                  },
+                  "title": "Response Consultants Api V1 Org Consultants Get",
+                  "type": "array"
+                }
+              }
+            },
+            "description": "Successful Response"
+          }
+        },
+        "summary": "Consultants",
+        "tags": [
+          "org"
+        ]
+      }
+    },
+    "/api/v1/org/invites": {
+      "get": {
+        "operationId": "invites_api_v1_org_invites_get",
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "items": {
+                    "$ref": "#/components/schemas/InviteOut"
+                  },
+                  "title": "Response Invites Api V1 Org Invites Get",
+                  "type": "array"
+                }
+              }
+            },
+            "description": "Successful Response"
+          }
+        },
+        "summary": "Invites",
+        "tags": [
+          "org"
+        ]
+      },
+      "post": {
+        "description": "Invite a doctor or nurse. The answer holds the join link once; send it to them.",
+        "operationId": "invite_api_v1_org_invites_post",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/InviteIn"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "201": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/InviteOut"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Invite",
+        "tags": [
+          "org"
+        ]
+      }
+    },
+    "/api/v1/org/invites/{invite_id}": {
+      "delete": {
+        "operationId": "revoke_api_v1_org_invites__invite_id__delete",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "invite_id",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "title": "Invite Id",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "204": {
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Revoke",
+        "tags": [
+          "org"
+        ]
+      }
+    },
+    "/api/v1/org/staff": {
+      "get": {
+        "description": "Staff at the branches this admin or superintendent runs.",
+        "operationId": "staff_api_v1_org_staff_get",
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "items": {
+                    "$ref": "#/components/schemas/StaffOut"
+                  },
+                  "title": "Response Staff Api V1 Org Staff Get",
+                  "type": "array"
+                }
+              }
+            },
+            "description": "Successful Response"
+          }
+        },
+        "summary": "Staff",
+        "tags": [
+          "org"
+        ]
+      }
+    },
+    "/api/v1/org/staff/{user_id}": {
+      "patch": {
+        "description": "Switch an account off or back on.",
+        "operationId": "patch_staff_api_v1_org_staff__user_id__patch",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "user_id",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "title": "User Id",
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/StaffPatch"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/StaffOut"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Patch Staff",
+        "tags": [
+          "org"
+        ]
+      }
+    },
+    "/api/v1/org/staff/{user_id}/verify": {
+      "post": {
+        "description": "Mark a registration checked on the council's register.",
+        "operationId": "verify_api_v1_org_staff__user_id__verify_post",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "user_id",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "title": "User Id",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/StaffOut"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Verify",
+        "tags": [
+          "org"
         ]
       }
     },

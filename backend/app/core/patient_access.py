@@ -14,14 +14,13 @@ from sqlalchemy import select, update
 from sqlalchemy.orm import Session
 
 from app.core.errors import AppError
-from app.core.hospital import hospital_phone
+from app.core.hospital import care_contact
 from app.core.models import (
     AccessToken,
     ActorType,
     Carer,
     Discharge,
     DischargeStatus,
-    Hospital,
     Patient,
     PushSubscription,
     Template,
@@ -85,7 +84,7 @@ def resolve_token(session: Session, token: str) -> PatientAccess:
         # A closed episode gets its own kind screen with the hospital's number, not "invalid".
         discharge = session.get(Discharge, row.discharge_id)
         if discharge is not None and discharge.status is DischargeStatus.closed:
-            hospital = session.get(Hospital, discharge.hospital_id)
+            place, phone = care_contact(session, discharge)
             person = session.get(
                 Carer if row.recipient_type is ActorType.carer else Patient, row.recipient_id
             )
@@ -94,8 +93,8 @@ def resolve_token(session: Session, token: str) -> PatientAccess:
                 "care_closed",
                 "Your care at home has finished. If you are worried, call the hospital.",
                 {
-                    "hospital_phone": hospital_phone(hospital),
-                    "hospital_name": hospital.name if hospital else None,
+                    "hospital_phone": phone,
+                    "hospital_name": place or None,
                     "language": getattr(person, "preferred_language", None),
                 },
             )

@@ -13,7 +13,7 @@ from app.core.db import Database
 from app.core.events import REMINDER_DUE, REMINDERS_SCHEDULED
 from app.modules.demo.service import seed_id
 from app.modules.reminders import service
-from tests.support import CONSENT
+from tests.support import CONSENT, sign_in_as
 
 RAMESH = (
     "Ramesh, 68, cataract right eye, standard template, "
@@ -110,13 +110,17 @@ def test_simulating_day_3_sends_the_eye_drops_reminder_in_kannada(
     channel: InAppChannel = client.app.state.channels.channels["in_app"]  # type: ignore[attr-defined]
 
     day2 = advance(client)
-    assert row(day2, "Ramesh")["recovery_day"] == 2
+    assert row(day2, "Ramesh Gowda")["recovery_day"] == 2
     assert not any(msg["text"] == DAY3_KN for msg in chat(client, token))
 
     channel.delivered.clear()
     day3 = advance(client)
     # Day 3: the template's 09:00 reminder plus four medicine doses (08, 12, 16, 20).
-    assert row(day3, "Ramesh") == {"patient_name": "Ramesh", "recovery_day": 3, "reminders_sent": 5}
+    assert row(day3, "Ramesh Gowda") == {
+        "patient_name": "Ramesh Gowda",
+        "recovery_day": 3,
+        "reminders_sent": 5,
+    }
     reminder = next(msg for msg in chat(client, token) if msg["text"] == DAY3_KN)
     assert reminder["kind"] == "reminder" and reminder["language"] == "kn"
     assert reminder["text"] == DAY3_KN and reminder["text_en"] == DAY3_EN
@@ -196,14 +200,15 @@ def test_closing_the_episode_cancels_its_reminders(
     }
     assert statuses == {"cancelled"}
     body = advance(client)
-    assert "Ramesh" not in [p["patient_name"] for p in body["patients"]]
+    assert "Ramesh Gowda" not in [p["patient_name"] for p in body["patients"]]
 
 
 def test_seeded_patients_get_reminders_too(client: TestClient) -> None:
+    sign_in_as(client, "dr-fathima")  # Sunita's consultant
     sunita = str(seed_id("discharge:sunita"))
     assert [r["day"] for r in template_jobs(client, sunita)] == [6]  # Sunita is on day 5
     body = advance(client)
-    assert row(body, "Sunita")["recovery_day"] == 6
+    assert row(body, "Sunita Yadav")["recovery_day"] == 6
     token = tokens(client, sunita)["patient"]
     texts = [msg["text"] for msg in chat(client, token)]
     assert "कल आपके टांकों की जाँच है। कृपया अस्पताल आएँ।" in texts
@@ -212,6 +217,7 @@ def test_seeded_patients_get_reminders_too(client: TestClient) -> None:
 def test_reset_restores_the_schedule(client: TestClient) -> None:
     advance(client)
     assert client.post("/api/v1/demo/reset").status_code == 200
+    sign_in_as(client, "dr-fathima")
     sunita = str(seed_id("discharge:sunita"))
     assert [r["status"] for r in template_jobs(client, sunita)] == ["pending"]
 

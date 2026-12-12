@@ -6,6 +6,7 @@ from sqlalchemy.orm import Session
 from app.core.context import current_doctor, require_staff
 from app.core.db import get_session
 from app.core.patient_access import resolve_token
+from app.core.permissions import in_scope
 from app.modules.reminders import service
 from app.modules.reminders.schemas import (
     Adherence,
@@ -16,7 +17,9 @@ from app.modules.reminders.schemas import (
 
 patient_router = APIRouter(prefix="/api/v1/patient", tags=["patient"])
 staff_router = APIRouter(
-    prefix="/api/v1/reminders", tags=["reminders"], dependencies=[Depends(require_staff)]
+    prefix="/api/v1/reminders",
+    tags=["reminders"],
+    dependencies=[Depends(require_staff), Depends(in_scope)],
 )
 
 

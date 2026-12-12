@@ -2,6 +2,7 @@ import type { RouteObject } from "react-router-dom";
 import { dischargeRoutes } from "@/features/discharge/routes";
 import { patientRecordRoutes } from "@/features/patient-record/routes";
 import { reportDoctorRoutes } from "@/features/reports/routes";
+import { staffRoutes } from "@/features/staff/routes";
 import { templateRoutes } from "@/features/templates/routes";
 import { page } from "@/shared/lazyRoute";
 import { RouteError } from "@/shared/RouteError";
@@ -28,6 +29,7 @@ export const doctorRoutes: RouteObject[] = [
       ...templateRoutes,
       ...reportDoctorRoutes,
       ...patientRecordRoutes,
+      ...staffRoutes,
     ],
   },
 ];

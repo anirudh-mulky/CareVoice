@@ -16,7 +16,7 @@ def brief(client: TestClient, discharge_id: str) -> dict[str, object]:
 def test_an_open_alert_leads_the_brief(client: TestClient) -> None:
     body = brief(client, str(seed_id("discharge:murugan")))
     text = str(body["text"])
-    assert text.startswith("Patient: Murugan, 55.")
+    assert text.startswith("Patient: Murugan Selvam, 55.")
     assert "1 alert: day 3: increasing redness of the eye" in text
     assert "An alert is still open." in body["open_items"]  # type: ignore[operator]
     assert len(text.split()) < 110  # about 30 seconds read aloud

@@ -5,7 +5,10 @@ const BASE_TITLE = "CareVoice";
 /** A short two-tone chime (Web Audio; silent if the browser has not allowed sound yet). */
 function chime(): void {
   try {
-    const Ctx = window.AudioContext ?? (window as unknown as { webkitAudioContext?: typeof AudioContext }).webkitAudioContext;
+    const Ctx =
+      window.AudioContext ??
+      (window as unknown as { webkitAudioContext?: typeof AudioContext })
+        .webkitAudioContext;
     if (!Ctx) return;
     const ctx = new Ctx();
     [880, 660].forEach((freq, i) => {
@@ -36,7 +39,10 @@ export function useAlertNotifier(count: number | undefined): void {
 
   useEffect(() => {
     if (count === undefined) return;
-    document.title = count > 0 ? `(${count}) Alert${count === 1 ? "" : "s"} · ${BASE_TITLE}` : BASE_TITLE;
+    document.title =
+      count > 0
+        ? `(${count}) Alert${count === 1 ? "" : "s"} · ${BASE_TITLE}`
+        : BASE_TITLE;
     const before = previous.current;
     previous.current = count;
     if (before === undefined || count <= before) return; // first load, or fewer alerts

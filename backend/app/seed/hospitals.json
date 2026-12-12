@@ -1,7 +1,9 @@
 [
   {
     "key": "hospital:demo",
-    "name": "CareVoice Demo Hospital",
+    "name": "Vriksha Hospitals",
+    "legal_name": "Vriksha Healthcare Pvt. Ltd.",
+    "short_code": "HO",
     "city": "Bengaluru",
     "default_languages": [
       "en",

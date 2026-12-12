@@ -5,7 +5,9 @@
     "doctor": "user:dr-priya",
     "template": "template:cataract",
     "template_version": 1,
-    "extra_instructions": ["Left eye operated"],
+    "extra_instructions": [
+      "Left eye operated"
+    ],
     "discharged_days_ago": 2,
     "status": "alert",
     "messages": [
@@ -44,13 +46,28 @@
           "summary_en": "Patient reports marked redness and pain in the operated left eye on recovery day 3.",
           "read_back_native": "உங்கள் கண் மிகவும் சிவப்பாகவும் வலியாகவும் உள்ளது என்று சொன்னீர்கள். சரியா?",
           "symptoms": [
-            { "name_en": "redness", "body_part": "left eye", "severity_words": "very", "onset": null, "duration": null },
-            { "name_en": "pain", "body_part": "left eye", "severity_words": null, "onset": null, "duration": null }
+            {
+              "name_en": "redness",
+              "body_part": "left eye",
+              "severity_words": "very",
+              "onset": null,
+              "duration": null
+            },
+            {
+              "name_en": "pain",
+              "body_part": "left eye",
+              "severity_words": null,
+              "onset": null,
+              "duration": null
+            }
           ],
           "recovery_day": 3,
           "confidence": "high"
         },
-        "matched_flag_ids": ["rf_redness", "rf_eye_pain"],
+        "matched_flag_ids": [
+          "rf_redness",
+          "rf_eye_pain"
+        ],
         "matched_minor_ids": [],
         "suggested_remedies": [],
         "type": "alert",
@@ -58,12 +75,19 @@
         "confirmed_by_patient": true,
         "minutes_ago": 45
       }
-    ]
+    ],
+    "branch": "branch:jayanagar",
+    "department": "department:jyn-ophthalmology",
+    "ward": "ward:jyn-3b",
+    "ip_number": "IP-JYN-2612-0367",
+    "bed": "3B-09",
+    "admitted_days_ago": 4,
+    "prepared_by": "user:nurse-anita"
   },
   {
     "key": "discharge:sunita",
     "patient": "patient:sunita",
-    "doctor": "user:dr-priya",
+    "doctor": "user:dr-fathima",
     "template": "template:c-section",
     "template_version": 1,
     "extra_instructions": [],
@@ -113,21 +137,113 @@
           "summary_en": "Patient reports itching around the C-section wound on recovery day 5, with no other symptoms.",
           "read_back_native": "आपने बताया कि टांकों के पास खुजली हो रही है, और कोई तकलीफ़ नहीं। सही है?",
           "symptoms": [
-            { "name_en": "itching", "body_part": "wound", "severity_words": "a lot", "onset": null, "duration": null }
+            {
+              "name_en": "itching",
+              "body_part": "wound",
+              "severity_words": "a lot",
+              "onset": null,
+              "duration": null
+            }
           ],
           "recovery_day": 5,
           "confidence": "high"
         },
         "matched_flag_ids": [],
-        "matched_minor_ids": ["ms_wound_itch"],
+        "matched_minor_ids": [
+          "ms_wound_itch"
+        ],
         "suggested_remedies": [
-          { "minor_id": "ms_wound_itch", "from_template": true }
+          {
+            "minor_id": "ms_wound_itch",
+            "from_template": true
+          }
         ],
         "type": "minor",
         "status": "new",
         "confirmed_by_patient": true,
         "minutes_ago": 30
       }
-    ]
+    ],
+    "branch": "branch:jayanagar",
+    "department": "department:jyn-obg",
+    "ward": "ward:jyn-4a",
+    "ip_number": "IP-JYN-2612-0352",
+    "bed": "4A-06",
+    "admitted_days_ago": 8,
+    "prepared_by": "user:nurse-kavitha"
+  },
+  {
+    "key": "discharge:shankar",
+    "patient": "patient:shankar",
+    "doctor": "user:dr-sneha",
+    "template": "template:cataract",
+    "template_version": 1,
+    "extra_instructions": [
+      "Right eye operated"
+    ],
+    "discharged_days_ago": 1,
+    "status": "sent",
+    "branch": "branch:whitefield",
+    "department": "department:wfd-ophthalmology",
+    "ward": "ward:wfd-daycare",
+    "ip_number": "IP-WFD-2612-0118",
+    "bed": "DC-03",
+    "admitted_days_ago": 1,
+    "prepared_by": "user:nurse-divya",
+    "messages": [
+      {
+        "direction": "to_patient",
+        "kind": "instructions",
+        "language": "kn",
+        "text_native": "ಶಂಕರ್, ನಿಮ್ಮ ಕಣ್ಣಿನ ಪೊರೆ ಶಸ್ತ್ರಚಿಕಿತ್ಸೆಯ ಆರೈಕೆ ಕಾರ್ಡ್ ಇಲ್ಲಿದೆ. ಇವುಗಳಲ್ಲಿ ಯಾವುದಾದರೂ ಆದರೆ ಇಂದೇ ಆಸ್ಪತ್ರೆಗೆ ಬನ್ನಿ.",
+        "text_en": "Shankar, here is your care card for cataract surgery. If any of these happen, come to the hospital today.",
+        "minutes_ago": 1380
+      }
+    ],
+    "reports": []
+  },
+  {
+    "key": "discharge:roopa",
+    "patient": "patient:roopa",
+    "doctor": "user:dr-nandini",
+    "template": "template:c-section",
+    "template_version": 1,
+    "extra_instructions": [],
+    "discharged_days_ago": 3,
+    "status": "understood",
+    "branch": "branch:hebbal",
+    "department": "department:hbl-obg",
+    "ward": "ward:hbl-maternity",
+    "ip_number": "IP-HBL-2612-0074",
+    "bed": "MW-11",
+    "admitted_days_ago": 6,
+    "prepared_by": "user:nic-shanthi",
+    "messages": [
+      {
+        "direction": "to_patient",
+        "kind": "instructions",
+        "language": "kn",
+        "text_native": "ರೂಪಾ, ನಿಮ್ಮ ಸಿ-ಸೆಕ್ಷನ್ ಆರೈಕೆ ಕಾರ್ಡ್ ಇಲ್ಲಿದೆ. ಇವುಗಳಲ್ಲಿ ಯಾವುದಾದರೂ ಆದರೆ ಇಂದೇ ಆಸ್ಪತ್ರೆಗೆ ಬನ್ನಿ.",
+        "text_en": "Roopa, here is your care card for your C-section. If any of these happen, come to the hospital today.",
+        "minutes_ago": 4300
+      },
+      {
+        "direction": "to_patient",
+        "kind": "teachback_q",
+        "language": "kn",
+        "text_native": "ಯಾವ ಲಕ್ಷಣಗಳು ಕಂಡರೆ ಇಂದೇ ಆಸ್ಪತ್ರೆಗೆ ಬರಬೇಕು?",
+        "text_en": "Which signs mean you should come to the hospital today?",
+        "minutes_ago": 4290
+      },
+      {
+        "direction": "to_doctor",
+        "kind": "teachback_a",
+        "language": "kn",
+        "text_native": "ತುಂಬಾ ರಕ್ತಸ್ರಾವ, ಜ್ವರ, ಹೊಲಿಗೆಯಿಂದ ಕೀವು ಅಥವಾ ಹೊಟ್ಟೆ ನೋವು ಹೆಚ್ಚಾದರೆ.",
+        "text_en": "If there is heavy bleeding, fever, pus from the stitches or the tummy pain gets worse.",
+        "minutes_ago": 4285
+      }
+    ],
+    "reports": []
   }
 ]
