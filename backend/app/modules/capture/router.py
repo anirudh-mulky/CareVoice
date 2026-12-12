@@ -1,4 +1,5 @@
 import uuid
+from typing import Any
 
 from fastapi import APIRouter, BackgroundTasks, Depends, Request, Response
 from sqlalchemy.orm import Session
@@ -11,7 +12,14 @@ from app.core.permissions import require
 from app.core.ratelimit import limit
 from app.core.storage import DocumentStore
 from app.modules.capture import service
-from app.modules.capture.schemas import CaseRecordOut, PageAdded, PageOrder, UploadOut
+from app.modules.capture.layout import layout
+from app.modules.capture.schemas import (
+    CaseRecordOut,
+    PageAdded,
+    PageOrder,
+    RecordSection,
+    UploadOut,
+)
 
 router = APIRouter(prefix="/api/v1", tags=["capture"], dependencies=[Depends(require_staff)])
 
@@ -175,8 +183,28 @@ def discard_upload(
     return Response(status_code=204)
 
 
+@router.get("/case-records/layout", response_model=list[RecordSection])
+def record_layout() -> list[RecordSection]:
+    """Sections and fields of the record screen, Patient fields first (from the schema)."""
+    return [RecordSection.model_validate(s) for s in layout()]
+
+
 @router.get("/case-records/{record_id}", response_model=CaseRecordOut)
 def get_record(record_id: uuid.UUID, session: Session = Depends(get_session)) -> CaseRecordOut:
     """The case record with its unclear fields, where each field came from, and hints."""
     row = service.load_record(session, current_doctor(session), record_id)
+    return service.record_out(session, row)
+
+
+@router.patch("/case-records/{record_id}", response_model=CaseRecordOut)
+def edit_record(
+    record_id: uuid.UUID,
+    body: dict[str, Any],
+    request: Request,
+    session: Session = Depends(get_session),
+) -> CaseRecordOut:
+    """Typed edits: a partial record ({"allergies": ["Sulfa"], "follow_up": {"date": ...}})."""
+    staff = require(current_doctor(session), "prepare_discharge")
+    row = service.load_record(session, staff, record_id)
+    row = service.patch_record(session, request.app.state.bus, staff, row, body)
     return service.record_out(session, row)

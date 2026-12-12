@@ -15,8 +15,8 @@ import {
   Sparkles,
   Volume2,
 } from "lucide-react";
-import { type ReactNode, useRef, useState } from "react";
-import { Link } from "react-router-dom";
+import { type ReactNode, useEffect, useRef, useState } from "react";
+import { Link, useLocation, useSearchParams } from "react-router-dom";
 import {
   ApiError,
   type DischargeCard,
@@ -34,6 +34,7 @@ import {
   createDraft,
   dischargeTemplates,
   extractDischarge,
+  getDischarge,
   extractSummary,
   updateDraft,
 } from "./api";
@@ -71,6 +72,7 @@ const NEXT = [
 type Phase = "dictate" | "review" | "sent";
 type Mode = "summary" | "phone" | "dictate";
 const READ_VIA: Record<string, string> = {
+  case_record: "Made from the case record",
   photo: "Read from a photo of the summary",
   pdf_text: "Read from the summary's PDF",
   text: "Read from the summary's text",
@@ -126,6 +128,64 @@ export function NewDischargePage() {
     setHints(out.hints ?? {});
     setConsented(out.patient.consented ?? false);
   };
+
+  // A draft made from a case record (or reopened): ?draft=<id>, with what to show while checking.
+  const [params] = useSearchParams();
+  const location = useLocation();
+  const draftParam = params.get("draft");
+  const opened = useRef<string | null>(null);
+  useEffect(() => {
+    if (!draftParam || opened.current === draftParam) return;
+    opened.current = draftParam;
+    const given = (
+      location.state as {
+        handoff?: { discharge: DischargeOut; read: ExtractResponse };
+      } | null
+    )?.handoff;
+    void (async () => {
+      setBusy("extracting");
+      try {
+        const discharge =
+          given?.discharge.id === draftParam
+            ? given.discharge
+            : await getDischarge(draftParam);
+        const read: ExtractResponse =
+          given?.discharge.id === draftParam
+            ? given.read
+            : {
+                transcript: discharge.card.summary_text ?? "",
+                matched_patient: null,
+                card: discharge.card,
+                unclear_fields: discharge.unclear_fields,
+                hints: discharge.hints,
+                source: "case_record",
+                needs_review: false,
+                read_via:
+                  discharge.card.source === "summary"
+                    ? "case_record"
+                    : "dictation",
+                notes: [],
+              };
+        if (discharge.status !== "draft") {
+          setSent(discharge);
+          setPhase("sent");
+          return;
+        }
+        setExtracted(read);
+        setCard(discharge.card);
+        applyServer(discharge);
+        setUnclear(read.unclear_fields);
+        setPhase("review");
+      } catch (err) {
+        setError(
+          err instanceof Error ? err.message : "Could not open that draft.",
+        );
+      } finally {
+        setBusy(null);
+      }
+    })();
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [draftParam]);
 
   /** Save the card: create the draft once it has a name and template, then update it. */
   const save = async (next: DischargeCard) => {

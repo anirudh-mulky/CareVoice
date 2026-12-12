@@ -11,11 +11,12 @@ from app.core.errors import AppError
 from app.core.models import DischargeStatus
 from app.core.permissions import in_scope, require
 from app.core.ratelimit import limit
-from app.modules.discharges import service
+from app.modules.discharges import handoff, service
 from app.modules.discharges.brief import RecoveryBrief, build_brief
 from app.modules.discharges.schemas import (
     ApproveIn,
     ApproveResult,
+    CaseHandOff,
     DischargeCard,
     DischargeListItem,
     DischargeOut,
@@ -28,6 +29,11 @@ router = APIRouter(
     prefix="/api/v1/discharges",
     tags=["discharges"],
     dependencies=[Depends(require_staff), Depends(in_scope)],
+)
+# The capture module's case records end here, so the module rule holds: capture never imports
+# this module's service, and the draft is made with the same checks as every other draft.
+case_router = APIRouter(
+    prefix="/api/v1", tags=["discharges"], dependencies=[Depends(require_staff)]
 )
 
 
@@ -160,3 +166,12 @@ def recovery_brief(
     staff = current_doctor(session)
     discharge = service.load(session, staff, discharge_id)
     return build_brief(session, discharge)
+
+
+@case_router.post("/case-records/{record_id}/to-discharge", response_model=CaseHandOff)
+def case_record_to_discharge(
+    record_id: uuid.UUID, request: Request, session: Session = Depends(get_session)
+) -> CaseHandOff:
+    """The case record's Patient fields -> a draft care card. The usual review, consent and
+    approval follow; nothing reaches the patient before approval."""
+    return handoff.to_draft(session, request.app.state.bus, current_doctor(session), record_id)

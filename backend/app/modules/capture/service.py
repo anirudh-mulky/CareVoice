@@ -34,6 +34,7 @@ from app.core.events import (
     CASE_PHOTOS_DELETED,
     CASE_READ_FINISHED,
     CASE_READ_STARTED,
+    CASE_RECORD_APPROVED,
     CASE_RECORD_EDITED,
     CASE_UPLOAD_CREATED,
     CASE_UPLOAD_DISCARDED,
@@ -46,6 +47,7 @@ from app.core.models import (
     CaseRecordRow,
     CaseRecordStatus,
     CaseUpload,
+    Discharge,
     Hospital,
     PageStatus,
     Role,
@@ -692,3 +694,32 @@ def patch_record(
         for path, leaf in _leaves(value, key):
             changes.append(("set", path, leaf))
     return apply_changes(session, bus, staff, row, changes, "typed")
+
+
+def on_approved(bus: EventBus, event: DomainEvent, session: Session) -> None:
+    """A discharge made from a case record was approved: the record and upload are done, and
+    the retention clock for the photos starts now."""
+    if event.discharge_id is None:
+        return
+    discharge = session.get(Discharge, event.discharge_id)
+    if discharge is None or discharge.case_record_id is None:
+        return
+    row = session.get(CaseRecordRow, discharge.case_record_id)
+    if row is None or row.status is CaseRecordStatus.approved:
+        return
+    row.status = CaseRecordStatus.approved
+    row.approved_at = datetime.now(UTC)
+    upload = session.get(CaseUpload, row.upload_id)
+    if upload is not None:
+        upload.status = UploadStatus.approved
+    bus.publish(
+        session,
+        DomainEvent(
+            type=CASE_RECORD_APPROVED,
+            hospital_id=row.hospital_id,
+            discharge_id=discharge.id,
+            actor_type=event.actor_type,
+            actor_id=event.actor_id,
+            payload={"record_id": str(row.id), "upload_id": str(row.upload_id)},
+        ),
+    )

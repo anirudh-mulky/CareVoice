@@ -15,6 +15,13 @@ export const dischargeTemplates = () =>
 export const createDraft = (card: DischargeCard) =>
   unwrap(api.POST("/api/v1/discharges", { body: card }));
 
+export const getDischarge = (id: string) =>
+  unwrap(
+    api.GET("/api/v1/discharges/{discharge_id}", {
+      params: { path: { discharge_id: id } },
+    }),
+  );
+
 export const updateDraft = (id: string, card: DischargeCard) =>
   unwrap(
     api.PATCH("/api/v1/discharges/{discharge_id}", {

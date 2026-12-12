@@ -80,3 +80,26 @@ class VoiceEditOut(BaseModel):
 
 class ApplyIn(BaseModel):
     changes: list[Change] = Field(min_length=1, max_length=20)
+
+
+class Column(BaseModel):
+    path: str
+    label: str
+    kind: Literal["text", "longtext", "number", "date", "datetime", "bool", "choice"]
+    options: list[str] | None = None
+
+
+class RecordField(BaseModel):
+    path: str
+    label: str
+    kind: Literal[
+        "text", "longtext", "number", "date", "datetime", "bool", "choice", "list", "table"
+    ]
+    options: list[str] | None = None
+    columns: list[Column] | None = None
+
+
+class RecordSection(BaseModel):
+    title: str
+    audience: Literal["patient", "staff"]
+    fields: list[RecordField]

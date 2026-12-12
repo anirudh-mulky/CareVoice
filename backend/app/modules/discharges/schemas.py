@@ -101,7 +101,7 @@ class ExtractResponse(Schema):
     source: str
     needs_review: bool
     # Read from a snapped summary: how it was read, and what staff should look at.
-    read_via: Literal["dictation", "text", "pdf_text", "photo"] = "dictation"
+    read_via: Literal["dictation", "text", "pdf_text", "photo", "case_record"] = "dictation"
     notes: list[str] = Field(default_factory=list)
 
 
@@ -168,3 +168,11 @@ ApproveOutcome = Literal["approved", "already_approved"]
 class ApproveResult(Schema):
     outcome: ApproveOutcome
     discharge: DischargeOut
+
+
+class CaseHandOff(Schema):
+    """A case record made into a draft care card: the draft, and what to show while checking it
+    (the page text it came from, notes and the fields to check)."""
+
+    discharge: DischargeOut
+    read: ExtractResponse

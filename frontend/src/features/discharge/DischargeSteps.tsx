@@ -19,7 +19,9 @@ export function DischargeSteps({ current }: { current: number }) {
             aria-current={active ? "step" : undefined}
             className={cn(
               "flex min-w-0 items-center justify-center gap-2 rounded-full px-3 py-2 xl:flex-none xl:px-4",
-              active ? "flex-none bg-[oklch(0.24_0.04_168)] text-white" : "flex-1",
+              active
+                ? "flex-none bg-[oklch(0.24_0.04_168)] text-white"
+                : "flex-1",
             )}
           >
             <span
@@ -35,7 +37,11 @@ export function DischargeSteps({ current }: { current: number }) {
             <span
               className={cn(
                 "truncate text-[14px] font-medium",
-                active ? "text-white" : done ? "text-foreground" : "text-muted-foreground",
+                active
+                  ? "text-white"
+                  : done
+                    ? "text-foreground"
+                    : "text-muted-foreground",
                 !active && "max-sm:hidden",
               )}
             >
