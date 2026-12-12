@@ -25,6 +25,7 @@ ALL_MODULES = (
     "timeline",
     "voice",
     "org",
+    "capture",
     "demo",
 )
 
