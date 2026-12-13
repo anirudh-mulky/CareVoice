@@ -35,3 +35,14 @@ export const removePatient = (dischargeId: string) =>
       params: { path: { discharge_id: dischargeId } },
     }),
   );
+
+/** Delete a draft that was never sent. Kept in the database; gone from every list. */
+export const discardDraft = async (dischargeId: string) => {
+  const { error, response } = await api.DELETE("/api/v1/discharges/{discharge_id}", {
+    params: { path: { discharge_id: dischargeId } },
+  });
+  if (!response.ok) {
+    const body = (error ?? {}) as { error?: { message?: string } };
+    throw new Error(body.error?.message ?? `Could not delete the draft (${response.status})`);
+  }
+};

@@ -557,7 +557,11 @@ export interface paths {
         get: operations["get_discharge_api_v1_discharges__discharge_id__get"];
         put?: never;
         post?: never;
-        delete?: never;
+        /**
+         * Discard Draft
+         * @description Delete a draft that was never sent. Kept in the database; gone from every list.
+         */
+        delete: operations["discard_draft_api_v1_discharges__discharge_id__delete"];
         options?: never;
         head?: never;
         /** Update Draft */
@@ -5064,6 +5068,35 @@ export interface operations {
                 content: {
                     "application/json": components["schemas"]["DischargeOut"];
                 };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    discard_draft_api_v1_discharges__discharge_id__delete: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                discharge_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
             };
             /** @description Validation Error */
             422: {

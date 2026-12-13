@@ -31,6 +31,7 @@ from app.core.errors import AppError, not_found
 from app.core.events import (
     ALERT_ESCALATED,
     DISCHARGE_APPROVED,
+    DRAFT_DISCARDED,
     REPORT_ALERT,
     DomainEvent,
     EventBus,
@@ -449,10 +450,43 @@ def _load(session: Session, staff: Staff, discharge_id: uuid.UUID) -> Discharge:
     discharge = session.get(Discharge, discharge_id)
     if discharge is None or not permissions.can_see(staff, discharge):
         raise not_found("Discharge")
+    if discharge.status is DischargeStatus.draft and discharge.removed_at is not None:
+        raise not_found("Discharge")  # a discarded draft cannot be opened or edited again
     return discharge
 
 
-load = _load  # for the router (the recovery brief)
+load = _load
+
+
+def discard_draft(session: Session, bus: EventBus, staff: Staff, discharge_id: uuid.UUID) -> None:
+    """Delete a draft the doctor no longer wants. It was never sent, so nobody else saw it.
+
+    It leaves every list and cannot be opened again; the row and its history stay in the
+    database, like every other record. A case record it came from can be handed off again.
+    """
+    discharge = _load(session, staff, discharge_id)
+    if discharge.status is not DischargeStatus.draft:
+        raise AppError(
+            409,
+            "not_draft",
+            "Only a draft can be deleted. A sent discharge is closed or removed instead.",
+        )
+    discharge.removed_at = datetime.now(UTC)
+    discharge.removed_by_id = staff.id
+    session.flush()
+    bus.publish(
+        session,
+        DomainEvent(
+            type=DRAFT_DISCARDED,
+            hospital_id=discharge.hospital_id,
+            discharge_id=discharge.id,
+            actor_type=ActorType.nurse if staff.role is Role.nurse else ActorType.doctor,
+            actor_id=staff.id,
+            payload={"case_record_id": str(discharge.case_record_id)}
+            if discharge.case_record_id
+            else {},
+        ),
+    )  # for the router (the recovery brief)
 
 
 def _card_of(session: Session, d: Discharge) -> tuple[DischargeCard, Patient]:

@@ -204,3 +204,31 @@ test("a draft opens again where it was left", async () => {
     "/doctor/discharge/new?draft=d-3",
   );
 });
+
+test("a draft can be deleted from the list, after asking", async () => {
+  const deleted: string[] = [];
+  let list = [row("d-3", "Draft Person", "draft"), row("d-2", "Ramesh", "sent")];
+  fakeApi({
+    "GET /api/v1/health": () => ({
+      body: { status: "ok", mode: "demo", version: "0.1.0" },
+    }),
+    "GET /api/v1/system/status": () => ({
+      body: { mode: "demo", key_not_set: false, providers: [] },
+    }),
+    "GET /api/v1/reports": () => ({ body: [] }),
+    "GET /api/v1/discharges": () => ({ body: list }),
+    "DELETE /api/v1/discharges/:id": (_b, url) => {
+      deleted.push(url.pathname);
+      list = list.filter((d) => d.id !== "d-3");
+      return { status: 204, body: null };
+    },
+  });
+  open("/doctor");
+  const buttons = await screen.findAllByRole("button", { name: /Delete the draft for/ });
+  expect(buttons).toHaveLength(1); // only the draft; Ramesh was sent
+  await userEvent.click(buttons[0]!);
+  expect(deleted).toEqual([]); // asks first
+  await userEvent.click(screen.getByRole("button", { name: "Yes, delete" }));
+  await vi.waitFor(() => expect(deleted).toEqual(["/api/v1/discharges/d-3"]));
+  await vi.waitFor(() => expect(screen.queryByText("Draft Person")).not.toBeInTheDocument());
+});

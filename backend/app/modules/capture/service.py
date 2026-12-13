@@ -707,6 +707,21 @@ def patch_record(
     return apply_changes(session, bus, staff, row, changes, "typed")
 
 
+def on_draft_discarded(event: DomainEvent, session: Session) -> None:
+    """The draft made from a case record was deleted: the record can be fixed and handed off
+    again, instead of pointing at a card that is gone."""
+    if event.discharge_id is None:
+        return
+    for row in session.scalars(
+        select(CaseRecordRow).where(
+            CaseRecordRow.discharge_id == event.discharge_id,
+            CaseRecordRow.status == CaseRecordStatus.draft,
+        )
+    ):
+        row.discharge_id = None
+    session.flush()
+
+
 def on_approved(bus: EventBus, event: DomainEvent, session: Session) -> None:
     """A discharge made from a case record was approved: the record and upload are done, and
     the retention clock for the photos starts now."""

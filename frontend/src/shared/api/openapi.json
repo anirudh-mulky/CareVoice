@@ -8439,6 +8439,41 @@
       }
     },
     "/api/v1/discharges/{discharge_id}": {
+      "delete": {
+        "description": "Delete a draft that was never sent. Kept in the database; gone from every list.",
+        "operationId": "discard_draft_api_v1_discharges__discharge_id__delete",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "discharge_id",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "title": "Discharge Id",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "204": {
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Discard Draft",
+        "tags": [
+          "discharges"
+        ]
+      },
       "get": {
         "operationId": "get_discharge_api_v1_discharges__discharge_id__get",
         "parameters": [

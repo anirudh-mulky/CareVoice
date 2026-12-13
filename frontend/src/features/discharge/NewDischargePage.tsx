@@ -17,7 +17,8 @@ import {
   Volume2,
 } from "lucide-react";
 import { type ReactNode, useEffect, useRef, useState } from "react";
-import { Link, useLocation, useSearchParams } from "react-router-dom";
+import { Link, useLocation, useNavigate, useSearchParams } from "react-router-dom";
+import { DeleteDraft } from "@/features/doctor-dashboard/DeleteDraft";
 import {
   ApiError,
   type DischargeCard,
@@ -48,6 +49,7 @@ import {
 import { WaitingForPhone } from "@/features/capture/WaitingForPhone";
 import { CardPreview } from "./CardPreview";
 import { DischargeCardForm, type Hints } from "./DischargeCardForm";
+import { afterRemovingExtra } from "./unclear";
 import { DischargeSteps } from "./DischargeSteps";
 import { PatientLinks } from "./PatientLinks";
 import { SUMMARY_STEPS, SummaryCapture } from "./SummaryCapture";
@@ -122,12 +124,16 @@ export function NewDischargePage() {
   const [unclear, setUnclear] = useState<string[]>([]);
   const [hints, setHints] = useState<Hints>({});
   const [draftId, setDraftId] = useState<string | null>(null);
+  const navigate = useNavigate();
   const [sent, setSent] = useState<DischargeOut | null>(null);
   // Consent already on file for this patient: no new answer needed.
   const [consented, setConsented] = useState(false);
   const [consent, setConsent] = useState<Partial<Consent>>({});
   const approveKey = useRef(newKey());
   const draftRef = useRef<string | null>(null);
+  // The latest card, for the floating mic's sentences (which may come between renders) and
+  // to tell whether a save's answer is still about the card on screen.
+  const cardRef = useRef<DischargeCard | null>(null);
   // Photos of the summary just read: kept with the draft once it exists.
   const pagesRef = useRef<Blob[] | null>(null);
 
@@ -214,8 +220,11 @@ export function NewDischargePage() {
     setBusy("saving");
     setError(null);
     try {
-      if (draftRef.current)
-        applyServer(await updateDraft(draftRef.current, next));
+      if (draftRef.current) {
+        const out = await updateDraft(draftRef.current, next);
+        if (cardRef.current === next) applyServer(out);
+        else draftRef.current = out.id; // the card changed meanwhile: its own save answers
+      }
       // No draft until the language is chosen: the server would otherwise save the patient as English.
       else if (next.patient_name && next.template_id && next.language) {
         const out = await createDraft(next);
@@ -270,8 +279,6 @@ export function NewDischargePage() {
     }
   };
 
-  // The latest card, for the floating mic's sentences (which may come between renders).
-  const cardRef = useRef<DischargeCard | null>(null);
   useEffect(() => {
     cardRef.current = card;
   }, [card]);
@@ -656,6 +663,11 @@ export function NewDischargePage() {
                 hints={hints}
                 templates={templates.data ?? []}
                 onChange={onEdit}
+                onRemoveExtra={(i) => {
+                  const moved = afterRemovingExtra(unclear, hints, i);
+                  setUnclear(moved.unclear);
+                  setHints(moved.hints);
+                }}
               />
             </PhoneZoom>
           </section>
@@ -739,6 +751,15 @@ export function NewDischargePage() {
                 )}
                 Approve and send
               </Button>
+              {draftId && (
+                <DeleteDraft
+                  dark
+                  dischargeId={draftId}
+                  name={card.patient_name || "this patient"}
+                  className="self-center"
+                  onDeleted={() => void navigate("/doctor")}
+                />
+              )}
             </section>
             <CardPreview
               draftId={draftId}

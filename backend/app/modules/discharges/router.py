@@ -123,6 +123,15 @@ def update_draft(
     return service.update_draft(session, staff, discharge_id, card)
 
 
+@router.delete("/{discharge_id}", status_code=204)
+def discard_draft(
+    discharge_id: uuid.UUID, request: Request, session: Session = Depends(get_session)
+) -> None:
+    """Delete a draft that was never sent. Kept in the database; gone from every list."""
+    staff = require(current_doctor(session), "prepare_discharge")
+    service.discard_draft(session, request.app.state.bus, staff, discharge_id)
+
+
 @router.post("/{discharge_id}/approve", response_model=ApproveResult)
 def approve_discharge(
     discharge_id: uuid.UUID,

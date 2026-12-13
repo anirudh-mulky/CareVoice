@@ -26,6 +26,7 @@ import { cn } from "@/shared/lib/utils";
 import { Badge } from "@/shared/ui/badge";
 import { Skeleton } from "@/shared/ui/skeleton";
 import { closeEpisode, type DischargeFilter, listDischarges } from "./api";
+import { DeleteDraft } from "./DeleteDraft";
 import { RemovePatient } from "./RemovePatient";
 import { StatusBadge } from "./StatusBadge";
 
@@ -805,6 +806,9 @@ export function DoctorHomePage() {
                             >
                               Continue draft
                             </Link>
+                          )}
+                          {d.status === "draft" && (
+                            <DeleteDraft dischargeId={d.id} name={d.patient_name} />
                           )}
                           {d.latest_report_id && (
                             <Link

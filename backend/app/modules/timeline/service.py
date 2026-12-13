@@ -24,6 +24,7 @@ from app.core.events import (
     DEMO_DAY_ADVANCED,
     DISCHARGE_APPROVED,
     DOCTOR_REPLIED,
+    DRAFT_DISCARDED,
     EPISODE_CLOSED,
     MESSAGE_PLAYED,
     MESSAGE_SENT,
@@ -262,6 +263,10 @@ def _removed(e: Event, look: Lookup) -> Line:
     )
 
 
+def _discarded(e: Event, look: Lookup) -> Line:
+    return "Draft deleted before it was sent", None, "neutral", None
+
+
 def _scheduled(e: Event, look: Lookup) -> Line:
     n = int(e.payload.get("scheduled", 0))
     return f"{n} reminder{'s' if n != 1 else ''} scheduled from the template", None, "neutral", None
@@ -332,6 +337,7 @@ DESCRIBE: dict[str, Callable[[Event, Lookup], Line | None]] = {
     CASE_RECORD_APPROVED: lambda e, look: None,  # the approval line already says it
     EPISODE_CLOSED: _closed,
     PATIENT_REMOVED: _removed,
+    DRAFT_DISCARDED: _discarded,
     REMINDERS_SCHEDULED: _scheduled,
     REMINDER_DUE: _reminder,
     DEMO_DAY_ADVANCED: _day,
