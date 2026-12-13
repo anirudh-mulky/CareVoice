@@ -472,3 +472,32 @@ test("the photographed pages are kept with the draft once it is made", async () 
   ).pages;
   expect(pages.map((p) => atob(p.data))).toEqual(["p1", "p2"]);
 });
+
+test("removing a line takes its yellow mark with it, and the marks below move up", async () => {
+  serverWith([
+    "Paracetamol 500 mg twice a day",
+    "Add timolol drops",
+    "Metformin 500 mg once a day",
+  ]);
+  renderPage();
+  await dictate("Ramesh, 68, cataract right eye, language Kannada");
+  const marked = (n: number) =>
+    screen.getByLabelText(`Instruction ${n}`).closest("[data-unclear]") !== null;
+  await waitFor(() => expect(marked(2)).toBe(true));
+  expect(marked(1) || marked(3)).toBe(false);
+
+  // Cancel the first line: timolol is now line 1, and the mark goes with it at once.
+  await userEvent.click(screen.getByRole("button", { name: "Remove instruction 1" }));
+  expect(screen.getByLabelText("Instruction 1")).toHaveValue("Add timolol drops");
+  expect(marked(1)).toBe(true);
+  expect(marked(2)).toBe(false); // metformin, which has its dose, is not yellow
+  // Still right once the server has seen the change.
+  await waitFor(() => expect(marked(1)).toBe(true), { timeout: 3000 });
+  await new Promise((r) => setTimeout(r, 900));
+  expect(marked(2)).toBe(false);
+
+  // Cancel the yellow line itself: nothing is yellow any more.
+  await userEvent.click(screen.getByRole("button", { name: "Remove instruction 1" }));
+  expect(screen.getByLabelText("Instruction 1")).toHaveValue("Metformin 500 mg once a day");
+  expect(marked(1)).toBe(false);
+});

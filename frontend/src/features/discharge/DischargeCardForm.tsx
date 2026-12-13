@@ -20,6 +20,8 @@ type Props = {
   hints?: Hints;
   templates: TemplateOption[];
   onChange: (card: DischargeCard) => void;
+  /** An instruction line was removed (its yellow mark must go, and the others move up). */
+  onRemoveExtra?: (index: number) => void;
 };
 
 const input =
@@ -77,6 +79,7 @@ export function DischargeCardForm({
   hints = {},
   templates,
   onChange,
+  onRemoveExtra,
 }: Props) {
   // While typing, an emptied allergy field stays editable (it is not "no known allergies").
   const [allergyTyping, setAllergyTyping] = useState(false);
@@ -372,12 +375,13 @@ export function DischargeCardForm({
                 variant="ghost"
                 size="icon"
                 aria-label={`Remove instruction ${i + 1}`}
-                onClick={() =>
+                onClick={() => {
+                  onRemoveExtra?.(i);
                   set(
                     "extra_instructions",
                     extras.filter((_, j) => j !== i),
-                  )
-                }
+                  );
+                }}
               >
                 <X />
               </Button>

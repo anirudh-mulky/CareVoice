@@ -115,3 +115,14 @@ test("a removal that does not match is reported, never guessed", () => {
   // One allergy: "remove the allergy" is clear.
   expect(say("remove the allergy", { ...CARD, allergies: ["Sulfa drugs"] }).card.allergies).toEqual([]);
 });
+
+test("the yellow marks follow the lines when one is removed", async () => {
+  const { afterRemovingExtra } = await import("./unclear");
+  const out = afterRemovingExtra(
+    ["patient_name", "extra_instructions[0]", "extra_instructions[2]", "extra_instructions[3]"],
+    { "extra_instructions[2]": "check dose", "extra_instructions[0]": "gone", allergies: "a" },
+    0,
+  );
+  expect(out.unclear).toEqual(["patient_name", "extra_instructions[1]", "extra_instructions[2]"]);
+  expect(out.hints).toEqual({ "extra_instructions[1]": "check dose", allergies: "a" });
+});
