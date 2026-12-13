@@ -560,6 +560,10 @@ class PatientPost(Base):
     content_type: Mapped[str | None] = mapped_column(String(40))
     size_bytes: Mapped[int | None] = mapped_column(Integer)
     storage_key: Mapped[str | None] = mapped_column(String(200))
+    # "summary": one photographed page of the discharge summary (page_no from 1). It shows
+    # under its stay, not as a message, and only once the discharge is approved.
+    kind: Mapped[str | None] = mapped_column(String(16))
+    page_no: Mapped[int | None] = mapped_column(Integer)
     # Posted by mistake: hidden from everyone and its file deleted.
     withdrawn_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
     created_at: Mapped[datetime] = _created_at()

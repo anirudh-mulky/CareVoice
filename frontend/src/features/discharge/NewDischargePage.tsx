@@ -31,6 +31,7 @@ import { Button } from "@/shared/ui/button";
 import { FloatingMic } from "@/shared/FloatingMic";
 import { showField, useMicNote } from "@/shared/micNote";
 import { PhoneZoom } from "@/shared/PhoneZoom";
+import { toast } from "@/shared/toast";
 import { VoiceInput } from "@/shared/VoiceInput";
 import {
   approveDischarge,
@@ -41,6 +42,7 @@ import {
   getDischarge,
   extractSummary,
   extractSummaryPages,
+  saveSummaryPages,
   updateDraft,
 } from "./api";
 import { WaitingForPhone } from "@/features/capture/WaitingForPhone";
@@ -126,6 +128,8 @@ export function NewDischargePage() {
   const [consent, setConsent] = useState<Partial<Consent>>({});
   const approveKey = useRef(newKey());
   const draftRef = useRef<string | null>(null);
+  // Photos of the summary just read: kept with the draft once it exists.
+  const pagesRef = useRef<Blob[] | null>(null);
 
   const applyServer = (out: DischargeOut) => {
     draftRef.current = out.id;
@@ -193,6 +197,18 @@ export function NewDischargePage() {
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [draftParam]);
 
+  /** Save the summary's photos with the new draft. A failure never stops the discharge. */
+  const keepPages = async (id: string) => {
+    const pages = pagesRef.current;
+    pagesRef.current = null;
+    if (!pages?.length) return;
+    try {
+      await saveSummaryPages(id, pages);
+    } catch {
+      toast("The summary photos could not be saved. The card is fine; photograph the pages again to keep them.", "error");
+    }
+  };
+
   /** Save the card: create the draft once it has a name and template, then update it. */
   const save = async (next: DischargeCard) => {
     setBusy("saving");
@@ -201,8 +217,11 @@ export function NewDischargePage() {
       if (draftRef.current)
         applyServer(await updateDraft(draftRef.current, next));
       // No draft until the language is chosen: the server would otherwise save the patient as English.
-      else if (next.patient_name && next.template_id && next.language)
-        applyServer(await createDraft(next));
+      else if (next.patient_name && next.template_id && next.language) {
+        const out = await createDraft(next);
+        applyServer(out);
+        void keepPages(out.id);
+      }
     } catch (err) {
       const fields = unclearFrom(err);
       if (fields) setUnclear(fields);
@@ -213,12 +232,18 @@ export function NewDischargePage() {
   };
   const debouncedSave = useDebouncedCallback(save, 600);
 
-  const onDictated = (text: string) =>
-    onExtracted(() => extractDischarge(text));
-  const onSummary = (body: Blob | string, contentType: string) =>
-    onExtracted(() => extractSummary(body, contentType));
-  const onSummaryPages = (pages: Blob[]) =>
-    onExtracted(() => extractSummaryPages(pages));
+  const onDictated = (text: string) => {
+    pagesRef.current = null;
+    return onExtracted(() => extractDischarge(text));
+  };
+  const onSummary = (body: Blob | string, contentType: string) => {
+    pagesRef.current = typeof body !== "string" && contentType !== "text/plain" ? [body] : null;
+    return onExtracted(() => extractSummary(body, contentType));
+  };
+  const onSummaryPages = (pages: Blob[]) => {
+    pagesRef.current = pages;
+    return onExtracted(() => extractSummaryPages(pages));
+  };
 
   const onExtracted = async (read: () => Promise<ExtractResponse>) => {
     setBusy("extracting");

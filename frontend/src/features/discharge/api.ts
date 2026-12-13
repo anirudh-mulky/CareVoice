@@ -121,6 +121,23 @@ export async function extractSummaryPages(pages: Blob[]): Promise<ExtractRespons
   return unwrap(api.POST("/api/v1/discharges/summary/pages", { body }));
 }
 
+/** Keep the photographed pages with the draft; the patient sees them once it is approved. */
+export async function saveSummaryPages(dischargeId: string, pages: Blob[]): Promise<void> {
+  const body = {
+    pages: await Promise.all(
+      pages.map(async (page) => ({
+        content_type: PAGE_TYPES.find((t) => t === page.type) ?? "image/jpeg",
+        data: await toBase64(page),
+      })),
+    ),
+  };
+  const { response } = await api.PUT("/api/v1/records/discharges/{discharge_id}/summary-pages", {
+    params: { path: { discharge_id: dischargeId } },
+    body,
+  });
+  if (!response.ok) throw new Error(`Could not save the summary photos (${response.status})`);
+}
+
 /** A synthetic printed summary to try the flow with (or print and photograph). */
 export async function sampleSummary(): Promise<string> {
   const res = await globalThis.fetch(

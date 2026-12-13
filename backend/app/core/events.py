@@ -69,6 +69,7 @@ CASE_PHOTOS_DELETED: Final = "case.photos_deleted"  # by staff, or by the retent
 # The patient's profile (records module). Payloads never carry the text or the file name.
 RECORD_POSTED: Final = "record.posted"
 RECORD_WITHDRAWN: Final = "record.withdrawn"
+SUMMARY_PAGES_SAVED: Final = "record.summary_pages_saved"  # photos of the signed summary
 PATIENT_SIGNED_IN: Final = "patient.signed_in"  # phone and one-time code
 DEMO_SEEDED: Final = "demo.seeded"
 DEMO_RESET: Final = "demo.reset"

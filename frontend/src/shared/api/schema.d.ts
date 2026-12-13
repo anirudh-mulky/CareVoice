@@ -1257,6 +1257,28 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/records/discharges/{discharge_id}/summary-pages": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        /**
+         * Save Summary Pages
+         * @description Keep the photographed pages of the signed summary with this stay.
+         *
+         *     The patient sees them on their profile once the discharge is approved.
+         */
+        put: operations["save_summary_pages_api_v1_records_discharges__discharge_id__summary_pages_put"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/reminders/discharges/{discharge_id}": {
         parameters: {
             query?: never;
@@ -2822,6 +2844,21 @@ export interface components {
             status: components["schemas"]["PageStatus"];
         };
         /**
+         * PagePhoto
+         * @description One photographed page of a stay's discharge summary. Its file is the post's file.
+         */
+        PagePhoto: {
+            /** Content Type */
+            content_type: string;
+            /**
+             * Id
+             * Format: uuid
+             */
+            id: string;
+            /** N */
+            n: number;
+        };
+        /**
          * PageStatus
          * @enum {string}
          */
@@ -3520,6 +3557,8 @@ export interface components {
             doctor: string;
             /** Name */
             name: string;
+            /** Summary Pages */
+            summary_pages: components["schemas"]["PagePhoto"][];
         };
         /** Stay */
         Stay: {
@@ -3543,6 +3582,8 @@ export interface components {
             medicines: string[];
             /** Name */
             name: string;
+            /** Summary Pages */
+            summary_pages: components["schemas"]["PagePhoto"][];
         };
         /** SummaryPage */
         SummaryPage: {
@@ -3564,6 +3605,27 @@ export interface components {
         SummaryPages: {
             /** Pages */
             pages: components["schemas"]["SummaryPage"][];
+        };
+        /** SummaryPhoto */
+        SummaryPhoto: {
+            /**
+             * Content Type
+             * @enum {string}
+             */
+            content_type: "image/jpeg" | "image/png" | "image/webp" | "application/pdf";
+            /**
+             * Data
+             * Format: base64
+             */
+            data: string;
+        };
+        /**
+         * SummaryPhotos
+         * @description The pages of the signed discharge summary, in order. They replace any saved before.
+         */
+        SummaryPhotos: {
+            /** Pages */
+            pages: components["schemas"]["SummaryPhoto"][];
         };
         /** SymptomOut */
         SymptomOut: {
@@ -6190,6 +6252,39 @@ export interface operations {
         responses: {
             /** @description Successful Response */
             200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    save_summary_pages_api_v1_records_discharges__discharge_id__summary_pages_put: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                discharge_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["SummaryPhotos"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            204: {
                 headers: {
                     [name: string]: unknown;
                 };

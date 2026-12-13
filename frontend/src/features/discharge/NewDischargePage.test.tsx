@@ -424,3 +424,51 @@ test("the nurse snaps the sample summary and the card shows what it read", async
   );
   expect(screen.getByRole("button", { name: /Start again/ })).toBeTruthy();
 });
+
+test("the photographed pages are kept with the draft once it is made", async () => {
+  const calls = fakeApi({
+    "GET /api/v1/discharges/templates": () => ({ body: [CATARACT] }),
+    "POST /api/v1/discharges/summary/pages": () => ({
+      body: {
+        transcript: "Name: Ramesh Kumar",
+        card: { ...card([]), source: "summary" },
+        unclear_fields: [],
+        hints: {},
+        source: "rules",
+        needs_review: false,
+        read_via: "photo",
+        notes: [],
+      },
+    }),
+    "POST /api/v1/discharges": () => ({ status: 201, body: out([], []) }),
+    "PUT /api/v1/records/discharges/:id/summary-pages": () => ({
+      status: 204,
+      body: null,
+    }),
+  });
+  renderPage({ dictate: false });
+
+  await userEvent.upload(
+    screen.getByLabelText("Upload the discharge summary"),
+    [
+      new File(["p1"], "p1.jpg", { type: "image/jpeg" }),
+      new File(["p2"], "p2.jpg", { type: "image/jpeg" }),
+    ],
+  );
+  await userEvent.click(
+    await screen.findByRole("button", { name: /Done, read all 2 pages/ }),
+  );
+  await screen.findByText("Discharge card");
+
+  await waitFor(() => expect(calls.some((c) => c.method === "PUT")).toBe(true));
+  const order = calls.map((c) => `${c.method} ${c.path}`);
+  const put = calls.find((c) => c.method === "PUT")!;
+  expect(put.path).toBe("/api/v1/records/discharges/d-1/summary-pages");
+  expect(order.indexOf(`PUT ${put.path}`)).toBeGreaterThan(
+    order.indexOf("POST /api/v1/discharges"),
+  );
+  const pages = (
+    put.body as { pages: { content_type: string; data: string }[] }
+  ).pages;
+  expect(pages.map((p) => atob(p.data))).toEqual(["p1", "p2"]);
+});

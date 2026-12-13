@@ -3351,6 +3351,31 @@
         "title": "PageOut",
         "type": "object"
       },
+      "PagePhoto": {
+        "description": "One photographed page of a stay's discharge summary. Its file is the post's file.",
+        "properties": {
+          "content_type": {
+            "title": "Content Type",
+            "type": "string"
+          },
+          "id": {
+            "format": "uuid",
+            "title": "Id",
+            "type": "string"
+          },
+          "n": {
+            "title": "N",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "id",
+          "n",
+          "content_type"
+        ],
+        "title": "PagePhoto",
+        "type": "object"
+      },
       "PageStatus": {
         "enum": [
           "stored",
@@ -5389,13 +5414,21 @@
           "name": {
             "title": "Name",
             "type": "string"
+          },
+          "summary_pages": {
+            "items": {
+              "$ref": "#/components/schemas/PagePhoto"
+            },
+            "title": "Summary Pages",
+            "type": "array"
           }
         },
         "required": [
           "discharge_id",
           "discharged_on",
           "name",
-          "doctor"
+          "doctor",
+          "summary_pages"
         ],
         "title": "StaffStay",
         "type": "object"
@@ -5448,6 +5481,13 @@
           "name": {
             "title": "Name",
             "type": "string"
+          },
+          "summary_pages": {
+            "items": {
+              "$ref": "#/components/schemas/PagePhoto"
+            },
+            "title": "Summary Pages",
+            "type": "array"
           }
         },
         "required": [
@@ -5457,7 +5497,8 @@
           "doctor",
           "medicines",
           "care_card",
-          "care_card_language"
+          "care_card_language",
+          "summary_pages"
         ],
         "title": "Stay",
         "type": "object"
@@ -5505,6 +5546,51 @@
           "pages"
         ],
         "title": "SummaryPages",
+        "type": "object"
+      },
+      "SummaryPhoto": {
+        "properties": {
+          "content_type": {
+            "enum": [
+              "image/jpeg",
+              "image/png",
+              "image/webp",
+              "application/pdf"
+            ],
+            "title": "Content Type",
+            "type": "string"
+          },
+          "data": {
+            "contentMediaType": "application/octet-stream",
+            "format": "base64",
+            "title": "Data",
+            "type": "string"
+          }
+        },
+        "required": [
+          "content_type",
+          "data"
+        ],
+        "title": "SummaryPhoto",
+        "type": "object"
+      },
+      "SummaryPhotos": {
+        "description": "The pages of the signed discharge summary, in order. They replace any saved before.",
+        "properties": {
+          "pages": {
+            "items": {
+              "$ref": "#/components/schemas/SummaryPhoto"
+            },
+            "maxItems": 15,
+            "minItems": 1,
+            "title": "Pages",
+            "type": "array"
+          }
+        },
+        "required": [
+          "pages"
+        ],
+        "title": "SummaryPhotos",
         "type": "object"
       },
       "SymptomOut": {
@@ -10155,6 +10241,53 @@
           }
         },
         "summary": "Post File",
+        "tags": [
+          "records"
+        ]
+      }
+    },
+    "/api/v1/records/discharges/{discharge_id}/summary-pages": {
+      "put": {
+        "description": "Keep the photographed pages of the signed summary with this stay.\n\nThe patient sees them on their profile once the discharge is approved.",
+        "operationId": "save_summary_pages_api_v1_records_discharges__discharge_id__summary_pages_put",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "discharge_id",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "title": "Discharge Id",
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/SummaryPhotos"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "204": {
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Save Summary Pages",
         "tags": [
           "records"
         ]

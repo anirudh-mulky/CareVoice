@@ -55,3 +55,52 @@ test("someone who is not a doctor can read but not post", async () => {
   expect(screen.queryByRole("button", { name: /send to patient/i })).not.toBeInTheDocument();
   expect(screen.queryByRole("button", { name: "Remove" })).not.toBeInTheDocument();
 });
+
+test("the doctor sees the photographed summary pages of this stay", async () => {
+  fakeApi({
+    "GET /api/v1/records/discharges/d-1": () => ({
+      body: {
+        patient_name: "Ramesh",
+        uhid: null,
+        can_post: true,
+        posts: [],
+        stays: [
+          {
+            discharge_id: "d-1",
+            discharged_on: "2026-12-10",
+            name: "Cataract surgery",
+            doctor: "Dr. Priya Raman",
+            summary_pages: [
+              { id: "s-1", n: 1, content_type: "image/jpeg" },
+              { id: "s-2", n: 2, content_type: "application/pdf" },
+            ],
+          },
+        ],
+      },
+    }),
+  });
+  render(
+    <QueryClientProvider client={new QueryClient()}>
+      <MemoryRouter>
+        <DoctorProfile dischargeId="d-1" />
+      </MemoryRouter>
+    </QueryClientProvider>,
+  );
+  const first = await screen.findByRole("link", {
+    name: "Discharge summary page, 1",
+  });
+  expect(first).toHaveAttribute(
+    "href",
+    "/api/v1/records/discharges/d-1/posts/s-1/file",
+  );
+  expect(first.querySelector("img")).toHaveAttribute(
+    "src",
+    "/api/v1/records/discharges/d-1/posts/s-1/file",
+  );
+  // A PDF page shows an icon, not a broken picture.
+  expect(
+    screen
+      .getByRole("link", { name: "Discharge summary page, 2" })
+      .querySelector("img"),
+  ).toBeNull();
+});

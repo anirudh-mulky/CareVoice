@@ -104,5 +104,6 @@
   "records.stays": "আপনার হাসপাতালে ভর্তি",
   "records.empty": "আপনার ডাক্তার এখনও নতুন কিছু পাঠাননি।",
   "records.open_file": "ফাইল খুলুন",
+  "records.papers": "আপনার ছুটির কাগজপত্র",
   "records.discharged": "{date} তারিখে বাড়ি গেছেন"
 }

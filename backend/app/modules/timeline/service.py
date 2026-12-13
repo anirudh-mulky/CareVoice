@@ -37,6 +37,7 @@ from app.core.events import (
     REPORT_CONFIRMED,
     REPORT_REJECTED,
     REPORT_SEEN,
+    SUMMARY_PAGES_SAVED,
     TEACHBACK_SCORED,
     DomainEvent,
 )
@@ -278,6 +279,18 @@ def _withdrawn(e: Event, look: Lookup) -> Line:
     return "Doctor removed a post from the patient's profile", None, "neutral", None
 
 
+def _summary_pages(e: Event, look: Lookup) -> Line:
+    n = int(e.payload.get("pages") or 0)
+    where = "from the phone" if e.payload.get("from") == "phone" else "photographed"
+    pages = "1 page" if n == 1 else f"{n} pages"
+    return (
+        f"Discharge summary saved ({pages}, {where})",
+        "The patient sees the photos on their profile once the discharge is approved.",
+        "neutral",
+        None,
+    )
+
+
 def _day(e: Event, look: Lookup) -> Line:
     return (
         f"Demo: moved to recovery day {e.payload.get('recovery_day', '?')}",
@@ -299,6 +312,7 @@ DESCRIBE: dict[str, Callable[[Event, Lookup], Line | None]] = {
     REMEDY_APPROVED: _remedy,
     RECORD_POSTED: _posted,
     RECORD_WITHDRAWN: _withdrawn,
+    SUMMARY_PAGES_SAVED: _summary_pages,
     DOCTOR_REPLIED: _replied,
     ALERT_HANDLED: _handled,
     ALERT_ESCALATED: _escalated,

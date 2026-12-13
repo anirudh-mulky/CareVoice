@@ -5,6 +5,7 @@ import { Link } from "react-router-dom";
 import { FieldMic } from "@/shared/FieldMic";
 import { Button } from "@/shared/ui/button";
 import { getProfile, removePost, sendPost, staffFileUrl } from "./api";
+import { SummaryPages } from "./SummaryPages";
 
 const MAX_BYTES = 10_000_000;
 const ACCEPT = "application/pdf,image/jpeg,image/png,image/webp";
@@ -53,6 +54,7 @@ export function DoctorProfile({ dischargeId }: { dischargeId: string }) {
   const { patient_name, can_post, posts, stays } = profile.data;
   const tooLarge = file !== null && file.size > MAX_BYTES;
   const earlier = stays.filter((s) => s.discharge_id !== dischargeId);
+  const pages = stays.find((s) => s.discharge_id === dischargeId)?.summary_pages ?? [];
 
   const submit = (e: FormEvent) => {
     e.preventDefault();
@@ -72,6 +74,16 @@ export function DoctorProfile({ dischargeId }: { dischargeId: string }) {
           What you send here is saved under {patient_name}&apos;s records, across every stay.
         </p>
       </div>
+
+      {pages.length > 0 && (
+        <div className="flex flex-col gap-2">
+          <h3 className="text-[15px] font-semibold">Discharge summary</h3>
+          <p className="text-[14px] text-foreground/65">
+            The pages photographed at discharge. The patient sees them on their profile too.
+          </p>
+          <SummaryPages pages={pages} urlOf={(id) => staffFileUrl(dischargeId, id)} label="Discharge summary page" />
+        </div>
+      )}
 
       {can_post && (
         <form onSubmit={submit} className="flex flex-col gap-3">

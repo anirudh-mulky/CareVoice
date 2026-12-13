@@ -104,5 +104,6 @@
   "records.stays": "अहाँक अस्पताल भर्ती",
   "records.empty": "अहाँक डॉक्टर दिस सँ एखन किछु नव नहि।",
   "records.open_file": "फाइल खोलू",
+  "records.papers": "अहाँक डिस्चार्जक कागज",
   "records.discharged": "{date} केँ घर गेलहुँ"
 }

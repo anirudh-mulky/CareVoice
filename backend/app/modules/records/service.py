@@ -15,29 +15,38 @@ from sqlalchemy.orm import Session
 
 from app.core.context import Staff, display_name, require_doctor
 from app.core.errors import AppError, not_found
-from app.core.events import RECORD_POSTED, RECORD_WITHDRAWN, DomainEvent, EventBus
+from app.core.events import (
+    RECORD_POSTED,
+    RECORD_WITHDRAWN,
+    SUMMARY_PAGES_SAVED,
+    DomainEvent,
+    EventBus,
+)
 from app.core.models import (
     ActorType,
     Branch,
+    CasePage,
     Discharge,
     DischargeStatus,
     Message,
     MessageKind,
     Patient,
     PatientPost,
+    Role,
     Template,
     TemplateTranslation,
     User,
     utcnow,
 )
 from app.core.patient_access import PatientAccess
-from app.core.permissions import visible
+from app.core.permissions import require, visible
 from app.core.storage import DocumentStore
 from app.modules.records.schemas import (
     CareDoctor,
     FileInfo,
     NewFile,
     NewPost,
+    PagePhoto,
     PatientRecords,
     StaffProfile,
     StaffStay,
@@ -45,6 +54,8 @@ from app.modules.records.schemas import (
     Update,
 )
 from app.providers.registry import ProviderRegistry
+
+SUMMARY = "summary"
 
 EXTENSIONS = {
     "application/pdf": "pdf",
@@ -151,10 +162,31 @@ def _posts(session: Session, patient_id: uuid.UUID, stay_ids: list[uuid.UUID]) -
                 PatientPost.patient_id == patient_id,
                 PatientPost.discharge_id.in_(stay_ids),
                 PatientPost.withdrawn_at.is_(None),
+                PatientPost.kind.is_(None),
             )
             .order_by(PatientPost.created_at.desc())
         )
     )
+
+
+def _summary_pages(session: Session, stay_ids: list[uuid.UUID]) -> dict[uuid.UUID, list[PagePhoto]]:
+    """The photographed summary pages of each stay, in page order."""
+    rows = session.scalars(
+        select(PatientPost)
+        .where(
+            PatientPost.discharge_id.in_(stay_ids),
+            PatientPost.kind == SUMMARY,
+            PatientPost.withdrawn_at.is_(None),
+            PatientPost.storage_key.is_not(None),
+        )
+        .order_by(PatientPost.page_no)
+    )
+    pages: dict[uuid.UUID, list[PagePhoto]] = {}
+    for post in rows:
+        pages.setdefault(post.discharge_id, []).append(
+            PagePhoto(id=post.id, n=post.page_no or 0, content_type=post.content_type or "")
+        )
+    return pages
 
 
 def _patient_of(session: Session, discharge_id: uuid.UUID) -> tuple[Discharge, Patient]:
@@ -176,6 +208,7 @@ def patient_records(session: Session, access: PatientAccess) -> PatientRecords:
     stay_ids = [d.id for d in stays]
     by_stay = {d.id: d for d in stays}
     posts = _posts(session, patient.id, stay_ids)
+    pages = _summary_pages(session, stay_ids)
     messages = list(
         session.scalars(
             select(Message)
@@ -239,6 +272,7 @@ def patient_records(session: Session, access: PatientAccess) -> PatientRecords:
                 if d.id in cards
                 else None,
                 care_card_language=cards[d.id].language if d.id in cards else None,
+                summary_pages=pages.get(d.id, []),
             )
             for d in stays
         ],
@@ -260,7 +294,8 @@ def patient_file(
 ) -> tuple[bytes, str, str]:
     _, patient = _patient_of(session, access.discharge_id)
     post = session.get(PatientPost, post_id)
-    if post is None or post.patient_id != patient.id:
+    sent = {d.id for d in _stays(session, patient)}  # never a draft's pages
+    if post is None or post.patient_id != patient.id or post.discharge_id not in sent:
         raise not_found("File")
     return _file_of(store, post)
 
@@ -273,6 +308,7 @@ def staff_profile(session: Session, staff: Staff, discharge_id: uuid.UUID) -> St
     discharge, patient = _patient_of(session, discharge_id)
     stays = _stays(session, patient, visible(staff))
     posts = _posts(session, patient.id, [d.id for d in stays])
+    pages = _summary_pages(session, [d.id for d in stays])
     users = _doctor_names(session, {d.doctor_id for d in stays} | {p.author_id for p in posts})
     try:
         require_doctor(staff)
@@ -290,6 +326,7 @@ def staff_profile(session: Session, staff: Staff, discharge_id: uuid.UUID) -> St
                 discharged_on=d.discharged_on,
                 name=_stay_name(session, d, "en"),
                 doctor=display_name(users[d.doctor_id]) if d.doctor_id in users else "",
+                summary_pages=pages.get(d.id, []),
             )
             for d in stays
         ],
@@ -383,6 +420,136 @@ def withdraw(
         store.delete(post.storage_key)
         post.storage_key = None
     _publish(bus, session, staff, RECORD_WITHDRAWN, post)
+
+
+# --- Photos of the signed discharge summary -------------------------------------------
+
+
+def _replace_summary(
+    session: Session,
+    store: DocumentStore,
+    discharge: Discharge,
+    author_id: uuid.UUID,
+    pages: list[tuple[bytes, str]],
+) -> int:
+    """Keep these pages as the stay's summary photos, in order, in place of any saved before.
+
+    They sit with the discharge and reach the patient's profile only once it is approved:
+    the patient side never shows a draft's posts."""
+    patient = session.get(Patient, discharge.patient_id)
+    assert patient is not None
+    for old in session.scalars(
+        select(PatientPost).where(
+            PatientPost.discharge_id == discharge.id,
+            PatientPost.kind == SUMMARY,
+            PatientPost.withdrawn_at.is_(None),
+        )
+    ):
+        old.withdrawn_at = utcnow()
+        if old.storage_key:
+            store.delete(old.storage_key)
+            old.storage_key = None
+    total = len(pages)
+    for n, (data, kind) in enumerate(pages, start=1):
+        post = PatientPost(
+            id=uuid.uuid4(),
+            hospital_id=discharge.hospital_id,
+            patient_id=patient.id,
+            discharge_id=discharge.id,
+            author_id=author_id,
+            language=patient.preferred_language,
+            kind=SUMMARY,
+            page_no=n,
+            file_name=f"Discharge summary, page {n} of {total}.{EXTENSIONS[kind]}",
+            content_type=kind,
+            size_bytes=len(data),
+        )
+        post.storage_key = f"{post.hospital_id}/records-{patient.id}/{post.id}.{EXTENSIONS[kind]}"
+        store.put(post.storage_key, data, kind)
+        session.add(post)
+    session.flush()
+    return total
+
+
+def save_summary_pages(
+    session: Session,
+    bus: EventBus,
+    store: DocumentStore,
+    staff: Staff,
+    discharge_id: uuid.UUID,
+    pages: list[tuple[bytes, str]],
+    max_bytes: int,
+) -> int:
+    """The photos the doctor took of the summary on the New discharge screen."""
+    require(staff, "prepare_discharge")
+    discharge, _ = _patient_of(session, discharge_id)
+    checked: list[tuple[bytes, str]] = []
+    for n, (data, _said) in enumerate(pages, start=1):
+        if len(data) > max_bytes:
+            most = max_bytes // 1_000_000
+            raise AppError(413, "file_too_large", f"Page {n} is too large ({most} MB at most).")
+        kind = sniff(data)
+        if kind is None:
+            raise AppError(415, "unsupported_file", f"Page {n} is not a photo or a PDF.")
+        checked.append((data, kind))
+    total = _replace_summary(session, store, discharge, staff.id, checked)
+    bus.publish(
+        session,
+        DomainEvent(
+            type=SUMMARY_PAGES_SAVED,
+            hospital_id=discharge.hospital_id,
+            discharge_id=discharge.id,
+            actor_type=ActorType.nurse if staff.role is Role.nurse else ActorType.doctor,
+            actor_id=staff.id,
+            payload={"pages": total, "from": "snap"},
+        ),
+    )
+    return total
+
+
+def keep_case_pages(
+    bus: EventBus, store: DocumentStore, event: DomainEvent, session: Session
+) -> None:
+    """A case record from the phone became a discharge: keep its page photos with the stay.
+
+    The upload's own photos are deleted later by the capture module's retention rule; these
+    copies belong to the patient's profile."""
+    if event.discharge_id is None or event.actor_id is None:
+        return
+    discharge = session.get(Discharge, event.discharge_id)
+    if discharge is None:
+        return
+    rows = session.scalars(
+        select(CasePage)
+        .where(
+            CasePage.upload_id == uuid.UUID(str(event.payload["upload_id"])),
+            CasePage.storage_key.is_not(None),
+        )
+        .order_by(CasePage.n)
+    )
+    pages: list[tuple[bytes, str]] = []
+    for page in rows:
+        try:
+            data = store.get(page.storage_key or "")
+        except (FileNotFoundError, ValueError):
+            continue
+        kind = sniff(data)
+        if kind is not None:
+            pages.append((data, kind))
+    if not pages:
+        return
+    total = _replace_summary(session, store, discharge, event.actor_id, pages)
+    bus.publish(
+        session,
+        DomainEvent(
+            type=SUMMARY_PAGES_SAVED,
+            hospital_id=discharge.hospital_id,
+            discharge_id=discharge.id,
+            actor_type=event.actor_type,
+            actor_id=event.actor_id,
+            payload={"pages": total, "from": "phone"},
+        ),
+    )
 
 
 def _publish(

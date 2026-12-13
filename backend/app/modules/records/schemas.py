@@ -1,7 +1,8 @@
 import uuid
 from datetime import date, datetime
+from typing import Literal
 
-from pydantic import BaseModel, ConfigDict, Field
+from pydantic import Base64Bytes, BaseModel, ConfigDict, Field
 
 
 class Schema(BaseModel):
@@ -19,6 +20,14 @@ class CareDoctor(Schema):
     current: bool = False  # the doctor of the stay this link belongs to
 
 
+class PagePhoto(Schema):
+    """One photographed page of a stay's discharge summary. Its file is the post's file."""
+
+    id: uuid.UUID
+    n: int
+    content_type: str
+
+
 class Stay(Schema):
     discharge_id: uuid.UUID
     discharged_on: date
@@ -27,6 +36,7 @@ class Stay(Schema):
     medicines: list[str] = Field(default_factory=list)
     care_card: str | None = None  # what was sent to the patient for this stay
     care_card_language: str | None = None
+    summary_pages: list[PagePhoto] = Field(default_factory=list)
 
 
 class FileInfo(Schema):
@@ -73,6 +83,18 @@ class StaffStay(Schema):
     discharged_on: date
     name: str
     doctor: str
+    summary_pages: list[PagePhoto] = Field(default_factory=list)
+
+
+class SummaryPhoto(BaseModel):
+    content_type: Literal["image/jpeg", "image/png", "image/webp", "application/pdf"]
+    data: Base64Bytes
+
+
+class SummaryPhotos(BaseModel):
+    """The pages of the signed discharge summary, in order. They replace any saved before."""
+
+    pages: list[SummaryPhoto] = Field(min_length=1, max_length=15)
 
 
 class StaffProfile(Schema):

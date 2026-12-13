@@ -104,5 +104,6 @@
   "records.stays": "अस्पताल में आपकी भर्ती",
   "records.empty": "आपके डॉक्टर ने अभी कुछ नया नहीं भेजा है।",
   "records.open_file": "फ़ाइल खोलें",
+  "records.papers": "आपके डिस्चार्ज के कागज़",
   "records.discharged": "{date} को घर गए"
 }

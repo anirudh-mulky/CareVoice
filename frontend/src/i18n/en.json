@@ -104,5 +104,6 @@
   "records.stays": "Your hospital stays",
   "records.empty": "Nothing new from your doctor yet.",
   "records.open_file": "Open file",
+  "records.papers": "Your discharge papers",
   "records.discharged": "Went home on {date}"
 }

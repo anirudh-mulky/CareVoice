@@ -9,6 +9,7 @@ import { Button } from "@/shared/ui/button";
 import { PageSkeleton } from "@/shared/ui/skeleton";
 import { getMyRecords, myFileUrl } from "./api";
 import { markSeen } from "./seen";
+import { SummaryPages } from "./SummaryPages";
 
 const CARD = "rounded-[22px] bg-white shadow-[0_1px_2px_rgb(0_0_0/0.04)]";
 
@@ -31,6 +32,8 @@ export function PatientRecordsPage() {
   const { patient_name, uhid, doctors, updates, stays } = records.data;
   const day = new Intl.DateTimeFormat(`${lang}-IN`, { day: "numeric", month: "short", year: "numeric" });
   const spoken = (code: string | null | undefined) => (code && isLang(code) ? code : "en");
+  // An older server sends no summary_pages: no photos, never an error.
+  const papers = stays.filter((s) => (s.summary_pages ?? []).length > 0);
 
   return (
     <>
@@ -101,6 +104,23 @@ export function PatientRecordsPage() {
           </article>
         ))}
       </section>
+
+      {papers.length > 0 && (
+        <section aria-labelledby="papers" className="flex flex-col gap-2.5">
+          <h2 id="papers" className="px-1 text-[17px] font-semibold text-foreground/80">
+            {t("records.papers")}
+          </h2>
+          {papers.map((s) => (
+            <div key={s.discharge_id} className={`${CARD} flex flex-col gap-3 px-4 py-4`}>
+              <p className="text-[15px] text-muted-foreground">
+                <span className="font-semibold text-foreground">{s.name}</span> ·{" "}
+                {t("records.discharged", { date: day.format(new Date(s.discharged_on)) })}
+              </p>
+              <SummaryPages pages={s.summary_pages} urlOf={(id) => myFileUrl(token, id)} label={t("records.papers")} />
+            </div>
+          ))}
+        </section>
+      )}
 
       <section aria-labelledby="stays" className="flex flex-col gap-2.5">
         <h2 id="stays" className="px-1 text-[17px] font-semibold text-foreground/80">

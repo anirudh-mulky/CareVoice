@@ -11,7 +11,13 @@ from app.core.permissions import in_scope
 from app.core.ratelimit import limit
 from app.core.storage import DocumentStore
 from app.modules.records import service
-from app.modules.records.schemas import NewPost, PatientRecords, StaffProfile, Update
+from app.modules.records.schemas import (
+    NewPost,
+    PatientRecords,
+    StaffProfile,
+    SummaryPhotos,
+    Update,
+)
 
 # The patient's own link is the key; no login.
 patient_router = APIRouter(prefix="/api/v1/patient", tags=["patient"])
@@ -78,6 +84,29 @@ async def add_post(
         body,
         request.app.state.settings.upload_max_page_bytes,
     )
+
+
+@staff_router.put("/discharges/{discharge_id}/summary-pages", status_code=204)
+def save_summary_pages(
+    discharge_id: uuid.UUID,
+    body: SummaryPhotos,
+    request: Request,
+    session: Session = Depends(get_session),
+) -> Response:
+    """Keep the photographed pages of the signed summary with this stay.
+
+    The patient sees them on their profile once the discharge is approved."""
+    limit(request, "records", 30, 60)
+    service.save_summary_pages(
+        session,
+        request.app.state.bus,
+        _store(request),
+        current_doctor(session),
+        discharge_id,
+        [(p.data, p.content_type) for p in body.pages],
+        request.app.state.settings.upload_max_page_bytes,
+    )
+    return Response(status_code=204)
 
 
 @staff_router.get("/discharges/{discharge_id}/posts/{post_id}/file", response_class=Response)
