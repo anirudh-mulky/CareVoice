@@ -1,6 +1,7 @@
 import { ArrowRight, Check, MessageCircle, Phone as PhoneIcon, Play, Plus } from "lucide-react";
 import { type CSSProperties, type ReactNode, useEffect, useRef, useState } from "react";
 import { Link } from "react-router-dom";
+import { useAuthOptions } from "@/shared/auth";
 import { cn } from "@/shared/lib/utils";
 import { CheckupArt, EyeDropsArt, PhoneRemedyArt } from "./Illustrations";
 import { LiveCareCard } from "./LiveCareCard";
@@ -82,6 +83,12 @@ export function RolePickerPage({ actions }: { actions?: ReactNode }) {
   );
 }
 
+/** True only when this server runs the open demo (demo sign-in on). A real deploy says so before
+ *  anything promises "no account": until the server answers, the page uses the real-deploy wording. */
+function useDemoOpen() {
+  return useAuthOptions().data?.demo_login === true;
+}
+
 function Container({ children, className }: { children: ReactNode; className?: string }) {
   return <div className={cn("mx-auto w-full max-w-[1240px] px-5 sm:px-8", className)}>{children}</div>;
 }
@@ -89,6 +96,7 @@ function Container({ children, className }: { children: ReactNode; className?: s
 /* ---- Announcement bar + navbar --------------------------------------------------------------- */
 
 function AnnouncementBar({ actions }: { actions?: ReactNode }) {
+  const demo = useDemoOpen();
   return (
     <div className={cn(DARK, "text-white")}>
       <Container className="flex h-12 items-center justify-between gap-4">
@@ -96,7 +104,11 @@ function AnnouncementBar({ actions }: { actions?: ReactNode }) {
           to="/login?role=doctor"
           className="group inline-flex min-w-0 items-center gap-2 text-[13px] text-white/85 hover:text-white"
         >
-          <span className="truncate">The demo ward is open. No account, no keys, two minutes end to end.</span>
+          <span className="truncate">
+            {demo
+              ? "The demo ward is open. No account, no keys, two minutes end to end."
+              : "Staff sign in with their hospital account. Patients just open the link their doctor sends."}
+          </span>
           <ArrowRight className="size-3.5 shrink-0 transition-transform group-hover:translate-x-0.5" aria-hidden />
         </Link>
         {actions && <div className="flex shrink-0 items-center gap-2 text-foreground">{actions}</div>}
@@ -131,6 +143,7 @@ function Wordmark({ light = false }: { light?: boolean }) {
 
 function SiteHeader() {
   const scrolled = useScrolled();
+  const demo = useDemoOpen();
   return (
     <header className="sticky top-0 z-40 h-[84px] px-2 sm:px-3">
       <div
@@ -168,13 +181,13 @@ function SiteHeader() {
           </div>
           <div className="flex items-center justify-end gap-1.5">
             <Link
-              to="/login"
+              to={demo ? "/login" : "/how-it-works"}
               className={cn(
                 "hidden rounded-full px-4 py-2.5 text-[15px] font-medium transition-colors sm:block",
                 scrolled ? "text-white/85 hover:text-white" : "text-foreground/80 hover:text-foreground",
               )}
             >
-              Sign in
+              {demo ? "Sign in" : "How it works"}
             </Link>
             <Link
               to="/login?role=doctor"
@@ -183,8 +196,8 @@ function SiteHeader() {
                 scrolled ? "bg-white text-foreground hover:bg-white/90" : "bg-foreground text-background hover:bg-foreground/85",
               )}
             >
-              <span className="hidden sm:inline">Open the demo ward</span>
-              <span className="sm:hidden">Try the demo</span>
+              <span className="hidden sm:inline">{demo ? "Open the demo ward" : "Staff sign in"}</span>
+              <span className="sm:hidden">{demo ? "Try the demo" : "Sign in"}</span>
             </Link>
           </div>
         </div>
@@ -928,13 +941,20 @@ const FAQ = [
     "Can family members use it?",
     "Yes. Each carer gets their own private link to the same card, in their own language, and can send reports too.",
   ],
-  [
-    "Can I try it without an account?",
-    "Yes. The demo ward needs no account and no API keys. Sign in as the demo doctor, discharge Ramesh, then open his care card.",
-  ],
+];
+
+const DEMO_FAQ: [string, string] = [
+  "Can I try it without an account?",
+  "Yes. The demo ward needs no account and no API keys. Sign in as the demo doctor, discharge Ramesh, then open his care card.",
+];
+
+const ACCOUNT_FAQ: [string, string] = [
+  "Who can sign in?",
+  "Doctors, nurses and admins sign in with the account their hospital admin gives them. Patients and carers never need an account: they open the private link the doctor sends after discharge.",
 ];
 
 function Faq() {
+  const items = [...FAQ, useDemoOpen() ? DEMO_FAQ : ACCOUNT_FAQ];
   return (
     <section id="faq" className="scroll-mt-24 py-20 sm:py-28">
       <Container className="grid gap-10 lg:grid-cols-[minmax(0,0.75fr)_minmax(0,1.25fr)] lg:gap-16">
@@ -957,7 +977,7 @@ function Faq() {
           </div>
         </div>
         <div data-reveal style={delay(80)} className="flex flex-col gap-2.5">
-          {FAQ.map(([q, a], i) => (
+          {items.map(([q, a], i) => (
             <details
               key={q}
               open={i === 0}
@@ -981,6 +1001,7 @@ function Faq() {
 /* ---- Final call to action + footer ------------------------------------------------------------ */
 
 function FinalCta() {
+  const demo = useDemoOpen();
   return (
     <section className="px-2 sm:px-3">
       <div className="relative isolate overflow-hidden rounded-[32px] bg-[oklch(0.39_0.065_163)] px-6 py-20 text-center text-white sm:py-28">
@@ -995,7 +1016,9 @@ function FinalCta() {
           See the whole loop in <span className="italic">two minutes.</span>
         </h2>
         <p data-reveal style={delay(60)} className="mx-auto mt-5 max-w-lg text-[17px] leading-relaxed text-white/80">
-          Discharge a patient as Dr. Priya, then open Ramesh's care card and hear it in Kannada.
+          {demo
+            ? "Discharge a patient as Dr. Priya, then open Ramesh's care card and hear it in Kannada."
+            : "Sign in with your hospital account, discharge a patient, then open their care card and hear it in their language."}
         </p>
         <div
           data-reveal
@@ -1006,7 +1029,7 @@ function FinalCta() {
             to="/login?role=doctor"
             className="inline-flex h-[52px] items-center justify-center gap-2 rounded-full bg-white px-7 text-[16px] font-semibold text-foreground transition-transform hover:-translate-y-0.5"
           >
-            Open the demo ward
+            {demo ? "Open the demo ward" : "Staff sign in"}
             <ArrowRight className="size-4" aria-hidden />
           </Link>
           <Link

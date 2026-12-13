@@ -1,18 +1,93 @@
 import { useQuery } from "@tanstack/react-query";
-import { ExternalLink } from "lucide-react";
-import { Link } from "react-router-dom";
+import { ArrowRight, ExternalLink, Link2 } from "lucide-react";
+import { type FormEvent, useState } from "react";
+import { Link, useNavigate } from "react-router-dom";
+import { useAuthOptions } from "@/shared/auth";
 import { SimulateDayButton } from "@/features/demo/SimulateDayButton";
 import { LANGUAGES, isLang } from "@/shared/languages";
 import { Badge } from "@/shared/ui/badge";
 import { Button } from "@/shared/ui/button";
 import { getDemoLinks } from "./api";
+import { tokenFromLink } from "./patientLink";
 import { PageSkeleton } from "@/shared/ui/skeleton";
 
 /**
- * Demo entry for "I'm a patient". Real patients open the link their hospital sends them
- * (by WhatsApp or SMS in production); here you can pick a demo patient.
+ * "I'm a patient". Real patients open the link their hospital sends them (by WhatsApp or SMS),
+ * so on a real deploy this page says so and takes a pasted link. Only while the server runs the
+ * open demo does it list the demo patients to pick from.
  */
 export function PatientPickerPage() {
+  const options = useAuthOptions();
+  if (options.isPending) return <PageSkeleton label="Loading" blocks={2} />;
+  return options.data?.demo_login === true ? <DemoPatientPicker /> : <OpenYourLink />;
+}
+
+function OpenYourLink() {
+  const navigate = useNavigate();
+  const [link, setLink] = useState("");
+  const [error, setError] = useState<string | null>(null);
+
+  const open = (e: FormEvent) => {
+    e.preventDefault();
+    const token = tokenFromLink(link);
+    if (!token) {
+      setError("That doesn't look like a CareVoice link. Paste the whole link from the message.");
+      return;
+    }
+    navigate(`/p/${token}`);
+  };
+
+  return (
+    <div className="mx-auto flex w-full max-w-2xl flex-col gap-6 py-8 sm:py-12">
+      <div>
+        <h1 className="font-display text-[36px] leading-[1.05] font-medium tracking-[-0.02em] sm:text-[52px]">
+          Open your care card
+        </h1>
+        <p className="mt-3 max-w-xl text-[16.5px] leading-relaxed text-foreground/75">
+          You don't need an account. After you go home, your hospital sends you a private link by WhatsApp or SMS. Open it
+          to hear your care card in your language and tell your doctor how you feel.
+        </p>
+      </div>
+      <form
+        onSubmit={open}
+        className="flex flex-col gap-3 rounded-[22px] bg-white p-5 shadow-[0_1px_2px_rgb(0_0_0/0.04)] sm:p-6"
+      >
+        <label htmlFor="patient-link" className="flex items-center gap-2 text-[15px] font-semibold">
+          <Link2 className="size-4 text-primary" aria-hidden />
+          Have your link? Paste it here
+        </label>
+        <div className="flex flex-col gap-2 sm:flex-row">
+          <input
+            id="patient-link"
+            value={link}
+            onChange={(e) => {
+              setLink(e.target.value);
+              setError(null);
+            }}
+            inputMode="url"
+            autoComplete="off"
+            placeholder="https://…/p/…"
+            className="min-h-12 flex-1 rounded-xl border border-black/10 bg-background px-4 text-[16px] outline-none focus:border-primary"
+          />
+          <Button type="submit" className="min-h-12 px-6">
+            Open
+            <ArrowRight aria-hidden />
+          </Button>
+        </div>
+        {error && (
+          <p role="alert" className="text-[14.5px] text-destructive">
+            {error}
+          </p>
+        )}
+      </form>
+      <p className="text-[15px] text-foreground/70">
+        Lost your link? Call the hospital ward you were discharged from and they can send it again.
+      </p>
+    </div>
+  );
+}
+
+function DemoPatientPicker() {
   const links = useQuery({ queryKey: ["demo-links"], queryFn: getDemoLinks });
   return (
     <div className="mx-auto flex w-full max-w-3xl flex-col gap-6 py-8 sm:py-12">
