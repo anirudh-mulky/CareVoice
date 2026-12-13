@@ -1,6 +1,8 @@
 import { useQuery } from "@tanstack/react-query";
-import { MessageCircle, Mic, ScrollText } from "lucide-react";
+import { FolderHeart, MessageCircle, Mic, ScrollText } from "lucide-react";
 import { NavLink, useLocation } from "react-router-dom";
+import { getMyRecords } from "@/features/records/api";
+import { seenPost } from "@/features/records/seen";
 import { useI18n } from "@/shared/i18n";
 import type { Lang } from "@/shared/languages";
 import { cn } from "@/shared/lib/utils";
@@ -17,6 +19,13 @@ export function PatientNav({ token, lang }: { token: string; lang: Lang }) {
   const unread = (messages.data ?? []).some(
     (m) => m.direction === "to_patient" && (m.kind === "remedy" || m.kind === "doctor_reply") && !m.played_at,
   );
+  const records = useQuery({
+    queryKey: ["patient-records", token],
+    queryFn: () => getMyRecords(token),
+    refetchInterval: 30_000,
+  });
+  const newestPost = records.data?.updates.find((u) => u.source === "post")?.id;
+  const newRecord = Boolean(newestPost) && !pathname.endsWith("/records") && seenPost(token) !== newestPost;
   const speaking = pathname.endsWith("/report") || pathname.endsWith("/teachback");
 
   const tab = (isActive: boolean) =>
@@ -56,6 +65,15 @@ export function PatientNav({ token, lang }: { token: string; lang: Lang }) {
           )}
         </span>
         <span className="max-w-full truncate">{t("patient.messages")}</span>
+      </NavLink>
+      <NavLink to={`/p/${token}/records`} className={({ isActive }) => tab(isActive)}>
+        <span className="relative">
+          <FolderHeart className="size-6" aria-hidden />
+          {newRecord && (
+            <span className="absolute -top-0.5 -right-1 size-3 rounded-full bg-red-600 ring-2 ring-background" aria-hidden />
+          )}
+        </span>
+        <span className="max-w-full truncate">{t("records.tab")}</span>
       </NavLink>
     </nav>
   );

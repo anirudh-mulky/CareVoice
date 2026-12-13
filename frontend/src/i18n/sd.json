@@ -97,5 +97,12 @@
   "patient.push_turn_on": "يادگيري چالو ڪريو",
   "patient.push_on": "هن فون تي يادگيري چالو آهي",
   "patient.push_blocked": "يادگيري بند آهي. فون جي سيٽنگن ۾ هن سائيٽ جي اطلاعن جي اجازت ڏيو.",
-  "patient.push_failed": "يادگيري چالو نه ٿي سگهي. مهرباني ڪري ٻيهر ڪوشش ڪريو."
+  "patient.push_failed": "يادگيري چالو نه ٿي سگهي. مهرباني ڪري ٻيهر ڪوشش ڪريو.",
+  "records.tab": "منهنجا رڪارڊ",
+  "records.doctors": "توهان جا ڊاڪٽر",
+  "records.from_doctor": "توهان جي ڊاڪٽر طرفان",
+  "records.stays": "اسپتال ۾ توهان جون داخلائون",
+  "records.empty": "توهان جي ڊاڪٽر طرفان اڃا ڪجهه نئون ناهي.",
+  "records.open_file": "فائل کوليو",
+  "records.discharged": "{date} تي گهر ويا"
 }

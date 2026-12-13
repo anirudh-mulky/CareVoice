@@ -97,5 +97,12 @@
   "patient.push_turn_on": "યાદ અપાવવાનું ચાલુ કરો",
   "patient.push_on": "આ ફોન પર યાદ અપાવવાનું ચાલુ છે",
   "patient.push_blocked": "યાદ અપાવવાનું બંધ છે. ફોનનાં સેટિંગ્સમાં આ સાઇટની સૂચનાઓને મંજૂરી આપો.",
-  "patient.push_failed": "યાદ અપાવવાનું ચાલુ ન થયું. કૃપા કરીને ફરી પ્રયાસ કરો."
+  "patient.push_failed": "યાદ અપાવવાનું ચાલુ ન થયું. કૃપા કરીને ફરી પ્રયાસ કરો.",
+  "records.tab": "મારા રેકોર્ડ",
+  "records.doctors": "તમારા ડૉક્ટર",
+  "records.from_doctor": "તમારા ડૉક્ટર તરફથી",
+  "records.stays": "તમારા હોસ્પિટલ રોકાણ",
+  "records.empty": "તમારા ડૉક્ટર તરફથી હજી કંઈ નવું નથી.",
+  "records.open_file": "ફાઇલ ખોલો",
+  "records.discharged": "{date}ના રોજ ઘરે ગયા"
 }

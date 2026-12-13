@@ -97,5 +97,12 @@
   "patient.push_turn_on": "आठवणी चालू करा",
   "patient.push_on": "या फोनवर आठवणी चालू आहेत",
   "patient.push_blocked": "आठवणी बंद आहेत. फोनच्या सेटिंग्जमध्ये या साइटच्या सूचनांना परवानगी द्या.",
-  "patient.push_failed": "आठवणी चालू करता आल्या नाहीत. कृपया पुन्हा प्रयत्न करा."
+  "patient.push_failed": "आठवणी चालू करता आल्या नाहीत. कृपया पुन्हा प्रयत्न करा.",
+  "records.tab": "माझ्या नोंदी",
+  "records.doctors": "तुमचे डॉक्टर",
+  "records.from_doctor": "तुमच्या डॉक्टरांकडून",
+  "records.stays": "तुमचे रुग्णालयातील मुक्काम",
+  "records.empty": "तुमच्या डॉक्टरांकडून अजून नवीन काही नाही.",
+  "records.open_file": "फाइल उघडा",
+  "records.discharged": "{date} रोजी घरी गेलात"
 }

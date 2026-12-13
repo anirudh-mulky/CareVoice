@@ -97,5 +97,12 @@
   "patient.push_turn_on": "सम्झना चालु गर्नुहोस्",
   "patient.push_on": "यो फोनमा सम्झना चालु छ",
   "patient.push_blocked": "सम्झना बन्द छ। फोनको सेटिङमा यो साइटको सूचनालाई अनुमति दिनुहोस्।",
-  "patient.push_failed": "सम्झना चालु गर्न सकिएन। कृपया फेरि प्रयास गर्नुहोस्।"
+  "patient.push_failed": "सम्झना चालु गर्न सकिएन। कृपया फेरि प्रयास गर्नुहोस्।",
+  "records.tab": "मेरा रेकर्ड",
+  "records.doctors": "तपाईंका डाक्टर",
+  "records.from_doctor": "तपाईंको डाक्टरबाट",
+  "records.stays": "तपाईंको अस्पताल भर्ना",
+  "records.empty": "तपाईंको डाक्टरबाट अझै नयाँ केही आएको छैन।",
+  "records.open_file": "फाइल खोल्नुहोस्",
+  "records.discharged": "{date} मा घर जानुभयो"
 }

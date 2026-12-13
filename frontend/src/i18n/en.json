@@ -97,5 +97,12 @@
   "patient.push_turn_on": "Turn on reminders",
   "patient.push_on": "Reminders are on for this phone",
   "patient.push_blocked": "Reminders are blocked. Allow notifications for this site in your phone's settings.",
-  "patient.push_failed": "Could not turn on reminders. Please try again."
+  "patient.push_failed": "Could not turn on reminders. Please try again.",
+  "records.tab": "My records",
+  "records.doctors": "Your doctors",
+  "records.from_doctor": "From your doctor",
+  "records.stays": "Your hospital stays",
+  "records.empty": "Nothing new from your doctor yet.",
+  "records.open_file": "Open file",
+  "records.discharged": "Went home on {date}"
 }

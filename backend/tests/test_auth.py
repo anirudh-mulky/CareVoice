@@ -15,7 +15,7 @@ from app.create_doctor import create_doctor
 from app.main import create_app
 from tests.support import make_settings, real_deploy_settings
 
-PUBLIC_PREFIXES = ("/api/v1/patient/", "/api/v1/auth/", "/api/v1/system/")
+PUBLIC_PREFIXES = ("/api/v1/patient/", "/api/v1/patient-login/", "/api/v1/auth/", "/api/v1/system/")
 PUBLIC_PATHS = {"/api/v1/health", "/api/v1/delivery/demo-links"}
 DUMMY_ID = "00000000-0000-0000-0000-000000000000"
 

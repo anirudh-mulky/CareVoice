@@ -17,6 +17,7 @@ EXPECTED_TABLES = {
     "template_translations",
     "discharges",
     "messages",
+    "patient_posts",
     "reports",
     "events",
     "scheduled_jobs",

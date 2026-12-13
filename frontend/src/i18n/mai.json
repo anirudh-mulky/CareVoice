@@ -97,5 +97,12 @@
   "patient.push_turn_on": "याद दिआयब चालू करू",
   "patient.push_on": "एहि फोन पर याद दिआयब चालू अछि",
   "patient.push_blocked": "याद दिआयब बंद अछि। फोनक सेटिंग मे एहि साइटक सूचनाक अनुमति दिअ।",
-  "patient.push_failed": "याद दिआयब चालू नहि भऽ सकल। कृपया फेर प्रयास करू।"
+  "patient.push_failed": "याद दिआयब चालू नहि भऽ सकल। कृपया फेर प्रयास करू।",
+  "records.tab": "हमर रिकॉर्ड",
+  "records.doctors": "अहाँक डॉक्टर",
+  "records.from_doctor": "अहाँक डॉक्टर दिस सँ",
+  "records.stays": "अहाँक अस्पताल भर्ती",
+  "records.empty": "अहाँक डॉक्टर दिस सँ एखन किछु नव नहि।",
+  "records.open_file": "फाइल खोलू",
+  "records.discharged": "{date} केँ घर गेलहुँ"
 }

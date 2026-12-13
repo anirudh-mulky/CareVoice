@@ -841,6 +841,46 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/patient-login/code": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Send Code
+         * @description Step 1: the patient types their phone number and gets a one-time code.
+         */
+        post: operations["send_code_api_v1_patient_login_code_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/patient-login/verify": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Verify Code
+         * @description Step 2: the right code returns this phone's own care link(s), and nothing else.
+         */
+        post: operations["verify_code_api_v1_patient_login_verify_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/patient/{token}": {
         parameters: {
             query?: never;
@@ -938,6 +978,43 @@ export interface paths {
         post: operations["push_subscribe_api_v1_patient__token__push_post"];
         /** Push Unsubscribe */
         delete: operations["push_unsubscribe_api_v1_patient__token__push_delete"];
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/patient/{token}/records": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * My Records
+         * @description The patient's profile: their doctors, what the doctors sent, and every stay.
+         */
+        get: operations["my_records_api_v1_patient__token__records_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/patient/{token}/records/files/{post_id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** My File */
+        get: operations["my_file_api_v1_patient__token__records_files__post_id__get"];
+        put?: never;
+        post?: never;
+        delete?: never;
         options?: never;
         head?: never;
         patch?: never;
@@ -1103,6 +1180,77 @@ export interface paths {
          * @description Patient: the same, only through a valid patient link.
          */
         post: operations["patient_transcribe_api_v1_patient__token__transcribe_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/records/discharges/{discharge_id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Profile */
+        get: operations["profile_api_v1_records_discharges__discharge_id__get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/records/discharges/{discharge_id}/posts": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Add Post
+         * @description Send a note and/or a file to the patient's profile. Doctors only.
+         */
+        post: operations["add_post_api_v1_records_discharges__discharge_id__posts_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/records/discharges/{discharge_id}/posts/{post_id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post?: never;
+        /** Withdraw Post */
+        delete: operations["withdraw_post_api_v1_records_discharges__discharge_id__posts__post_id__delete"];
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/records/discharges/{discharge_id}/posts/{post_id}/file": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Post File */
+        get: operations["post_file_api_v1_records_discharges__discharge_id__posts__post_id__file_get"];
+        put?: never;
+        post?: never;
         delete?: never;
         options?: never;
         head?: never;
@@ -1805,6 +1953,25 @@ export interface components {
             /** Translated */
             translated: boolean;
         };
+        /**
+         * CareDoctor
+         * @description One of the patient's doctors: whoever treated them on any of their stays.
+         */
+        CareDoctor: {
+            /** Branch */
+            branch: string | null;
+            /**
+             * Current
+             * @default false
+             */
+            current: boolean;
+            /** Name */
+            name: string;
+            /** Qualifications */
+            qualifications: string | null;
+            /** Specialty */
+            specialty: string | null;
+        };
         /** CareExtra */
         CareExtra: {
             /** Text */
@@ -1919,6 +2086,20 @@ export interface components {
             text: string;
             /** Text En */
             text_en: string | null;
+        };
+        /** CodeIn */
+        CodeIn: {
+            /** Code */
+            code: string;
+            /** Phone */
+            phone: string;
+        };
+        /** CodeSent */
+        CodeSent: {
+            /** Demo */
+            demo: boolean;
+            /** Sent */
+            sent: boolean;
         };
         /** Column */
         Column: {
@@ -2297,6 +2478,15 @@ export interface components {
             /** Suggestion */
             suggestion: string | null;
         };
+        /** FileInfo */
+        FileInfo: {
+            /** Content Type */
+            content_type: string;
+            /** Name */
+            name: string;
+            /** Size Bytes */
+            size_bytes: number;
+        };
         /** FlagItem */
         FlagItem: {
             /** Id */
@@ -2547,6 +2737,40 @@ export interface components {
             /** Symptom En */
             symptom_en: string;
         };
+        /**
+         * MyLink
+         * @description One care link this phone belongs to (a family phone can be patient and carer).
+         */
+        MyLink: {
+            /** Name */
+            name: string;
+            /** Patient Name */
+            patient_name: string;
+            recipient_type: components["schemas"]["ActorType"];
+            /** Relation */
+            relation: string | null;
+            /** Url */
+            url: string;
+        };
+        /** NewFile */
+        NewFile: {
+            /** Content Base64 */
+            content_base64: string;
+            /** Name */
+            name: string;
+        };
+        /**
+         * NewPost
+         * @description What the doctor presses Send on. In English; translated for the patient.
+         */
+        NewPost: {
+            file?: components["schemas"]["NewFile"] | null;
+            /**
+             * Text
+             * @default
+             */
+            text: string;
+        };
         /** OrgOut */
         OrgOut: {
             /** Branches */
@@ -2638,6 +2862,19 @@ export interface components {
             /** Url */
             url: string;
         };
+        /** PatientRecords */
+        PatientRecords: {
+            /** Doctors */
+            doctors: components["schemas"]["CareDoctor"][];
+            /** Patient Name */
+            patient_name: string;
+            /** Stays */
+            stays: components["schemas"]["Stay"][];
+            /** Uhid */
+            uhid: string | null;
+            /** Updates */
+            updates: components["schemas"]["Update"][];
+        };
         /** PatientRef */
         PatientRef: {
             /** Age */
@@ -2685,6 +2922,11 @@ export interface components {
             phone: string | null;
             /** Ward */
             ward: string | null;
+        };
+        /** PhoneIn */
+        PhoneIn: {
+            /** Phone */
+            phone: string;
         };
         /**
          * Placement
@@ -3231,6 +3473,19 @@ export interface components {
             /** Active */
             active: boolean;
         };
+        /** StaffProfile */
+        StaffProfile: {
+            /** Can Post */
+            can_post: boolean;
+            /** Patient Name */
+            patient_name: string;
+            /** Posts */
+            posts: components["schemas"]["Update"][];
+            /** Stays */
+            stays: components["schemas"]["StaffStay"][];
+            /** Uhid */
+            uhid: string | null;
+        };
         /** StaffPushIn */
         StaffPushIn: {
             /** Endpoint */
@@ -3248,6 +3503,46 @@ export interface components {
             auth: string;
             /** P256Dh */
             p256dh: string;
+        };
+        /** StaffStay */
+        StaffStay: {
+            /**
+             * Discharge Id
+             * Format: uuid
+             */
+            discharge_id: string;
+            /**
+             * Discharged On
+             * Format: date
+             */
+            discharged_on: string;
+            /** Doctor */
+            doctor: string;
+            /** Name */
+            name: string;
+        };
+        /** Stay */
+        Stay: {
+            /** Care Card */
+            care_card: string | null;
+            /** Care Card Language */
+            care_card_language: string | null;
+            /**
+             * Discharge Id
+             * Format: uuid
+             */
+            discharge_id: string;
+            /**
+             * Discharged On
+             * Format: date
+             */
+            discharged_on: string;
+            /** Doctor */
+            doctor: string;
+            /** Medicines */
+            medicines: string[];
+            /** Name */
+            name: string;
         };
         /** SummaryPage */
         SummaryPage: {
@@ -3615,6 +3910,33 @@ export interface components {
             verified_at: string | null;
             /** Verified By */
             verified_by: string | null;
+        };
+        /**
+         * Update
+         * @description Something a doctor sent: a profile post, or a reply or remedy from the chat.
+         */
+        Update: {
+            /**
+             * At
+             * Format: date-time
+             */
+            at: string;
+            /** Doctor */
+            doctor: string;
+            file: components["schemas"]["FileInfo"] | null;
+            /**
+             * Id
+             * Format: uuid
+             */
+            id: string;
+            /** Language */
+            language: string;
+            /** Source */
+            source: string;
+            /** Text */
+            text: string | null;
+            /** Text En */
+            text_en: string | null;
         };
         /** UploadOut */
         UploadOut: {
@@ -5109,6 +5431,72 @@ export interface operations {
             };
         };
     };
+    send_code_api_v1_patient_login_code_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["PhoneIn"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["CodeSent"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    verify_code_api_v1_patient_login_verify_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["CodeIn"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["MyLink"][];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
     patient_home_api_v1_patient__token__get: {
         parameters: {
             query?: never;
@@ -5317,6 +5705,67 @@ export interface operations {
         responses: {
             /** @description Successful Response */
             204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    my_records_api_v1_patient__token__records_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                token: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PatientRecords"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    my_file_api_v1_patient__token__records_files__post_id__get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                token: string;
+                post_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
                 headers: {
                     [name: string]: unknown;
                 };
@@ -5619,6 +6068,132 @@ export interface operations {
                 content: {
                     "application/json": components["schemas"]["TranscriptOut"];
                 };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    profile_api_v1_records_discharges__discharge_id__get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                discharge_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["StaffProfile"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    add_post_api_v1_records_discharges__discharge_id__posts_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                discharge_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["NewPost"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Update"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    withdraw_post_api_v1_records_discharges__discharge_id__posts__post_id__delete: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                discharge_id: string;
+                post_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    post_file_api_v1_records_discharges__discharge_id__posts__post_id__file_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                discharge_id: string;
+                post_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
             };
             /** @description Validation Error */
             422: {

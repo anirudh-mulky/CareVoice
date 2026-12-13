@@ -12,7 +12,11 @@ export const markPlayed = async (token: string, messageId: string) => {
   });
 };
 
-export const getDemoLinks = () => unwrap(api.GET("/api/v1/delivery/demo-links"));
+/** Patient sign-in: a one-time code to this phone, then this phone's own care link(s). */
+export const sendCode = (phone: string) => unwrap(api.POST("/api/v1/patient-login/code", { body: { phone } }));
+
+export const verifyCode = (phone: string, code: string) =>
+  unwrap(api.POST("/api/v1/patient-login/verify", { body: { phone, code } }));
 
 export const getTeachback = (token: string) => unwrap(api.GET("/api/v1/patient/{token}/teachback", path(token)));
 

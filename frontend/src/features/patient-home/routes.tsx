@@ -30,6 +30,13 @@ export const patientLinkRoutes: RouteObject[] = [
           (m) => m.ChatPage,
         ),
       },
+      {
+        path: "records",
+        lazy: page(
+          () => import("@/features/records/PatientRecordsPage"),
+          (m) => m.PatientRecordsPage,
+        ),
+      },
       ...teachbackPatientRoutes,
       ...reportPatientRoutes,
     ],

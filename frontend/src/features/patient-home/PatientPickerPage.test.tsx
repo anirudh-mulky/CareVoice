@@ -68,11 +68,38 @@ test("text that is not a link gets a plain explanation", async () => {
   expect(screen.getByRole("alert")).toHaveTextContent(/doesn't look like a CareVoice link/);
 });
 
-test("on the demo the patient page lists the demo patients", async () => {
-  serve(true);
-  renderAt("/patient");
-  expect(await screen.findByText("Ramesh Kumar")).toBeInTheDocument();
-  expect(screen.getByRole("link", { name: /Open as patient/ })).toHaveAttribute("href", "/p/demo-token-123");
+test("on the demo a patient signs in with phone and code and lands on their own link", async () => {
+  const calls: string[] = [];
+  vi.stubGlobal(
+    "fetch",
+    vi.fn(async (input: RequestInfo | URL) => {
+      const request = input instanceof Request ? input : new Request(String(input));
+      const url = request.url;
+      calls.push(url);
+      if (url.includes("/auth/options")) return Response.json({ demo_login: true, signup: false });
+      if (url.endsWith("/patient-login/code")) return Response.json({ sent: true, demo: true });
+      if (url.endsWith("/patient-login/verify")) {
+        const body = (await request.json()) as { code: string };
+        return body.code === "123456"
+          ? Response.json([
+              { recipient_type: "patient", name: "Murugan Selvam", patient_name: "Murugan Selvam", relation: null, url: "/p/mine-123" },
+            ])
+          : Response.json({ error: { code: "wrong_code", message: "That code is not right." } }, { status: 401 });
+      }
+      return Response.json({});
+    }),
+  );
+  const router = renderAt("/patient");
+  await userEvent.type(await screen.findByLabelText(/Mobile number/), "9000010003");
+  await userEvent.click(screen.getByRole("button", { name: /Get code/ }));
+  await userEvent.type(await screen.findByLabelText(/One-time code/), "000000");
+  await userEvent.click(screen.getByRole("button", { name: /Sign in/ }));
+  expect(await screen.findByRole("alert")).toHaveTextContent("That code is not right.");
+  await userEvent.clear(screen.getByLabelText(/One-time code/));
+  await userEvent.type(screen.getByLabelText(/One-time code/), "123456");
+  await userEvent.click(screen.getByRole("button", { name: /Sign in/ }));
+  await waitFor(() => expect(router.state.location.pathname).toBe("/p/mine-123"));
+  expect(calls.some((u) => u.includes("demo-links"))).toBe(false);
 });
 
 test("tokens come out of full links, short paths and bare tokens", () => {

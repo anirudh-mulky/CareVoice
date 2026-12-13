@@ -28,6 +28,8 @@ from app.core.events import (
     MESSAGE_PLAYED,
     MESSAGE_SENT,
     PATIENT_LANGUAGE_CHANGED,
+    RECORD_POSTED,
+    RECORD_WITHDRAWN,
     REMEDY_APPROVED,
     REMINDER_DUE,
     REMINDERS_SCHEDULED,
@@ -267,6 +269,15 @@ def _language(e: Event, look: Lookup) -> Line:
     return title, None, "neutral", None
 
 
+def _posted(e: Event, look: Lookup) -> Line:
+    what = "a file" if e.payload.get("has_file") else "a note"
+    return f"Doctor added {what} to the patient's profile", None, "good", None
+
+
+def _withdrawn(e: Event, look: Lookup) -> Line:
+    return "Doctor removed a post from the patient's profile", None, "neutral", None
+
+
 def _day(e: Event, look: Lookup) -> Line:
     return (
         f"Demo: moved to recovery day {e.payload.get('recovery_day', '?')}",
@@ -286,6 +297,8 @@ DESCRIBE: dict[str, Callable[[Event, Lookup], Line | None]] = {
     REPORT_SEEN: _seen,
     REPORT_ALERT: _alert,
     REMEDY_APPROVED: _remedy,
+    RECORD_POSTED: _posted,
+    RECORD_WITHDRAWN: _withdrawn,
     DOCTOR_REPLIED: _replied,
     ALERT_HANDLED: _handled,
     ALERT_ESCALATED: _escalated,

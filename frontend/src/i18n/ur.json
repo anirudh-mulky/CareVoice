@@ -97,5 +97,12 @@
   "patient.push_turn_on": "یاد دہانی چالو کریں",
   "patient.push_on": "اس فون پر یاد دہانی چالو ہے",
   "patient.push_blocked": "یاد دہانی بند ہے۔ فون کی سیٹنگز میں اس سائٹ کی اطلاعات کی اجازت دیں۔",
-  "patient.push_failed": "یاد دہانی چالو نہیں ہو سکی۔ براہ کرم دوبارہ کوشش کریں۔"
+  "patient.push_failed": "یاد دہانی چالو نہیں ہو سکی۔ براہ کرم دوبارہ کوشش کریں۔",
+  "records.tab": "میرے ریکارڈ",
+  "records.doctors": "آپ کے ڈاکٹر",
+  "records.from_doctor": "آپ کے ڈاکٹر کی طرف سے",
+  "records.stays": "ہسپتال میں آپ کے داخلے",
+  "records.empty": "آپ کے ڈاکٹر کی طرف سے ابھی کچھ نیا نہیں۔",
+  "records.open_file": "فائل کھولیں",
+  "records.discharged": "{date} کو گھر گئے"
 }

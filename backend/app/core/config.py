@@ -21,6 +21,8 @@ ALL_MODULES = (
     "teachback",
     "reports",
     "outcomes",
+    "records",
+    "patient_login",
     "reminders",
     "timeline",
     "voice",
@@ -98,6 +100,9 @@ class Settings(BaseSettings):
     # Off unless asked for: local dev (docker-compose.yml, Makefile) and the demo deploy turn
     # them on with DEMO_ENDPOINTS=true. Never on a deploy that holds real patients.
     demo_endpoints: bool = False
+    # Patients sign in with their phone and a one-time code. No SMS channel is built yet, so
+    # this works only with DEMO_ENDPOINTS on, where every code is this one.
+    demo_patient_otp: str = "123456"
     # Doctors may create their own account. Off by default: accounts come from the
     # create_doctor command (python -m app.create_doctor). Local dev turns it on.
     allow_staff_signup: bool = False

@@ -539,6 +539,32 @@ class Report(Base):
     created_at: Mapped[datetime] = _created_at()
 
 
+class PatientPost(Base):
+    """Something a doctor put on a patient's profile: a note, a file (lab report, scan) or both.
+
+    It belongs to the patient, so it stays with them across hospital stays. discharge_id is the
+    stay it was posted from, which also decides which staff may see it."""
+
+    __tablename__ = "patient_posts"
+    __table_args__ = (Index("ix_patient_posts_patient_created", "patient_id", "created_at"),)
+
+    id: Mapped[uuid.UUID] = _uuid_pk()
+    hospital_id: Mapped[uuid.UUID] = _hospital_fk()
+    patient_id: Mapped[uuid.UUID] = mapped_column(ForeignKey("patients.id", ondelete="CASCADE"))
+    discharge_id: Mapped[uuid.UUID] = mapped_column(ForeignKey("discharges.id", ondelete="CASCADE"))
+    author_id: Mapped[uuid.UUID] = mapped_column(ForeignKey("users.id"))
+    text_en: Mapped[str | None] = mapped_column(Text)
+    text_native: Mapped[str | None] = mapped_column(Text)  # None: not translated
+    language: Mapped[str] = mapped_column(String(8))  # of text_native
+    file_name: Mapped[str | None] = mapped_column(String(200))
+    content_type: Mapped[str | None] = mapped_column(String(40))
+    size_bytes: Mapped[int | None] = mapped_column(Integer)
+    storage_key: Mapped[str | None] = mapped_column(String(200))
+    # Posted by mistake: hidden from everyone and its file deleted.
+    withdrawn_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
+    created_at: Mapped[datetime] = _created_at()
+
+
 class Event(Base):
     """Append-only audit timeline. Rows are never updated or deleted."""
 

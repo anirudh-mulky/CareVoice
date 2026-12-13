@@ -5,6 +5,7 @@ import { Link, useParams } from "react-router-dom";
 import { StatusBadge } from "@/features/doctor-dashboard/StatusBadge";
 import { PatientLinks } from "@/features/discharge/PatientLinks";
 import { ReportTypeBadge } from "@/features/reports/ReportTypeBadge";
+import { DoctorProfile } from "@/features/records/DoctorProfile";
 import type { Timeline } from "@/shared/api/client";
 import { LANGUAGES, isLang } from "@/shared/languages";
 import { cn } from "@/shared/lib/utils";
@@ -267,6 +268,8 @@ export function PatientRecordPage() {
               <p className="mt-3 text-foreground/75">No reports yet.</p>
             )}
           </section>
+
+          {d.status !== "draft" && <DoctorProfile dischargeId={d.id} />}
 
           <section
             aria-labelledby="timeline-title"

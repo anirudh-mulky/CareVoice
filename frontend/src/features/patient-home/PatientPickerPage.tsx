@@ -1,25 +1,25 @@
-import { useQuery } from "@tanstack/react-query";
-import { ArrowRight, ExternalLink, Link2 } from "lucide-react";
+import { useMutation } from "@tanstack/react-query";
+import { ArrowRight, ExternalLink, KeyRound, Link2, Smartphone } from "lucide-react";
 import { type FormEvent, useState } from "react";
 import { Link, useNavigate } from "react-router-dom";
 import { useAuthOptions } from "@/shared/auth";
 import { SimulateDayButton } from "@/features/demo/SimulateDayButton";
-import { LANGUAGES, isLang } from "@/shared/languages";
+import type { Schemas } from "@/shared/api/client";
 import { Badge } from "@/shared/ui/badge";
 import { Button } from "@/shared/ui/button";
-import { getDemoLinks } from "./api";
+import { sendCode, verifyCode } from "./api";
 import { tokenFromLink } from "./patientLink";
 import { PageSkeleton } from "@/shared/ui/skeleton";
 
 /**
  * "I'm a patient". Real patients open the link their hospital sends them (by WhatsApp or SMS),
- * so on a real deploy this page says so and takes a pasted link. Only while the server runs the
- * open demo does it list the demo patients to pick from.
+ * so on a real deploy this page says so and takes a pasted link. On the demo, a patient signs
+ * in with their phone and a one-time code and sees only their own care.
  */
 export function PatientPickerPage() {
   const options = useAuthOptions();
   if (options.isPending) return <PageSkeleton label="Loading" blocks={2} />;
-  return options.data?.demo_login === true ? <DemoPatientPicker /> : <OpenYourLink />;
+  return options.data?.demo_login === true ? <PhoneLogin /> : <OpenYourLink />;
 }
 
 function OpenYourLink() {
@@ -87,74 +87,138 @@ function OpenYourLink() {
   );
 }
 
-function DemoPatientPicker() {
-  const links = useQuery({ queryKey: ["demo-links"], queryFn: getDemoLinks });
+type MyLink = Schemas["MyLink"];
+
+/**
+ * Demo sign-in: the patient (or carer) types the phone number the hospital has for them and a
+ * one-time code, and lands on their own care link. Nobody sees another patient.
+ */
+function PhoneLogin() {
+  const navigate = useNavigate();
+  const [phone, setPhone] = useState("");
+  const [code, setCode] = useState("");
+  const [step, setStep] = useState<"phone" | "code">("phone");
+  const [error, setError] = useState<string | null>(null);
+  const [choices, setChoices] = useState<MyLink[] | null>(null);
+
+  const send = useMutation({
+    mutationFn: () => sendCode(phone),
+    onSuccess: () => {
+      setError(null);
+      setStep("code");
+    },
+    onError: (e) => setError(e.message),
+  });
+  const verify = useMutation({
+    mutationFn: () => verifyCode(phone, code),
+    onSuccess: (links) => {
+      if (links.length === 1 && links[0]) navigate(links[0].url);
+      else setChoices(links);
+    },
+    onError: (e) => setError(e.message),
+  });
+
+  const submit = (e: FormEvent) => {
+    e.preventDefault();
+    setError(null);
+    if (step === "phone") send.mutate();
+    else verify.mutate();
+  };
+  const field =
+    "min-h-12 w-full rounded-xl border border-black/10 bg-background px-4 text-[18px] tracking-wide outline-none focus:border-primary";
+
   return (
-    <div className="mx-auto flex w-full max-w-3xl flex-col gap-6 py-8 sm:py-12">
+    <div className="mx-auto flex w-full max-w-xl flex-col gap-6 py-8 sm:py-12">
       <div>
         <Badge variant="outline">Demo</Badge>
         <h1 className="mt-3 font-display text-[36px] leading-[1.05] font-medium tracking-[-0.02em] sm:text-[52px]">
-          Open a patient's link
+          Sign in with your phone
         </h1>
-        <p className="mt-3 max-w-2xl text-[16.5px] text-foreground/75">
-          Patients don't log in. Each one gets a private link from the hospital, the same link a WhatsApp message would carry.
-          Pick a demo patient to open theirs.
+        <p className="mt-3 text-[16.5px] text-foreground/75">
+          Use the mobile number you gave the hospital. You will see only your own care.
         </p>
-        <div className="mt-3">
-          <SimulateDayButton className="w-fit" />
-        </div>
       </div>
-      {links.isPending && <PageSkeleton label="Loading patients" blocks={2} />}
-      {links.isError && <p className="text-destructive">Could not load demo patients.</p>}
-      {links.data?.length === 0 && (
-        <p className="text-foreground/75">
-          No discharges have been sent yet.{" "}
-          <Link to="/doctor/discharge/new" className="underline">
-            Discharge a patient
-          </Link>{" "}
-          first.
-        </p>
-      )}
-      {links.data && links.data.length > 0 && (
-        <ul className="flex flex-col gap-3">
-          {links.data.map((d) => (
-            <li
-              key={d.patient_name}
-              className="flex flex-col gap-4 rounded-[22px] bg-white p-5 shadow-[0_1px_2px_rgb(0_0_0/0.04)] sm:flex-row sm:items-center sm:justify-between"
-            >
-              <div className="flex items-center gap-4">
-                <span
-                  aria-hidden
-                  className="flex size-12 shrink-0 items-center justify-center rounded-full bg-[oklch(0.93_0.03_150)] font-display text-[20px] text-primary"
-                >
-                  {d.patient_name.charAt(0)}
-                </span>
-                <div>
-                  <p className="font-display text-[26px] leading-tight font-medium tracking-tight">{d.patient_name}</p>
-                  <p className="text-[15px] text-foreground/75">
-                    {d.template_name} · {isLang(d.language) ? LANGUAGES[d.language].label : d.language}
-                  </p>
-                </div>
-              </div>
-              <div className="flex flex-col gap-2 sm:flex-row sm:flex-wrap sm:justify-end">
-                {d.links.map((l) => (
-                  <Button
-                    key={l.url}
-                    asChild
-                    variant={l.recipient_type === "patient" ? "default" : "outline"}
-                    className="min-h-11 justify-start sm:justify-center"
-                  >
-                    <Link to={l.url}>
-                      <ExternalLink aria-hidden />
-                      {l.recipient_type === "patient" ? "Open as patient" : `Open as carer (${l.name}, ${l.relation})`}
-                    </Link>
-                  </Button>
-                ))}
-              </div>
-            </li>
+
+      {choices ? (
+        <div className="flex flex-col gap-3 rounded-[22px] bg-white p-5 shadow-[0_1px_2px_rgb(0_0_0/0.04)] sm:p-6">
+          <p className="text-[16px] font-semibold">This phone is linked to more than one person. Who are you?</p>
+          {choices.map((l) => (
+            <Button key={l.url} asChild variant={l.recipient_type === "patient" ? "default" : "outline"} className="min-h-12 justify-start">
+              <Link to={l.url}>
+                <ExternalLink aria-hidden />
+                {l.recipient_type === "patient" ? l.name : `${l.name}, carer of ${l.patient_name}`}
+              </Link>
+            </Button>
           ))}
-        </ul>
+        </div>
+      ) : (
+        <form
+          onSubmit={submit}
+          className="flex flex-col gap-4 rounded-[22px] bg-white p-5 shadow-[0_1px_2px_rgb(0_0_0/0.04)] sm:p-6"
+        >
+          <label className="flex flex-col gap-2 text-[15px] font-semibold">
+            <span className="flex items-center gap-2">
+              <Smartphone className="size-4 text-primary" aria-hidden /> Mobile number
+            </span>
+            <input
+              value={phone}
+              onChange={(e) => setPhone(e.target.value)}
+              disabled={step === "code"}
+              inputMode="tel"
+              autoComplete="tel"
+              placeholder="90000 10003"
+              className={field}
+            />
+          </label>
+          {step === "code" && (
+            <label className="flex flex-col gap-2 text-[15px] font-semibold">
+              <span className="flex items-center gap-2">
+                <KeyRound className="size-4 text-primary" aria-hidden /> One-time code
+              </span>
+              <input
+                value={code}
+                onChange={(e) => setCode(e.target.value.replace(/\D/g, "").slice(0, 6))}
+                inputMode="numeric"
+                autoComplete="one-time-code"
+                autoFocus
+                placeholder="6 digits"
+                className={field}
+              />
+              <span className="text-[14px] font-normal text-foreground/70">Demo: the code is always 123456.</span>
+            </label>
+          )}
+          {error && (
+            <p role="alert" className="text-[14.5px] text-destructive">
+              {error}
+            </p>
+          )}
+          <div className="flex flex-wrap gap-2">
+            <Button type="submit" className="min-h-12 px-6" disabled={send.isPending || verify.isPending}>
+              {step === "phone" ? "Get code" : "Sign in"}
+              <ArrowRight aria-hidden />
+            </Button>
+            {step === "code" && (
+              <Button
+                type="button"
+                variant="ghost"
+                className="min-h-12"
+                onClick={() => {
+                  setStep("phone");
+                  setCode("");
+                  setError(null);
+                }}
+              >
+                Change number
+              </Button>
+            )}
+          </div>
+        </form>
       )}
+
+      <div className="flex flex-col gap-2 text-[14.5px] text-foreground/70">
+        <p>Demo patients: Murugan 90000 10003, Roopa 90000 10005, Shankar 90000 10004. Carers use 90000 2000x.</p>
+        <SimulateDayButton className="w-fit" />
+      </div>
     </div>
   );
 }

@@ -689,6 +689,62 @@
         "title": "CareCard",
         "type": "object"
       },
+      "CareDoctor": {
+        "description": "One of the patient's doctors: whoever treated them on any of their stays.",
+        "properties": {
+          "branch": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Branch"
+          },
+          "current": {
+            "default": false,
+            "title": "Current",
+            "type": "boolean"
+          },
+          "name": {
+            "title": "Name",
+            "type": "string"
+          },
+          "qualifications": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Qualifications"
+          },
+          "specialty": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Specialty"
+          }
+        },
+        "required": [
+          "name",
+          "specialty",
+          "qualifications",
+          "branch",
+          "current"
+        ],
+        "title": "CareDoctor",
+        "type": "object"
+      },
       "CareExtra": {
         "properties": {
           "text": {
@@ -993,6 +1049,46 @@
           "created_at"
         ],
         "title": "ChatMessage",
+        "type": "object"
+      },
+      "CodeIn": {
+        "properties": {
+          "code": {
+            "maxLength": 8,
+            "minLength": 4,
+            "title": "Code",
+            "type": "string"
+          },
+          "phone": {
+            "maxLength": 20,
+            "minLength": 10,
+            "title": "Phone",
+            "type": "string"
+          }
+        },
+        "required": [
+          "phone",
+          "code"
+        ],
+        "title": "CodeIn",
+        "type": "object"
+      },
+      "CodeSent": {
+        "properties": {
+          "demo": {
+            "title": "Demo",
+            "type": "boolean"
+          },
+          "sent": {
+            "title": "Sent",
+            "type": "boolean"
+          }
+        },
+        "required": [
+          "sent",
+          "demo"
+        ],
+        "title": "CodeSent",
         "type": "object"
       },
       "Column": {
@@ -2256,6 +2352,29 @@
         "title": "FieldHint",
         "type": "object"
       },
+      "FileInfo": {
+        "properties": {
+          "content_type": {
+            "title": "Content Type",
+            "type": "string"
+          },
+          "name": {
+            "title": "Name",
+            "type": "string"
+          },
+          "size_bytes": {
+            "title": "Size Bytes",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "name",
+          "content_type",
+          "size_bytes"
+        ],
+        "title": "FileInfo",
+        "type": "object"
+      },
       "FlagItem": {
         "properties": {
           "id": {
@@ -3016,6 +3135,89 @@
         "title": "MinorSymptom",
         "type": "object"
       },
+      "MyLink": {
+        "description": "One care link this phone belongs to (a family phone can be patient and carer).",
+        "properties": {
+          "name": {
+            "title": "Name",
+            "type": "string"
+          },
+          "patient_name": {
+            "title": "Patient Name",
+            "type": "string"
+          },
+          "recipient_type": {
+            "$ref": "#/components/schemas/ActorType"
+          },
+          "relation": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Relation"
+          },
+          "url": {
+            "title": "Url",
+            "type": "string"
+          }
+        },
+        "required": [
+          "recipient_type",
+          "name",
+          "patient_name",
+          "relation",
+          "url"
+        ],
+        "title": "MyLink",
+        "type": "object"
+      },
+      "NewFile": {
+        "properties": {
+          "content_base64": {
+            "title": "Content Base64",
+            "type": "string"
+          },
+          "name": {
+            "maxLength": 200,
+            "minLength": 1,
+            "title": "Name",
+            "type": "string"
+          }
+        },
+        "required": [
+          "name",
+          "content_base64"
+        ],
+        "title": "NewFile",
+        "type": "object"
+      },
+      "NewPost": {
+        "description": "What the doctor presses Send on. In English; translated for the patient.",
+        "properties": {
+          "file": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/NewFile"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "text": {
+            "default": "",
+            "maxLength": 2000,
+            "title": "Text",
+            "type": "string"
+          }
+        },
+        "title": "NewPost",
+        "type": "object"
+      },
       "OrgOut": {
         "properties": {
           "branches": {
@@ -3274,6 +3476,55 @@
         "title": "PatientLink",
         "type": "object"
       },
+      "PatientRecords": {
+        "properties": {
+          "doctors": {
+            "items": {
+              "$ref": "#/components/schemas/CareDoctor"
+            },
+            "title": "Doctors",
+            "type": "array"
+          },
+          "patient_name": {
+            "title": "Patient Name",
+            "type": "string"
+          },
+          "stays": {
+            "items": {
+              "$ref": "#/components/schemas/Stay"
+            },
+            "title": "Stays",
+            "type": "array"
+          },
+          "uhid": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Uhid"
+          },
+          "updates": {
+            "items": {
+              "$ref": "#/components/schemas/Update"
+            },
+            "title": "Updates",
+            "type": "array"
+          }
+        },
+        "required": [
+          "patient_name",
+          "uhid",
+          "doctors",
+          "updates",
+          "stays"
+        ],
+        "title": "PatientRecords",
+        "type": "object"
+      },
       "PatientRef": {
         "properties": {
           "age": {
@@ -3409,6 +3660,21 @@
           "is_me"
         ],
         "title": "Person",
+        "type": "object"
+      },
+      "PhoneIn": {
+        "properties": {
+          "phone": {
+            "maxLength": 20,
+            "minLength": 10,
+            "title": "Phone",
+            "type": "string"
+          }
+        },
+        "required": [
+          "phone"
+        ],
+        "title": "PhoneIn",
         "type": "object"
       },
       "Placement": {
@@ -5000,6 +5266,52 @@
         "title": "StaffPatch",
         "type": "object"
       },
+      "StaffProfile": {
+        "properties": {
+          "can_post": {
+            "title": "Can Post",
+            "type": "boolean"
+          },
+          "patient_name": {
+            "title": "Patient Name",
+            "type": "string"
+          },
+          "posts": {
+            "items": {
+              "$ref": "#/components/schemas/Update"
+            },
+            "title": "Posts",
+            "type": "array"
+          },
+          "stays": {
+            "items": {
+              "$ref": "#/components/schemas/StaffStay"
+            },
+            "title": "Stays",
+            "type": "array"
+          },
+          "uhid": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Uhid"
+          }
+        },
+        "required": [
+          "patient_name",
+          "uhid",
+          "can_post",
+          "posts",
+          "stays"
+        ],
+        "title": "StaffProfile",
+        "type": "object"
+      },
       "StaffPushIn": {
         "properties": {
           "endpoint": {
@@ -5056,6 +5368,98 @@
           "auth"
         ],
         "title": "StaffPushKeys",
+        "type": "object"
+      },
+      "StaffStay": {
+        "properties": {
+          "discharge_id": {
+            "format": "uuid",
+            "title": "Discharge Id",
+            "type": "string"
+          },
+          "discharged_on": {
+            "format": "date",
+            "title": "Discharged On",
+            "type": "string"
+          },
+          "doctor": {
+            "title": "Doctor",
+            "type": "string"
+          },
+          "name": {
+            "title": "Name",
+            "type": "string"
+          }
+        },
+        "required": [
+          "discharge_id",
+          "discharged_on",
+          "name",
+          "doctor"
+        ],
+        "title": "StaffStay",
+        "type": "object"
+      },
+      "Stay": {
+        "properties": {
+          "care_card": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Care Card"
+          },
+          "care_card_language": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Care Card Language"
+          },
+          "discharge_id": {
+            "format": "uuid",
+            "title": "Discharge Id",
+            "type": "string"
+          },
+          "discharged_on": {
+            "format": "date",
+            "title": "Discharged On",
+            "type": "string"
+          },
+          "doctor": {
+            "title": "Doctor",
+            "type": "string"
+          },
+          "medicines": {
+            "items": {
+              "type": "string"
+            },
+            "title": "Medicines",
+            "type": "array"
+          },
+          "name": {
+            "title": "Name",
+            "type": "string"
+          }
+        },
+        "required": [
+          "discharge_id",
+          "discharged_on",
+          "name",
+          "doctor",
+          "medicines",
+          "care_card",
+          "care_card_language"
+        ],
+        "title": "Stay",
         "type": "object"
       },
       "SummaryPage": {
@@ -6130,6 +6534,77 @@
           "verified_at"
         ],
         "title": "TranslationCheck",
+        "type": "object"
+      },
+      "Update": {
+        "description": "Something a doctor sent: a profile post, or a reply or remedy from the chat.",
+        "properties": {
+          "at": {
+            "format": "date-time",
+            "title": "At",
+            "type": "string"
+          },
+          "doctor": {
+            "title": "Doctor",
+            "type": "string"
+          },
+          "file": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/FileInfo"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "id": {
+            "format": "uuid",
+            "title": "Id",
+            "type": "string"
+          },
+          "language": {
+            "title": "Language",
+            "type": "string"
+          },
+          "source": {
+            "title": "Source",
+            "type": "string"
+          },
+          "text": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Text"
+          },
+          "text_en": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Text En"
+          }
+        },
+        "required": [
+          "id",
+          "source",
+          "at",
+          "doctor",
+          "text",
+          "text_en",
+          "language",
+          "file"
+        ],
+        "title": "Update",
         "type": "object"
       },
       "UploadOut": {
@@ -8541,6 +9016,94 @@
         ]
       }
     },
+    "/api/v1/patient-login/code": {
+      "post": {
+        "description": "Step 1: the patient types their phone number and gets a one-time code.",
+        "operationId": "send_code_api_v1_patient_login_code_post",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/PhoneIn"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/CodeSent"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Send Code",
+        "tags": [
+          "patient"
+        ]
+      }
+    },
+    "/api/v1/patient-login/verify": {
+      "post": {
+        "description": "Step 2: the right code returns this phone's own care link(s), and nothing else.",
+        "operationId": "verify_code_api_v1_patient_login_verify_post",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/CodeIn"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "items": {
+                    "$ref": "#/components/schemas/MyLink"
+                  },
+                  "title": "Response Verify Code Api V1 Patient Login Verify Post",
+                  "type": "array"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Verify Code",
+        "tags": [
+          "patient"
+        ]
+      }
+    },
     "/api/v1/patient/{token}": {
       "get": {
         "description": "Patient home: the care card in their language, red flags first.",
@@ -8854,6 +9417,94 @@
           }
         },
         "summary": "Push Subscribe",
+        "tags": [
+          "patient"
+        ]
+      }
+    },
+    "/api/v1/patient/{token}/records": {
+      "get": {
+        "description": "The patient's profile: their doctors, what the doctors sent, and every stay.",
+        "operationId": "my_records_api_v1_patient__token__records_get",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "token",
+            "required": true,
+            "schema": {
+              "title": "Token",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PatientRecords"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "My Records",
+        "tags": [
+          "patient"
+        ]
+      }
+    },
+    "/api/v1/patient/{token}/records/files/{post_id}": {
+      "get": {
+        "operationId": "my_file_api_v1_patient__token__records_files__post_id__get",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "token",
+            "required": true,
+            "schema": {
+              "title": "Token",
+              "type": "string"
+            }
+          },
+          {
+            "in": "path",
+            "name": "post_id",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "title": "Post Id",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "My File",
         "tags": [
           "patient"
         ]
@@ -9317,6 +9968,195 @@
         "summary": "Patient Transcribe",
         "tags": [
           "patient"
+        ]
+      }
+    },
+    "/api/v1/records/discharges/{discharge_id}": {
+      "get": {
+        "operationId": "profile_api_v1_records_discharges__discharge_id__get",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "discharge_id",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "title": "Discharge Id",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/StaffProfile"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Profile",
+        "tags": [
+          "records"
+        ]
+      }
+    },
+    "/api/v1/records/discharges/{discharge_id}/posts": {
+      "post": {
+        "description": "Send a note and/or a file to the patient's profile. Doctors only.",
+        "operationId": "add_post_api_v1_records_discharges__discharge_id__posts_post",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "discharge_id",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "title": "Discharge Id",
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/NewPost"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "201": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Update"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Add Post",
+        "tags": [
+          "records"
+        ]
+      }
+    },
+    "/api/v1/records/discharges/{discharge_id}/posts/{post_id}": {
+      "delete": {
+        "operationId": "withdraw_post_api_v1_records_discharges__discharge_id__posts__post_id__delete",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "discharge_id",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "title": "Discharge Id",
+              "type": "string"
+            }
+          },
+          {
+            "in": "path",
+            "name": "post_id",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "title": "Post Id",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "204": {
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Withdraw Post",
+        "tags": [
+          "records"
+        ]
+      }
+    },
+    "/api/v1/records/discharges/{discharge_id}/posts/{post_id}/file": {
+      "get": {
+        "operationId": "post_file_api_v1_records_discharges__discharge_id__posts__post_id__file_get",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "discharge_id",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "title": "Discharge Id",
+              "type": "string"
+            }
+          },
+          {
+            "in": "path",
+            "name": "post_id",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "title": "Post Id",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Post File",
+        "tags": [
+          "records"
         ]
       }
     },

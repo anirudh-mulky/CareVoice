@@ -97,5 +97,12 @@
   "patient.push_turn_on": "उगडास सुरू करात",
   "patient.push_on": "ह्या फोनार उगडास सुरू आसा",
   "patient.push_blocked": "उगडास बंद आसा. फोनाच्या सेटिंगांत ह्या सायटीच्या सुचोवण्यांक परवानगी दियात.",
-  "patient.push_failed": "उगडास सुरू करूंक जालो ना. उपकार करून परत यत्न करात."
+  "patient.push_failed": "उगडास सुरू करूंक जालो ना. उपकार करून परत यत्न करात.",
+  "records.tab": "म्हजे रेकॉर्ड",
+  "records.doctors": "तुमचे दोतोर",
+  "records.from_doctor": "तुमच्या दोतोरा कडल्यान",
+  "records.stays": "तुमच्यो हॉस्पिटलांतल्यो भरती",
+  "records.empty": "तुमच्या दोतोरा कडल्यान अजून नवें कांय ना.",
+  "records.open_file": "फायल उगडात",
+  "records.discharged": "{date} दिसा घरा गेले"
 }

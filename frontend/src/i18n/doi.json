@@ -97,5 +97,12 @@
   "patient.push_turn_on": "चेता करोआना चालू करो",
   "patient.push_on": "इस फोन पर चेता करोआना चालू ऐ",
   "patient.push_blocked": "चेता करोआना बंद ऐ। फोन दी सैटिंग च इस साइट दियें सूचनाएं दी इजाजत देओ।",
-  "patient.push_failed": "चेता करोआना चालू नेईं होई सकेआ। किरपा करियै फ्ही कोशश करो।"
+  "patient.push_failed": "चेता करोआना चालू नेईं होई सकेआ। किरपा करियै फ्ही कोशश करो।",
+  "records.tab": "मेरे रिकार्ड",
+  "records.doctors": "तुंदे डाक्टर",
+  "records.from_doctor": "तुंदे डाक्टर पासेआ",
+  "records.stays": "तुंदी अस्पताल भर्ती",
+  "records.empty": "तुंदे डाक्टर पासेआ अजें किश नमां नेईं।",
+  "records.open_file": "फाइल खोह्लो",
+  "records.discharged": "{date} गी घर गे"
 }

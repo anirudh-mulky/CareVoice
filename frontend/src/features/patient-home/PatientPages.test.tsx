@@ -130,12 +130,43 @@ test("an untranslated card says it is shown in English", async () => {
   expect(await screen.findByRole("note")).toHaveTextContent("Not yet translated into your language");
 });
 
+test("My records shows the doctor, what they sent and past stays", async () => {
+  fakeApi({
+    "GET /api/v1/patient/good": () => ({ body: home({ type: "patient", name: "Ramesh" }) }),
+    "GET /api/v1/patient/good/messages": () => ({ body: [] }),
+    "GET /api/v1/patient/good/records": () => ({
+      body: {
+        patient_name: "Ramesh",
+        uhid: "CV-1",
+        doctors: [{ name: "Dr. Priya Raman", specialty: "Ophthalmology", current: true }],
+        updates: [
+          {
+            id: "p-1",
+            source: "post",
+            at: "2026-12-01T10:00:00Z",
+            doctor: "Dr. Priya Raman",
+            text: "Your blood report.",
+            text_en: "Your blood report.",
+            language: "en",
+            file: { name: "blood.pdf", content_type: "application/pdf", size_bytes: 20 },
+          },
+        ],
+        stays: [{ discharge_id: "d-1", discharged_on: "2026-11-27", name: "Cataract", doctor: "Dr. Priya Raman", medicines: [] }],
+      },
+    }),
+  });
+  open("/p/good/records");
+  expect(await screen.findByText("Your blood report.")).toBeInTheDocument();
+  expect(screen.getByRole("link", { name: /blood\.pdf/ })).toHaveAttribute("href", "/api/v1/patient/good/records/files/p-1");
+  expect(screen.getByText("Cataract")).toBeInTheDocument();
+});
+
 test("the bottom bar has the care card, a big Speak button and messages", async () => {
   server();
   open("/p/good");
   const nav = await screen.findByRole("navigation", { name: "ಆರೈಕೆ ಮಾಹಿತಿ" });
   const links = within(nav).getAllByRole("link");
-  expect(links.map((a) => a.getAttribute("href"))).toEqual(["/p/good", "/p/good/report", "/p/good/chat"]);
+  expect(links.map((a) => a.getAttribute("href"))).toEqual(["/p/good", "/p/good/report", "/p/good/chat", "/p/good/records"]);
   expect(within(nav).getByRole("link", { name: "ಮಾತನಾಡಿ" })).toBeInTheDocument();
 });
 

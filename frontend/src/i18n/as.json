@@ -97,5 +97,12 @@
   "patient.push_turn_on": "সোঁৱৰণী অন কৰক",
   "patient.push_on": "এই ফোনত সোঁৱৰণী অন আছে",
   "patient.push_blocked": "সোঁৱৰণী বন্ধ আছে। ফোনৰ ছেটিংছত এই চাইটৰ জাননীৰ অনুমতি দিয়ক।",
-  "patient.push_failed": "সোঁৱৰণী অন কৰিব পৰা নগ'ল। অনুগ্ৰহ কৰি আকৌ চেষ্টা কৰক।"
+  "patient.push_failed": "সোঁৱৰণী অন কৰিব পৰা নগ'ল। অনুগ্ৰহ কৰি আকৌ চেষ্টা কৰক।",
+  "records.tab": "মোৰ ৰেকৰ্ড",
+  "records.doctors": "আপোনাৰ ডাক্তৰ",
+  "records.from_doctor": "আপোনাৰ ডাক্তৰৰ পৰা",
+  "records.stays": "আপোনাৰ হাস্পতালত ভৰ্তি",
+  "records.empty": "আপোনাৰ ডাক্তৰৰ পৰা এতিয়াও নতুন একো অহা নাই।",
+  "records.open_file": "ফাইল খোলক",
+  "records.discharged": "{date} তাৰিখে ঘৰলৈ গ'ল"
 }
