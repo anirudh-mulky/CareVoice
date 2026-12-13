@@ -26,6 +26,7 @@ import { cn } from "@/shared/lib/utils";
 import { Badge } from "@/shared/ui/badge";
 import { Skeleton } from "@/shared/ui/skeleton";
 import { closeEpisode, type DischargeFilter, listDischarges } from "./api";
+import { RemovePatient } from "./RemovePatient";
 import { StatusBadge } from "./StatusBadge";
 
 const FILTERS: { value: DischargeFilter; label: string }[] = [
@@ -783,6 +784,11 @@ export function DoctorHomePage() {
                             </button>
                           )}
                         </span>
+                      )}
+                      {d.can_remove && isDoctor(me.data) && (
+                        <div className="col-start-2 @xl:col-span-full">
+                          <RemovePatient dischargeId={d.id} name={d.patient_name} />
+                        </div>
                       )}
                       {d.card_unheard && (
                         <span className="col-start-2 inline-flex items-center gap-1 text-[13px] font-medium text-amber-800 @xl:hidden">

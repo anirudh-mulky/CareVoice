@@ -161,3 +161,35 @@ test("an episode past its follow-up offers to close, and asks before closing", a
     expect(closed).toEqual(["/api/v1/discharges/d-5/close"]),
   );
 });
+
+test("a patient whose care days are over can be removed, after asking", async () => {
+  const removed: string[] = [];
+  let list = [
+    { ...row("d-6", "Lakshmi", "closed"), recovery_day: 30, can_remove: true },
+    row("d-7", "Ramesh", "sent"),
+  ];
+  fakeApi({
+    "GET /api/v1/health": () => ({
+      body: { status: "ok", mode: "demo", version: "0.1.0" },
+    }),
+    "GET /api/v1/system/status": () => ({
+      body: { mode: "demo", key_not_set: false, providers: [] },
+    }),
+    "GET /api/v1/reports": () => ({ body: [] }),
+    "GET /api/v1/discharges": () => ({ body: list }),
+    "POST /api/v1/discharges/:id/remove": (_b, url) => {
+      removed.push(url.pathname);
+      list = list.filter((d) => d.id !== "d-6");
+      return { body: { outcome: "removed", discharge_status: "closed" } };
+    },
+  });
+  open("/doctor");
+  const buttons = await screen.findAllByRole("button", { name: "Remove patient" });
+  expect(buttons).toHaveLength(1); // only Lakshmi; Ramesh's care is still running
+  await userEvent.click(buttons[0]);
+  expect(removed).toEqual([]); // asks first
+  expect(screen.getByText(/The\s+hospital keeps everything/)).toBeInTheDocument();
+  await userEvent.click(screen.getByRole("button", { name: "Yes, remove" }));
+  await vi.waitFor(() => expect(removed).toEqual(["/api/v1/discharges/d-6/remove"]));
+  await vi.waitFor(() => expect(screen.queryByText("Lakshmi")).not.toBeInTheDocument());
+});

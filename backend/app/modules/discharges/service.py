@@ -518,6 +518,8 @@ def to_out(session: Session, d: Discharge) -> DischargeOut:
         created_at=d.created_at,
         contacts=contacts_for(session, patient),
         placement=placement.placement(session, d, patient),
+        can_remove=can_remove(d, template),
+        removed_at=d.removed_at,
     )
 
 
@@ -1034,6 +1036,19 @@ def _card_heard(session: Session, discharge_ids: list[uuid.UUID]) -> set[uuid.UU
 OPEN_FOR_CLOSE = (DischargeStatus.sent, DischargeStatus.understood, DischargeStatus.needs_followup)
 
 
+DEFAULT_CARE_DAYS = 14  # a template without a follow-up day
+
+
+def can_remove(d: Discharge, t: Template | None) -> bool:
+    """Closed, or past the follow-up day, with no open alert (the same rule as outcomes)."""
+    if d.removed_at is not None or d.status in (DischargeStatus.draft, DischargeStatus.alert):
+        return False
+    if d.status is DischargeStatus.closed:
+        return True
+    days = (t.follow_up_day if t else None) or DEFAULT_CARE_DAYS
+    return recovery_day(d.discharged_on) > days
+
+
 def _ready_to_close(d: Discharge, t: Template, new_reports: int, grace_days: int) -> bool:
     """Past the follow-up day (plus a few days' grace), with no alert and no unread report."""
     if d.status not in OPEN_FOR_CLOSE or new_reports or t.follow_up_day is None:
@@ -1082,6 +1097,7 @@ def list_discharges(
             & (Template.version == Discharge.template_version),
         )
         .where(permissions.discharge_scope(staff, view, branch_id, department_id))
+        .where(Discharge.removed_at.is_(None))
     )
     if status is not None:
         query = query.where(Discharge.status == status)
@@ -1117,6 +1133,7 @@ def list_discharges(
             ready_to_close=_ready_to_close(
                 d, t, reports[d.id][0] if d.id in reports else 0, close_grace_days
             ),
+            can_remove=can_remove(d, t),
             uhid=p.uhid,
             branch_code=places[d.id][0],
             ward=places[d.id][1],

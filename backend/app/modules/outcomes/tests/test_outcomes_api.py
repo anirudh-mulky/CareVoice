@@ -12,6 +12,7 @@ from app.core.events import (
     ALERT_HANDLED,
     DOCTOR_REPLIED,
     EPISODE_CLOSED,
+    PATIENT_REMOVED,
     REMEDY_APPROVED,
     REPORT_ALERT,
 )
@@ -365,3 +366,81 @@ def test_the_reply_goes_in_the_language_the_patient_last_spoke(
         f"/api/v1/reports/{rid}/reply/preview", json={"text": "Please come to the hospital today."}
     ).json()
     assert preview["language"] == "ta"
+
+
+# --- Removing a patient after the care days ---------------------------------------------
+
+
+def days_ago(client: TestClient, discharge_id: str, days: int) -> None:
+    from datetime import date, timedelta
+
+    with db_of(client).session() as s:
+        row = s.get(m.Discharge, uuid.UUID(discharge_id))
+        assert row is not None
+        row.discharged_on = date.today() - timedelta(days=days)
+        s.commit()
+
+
+def test_a_patient_is_removed_only_after_the_care_days(
+    client: TestClient, ramesh: tuple[str, str]
+) -> None:
+    discharge_id, token = ramesh
+    row = next(i for i in client.get("/api/v1/discharges").json() if i["id"] == discharge_id)
+    assert row["can_remove"] is False
+    res = client.post(f"/api/v1/discharges/{discharge_id}/remove")
+    assert res.status_code == 409 and res.json()["error"]["code"] == "care_not_finished"
+    assert res.json()["error"]["details"]["days_left"] > 0
+
+    days_ago(client, discharge_id, 30)  # the cataract follow-up is day 7
+    row = next(i for i in client.get("/api/v1/discharges").json() if i["id"] == discharge_id)
+    assert row["can_remove"] is True
+    assert client.get(f"/api/v1/discharges/{discharge_id}").json()["can_remove"] is True
+
+    res = client.post(f"/api/v1/discharges/{discharge_id}/remove")
+    assert res.status_code == 200 and res.json()["outcome"] == "removed"
+    # Off the dashboard, in every view and status filter.
+    assert discharge_id not in [i["id"] for i in client.get("/api/v1/discharges").json()]
+    closed = client.get("/api/v1/discharges", params={"status": "closed"}).json()
+    assert discharge_id not in [i["id"] for i in closed]
+    # The patient's link no longer opens their care (the kind "care finished" screen).
+    page = client.get(f"/api/v1/patient/{token}")
+    assert page.status_code == 410 and page.json()["error"]["code"] == "care_closed"
+    assert client.get(f"/api/v1/patient/{token}/records").status_code == 410
+    # Nothing is deleted: the hospital still has the stay and its history.
+    with db_of(client).session() as s:
+        kept = s.get(m.Discharge, uuid.UUID(discharge_id))
+        assert kept is not None and kept.removed_at is not None and kept.status.value == "closed"
+    detail = client.get(f"/api/v1/discharges/{discharge_id}").json()
+    assert detail["removed_at"] and detail["can_remove"] is False
+    assert len(events(client, EPISODE_CLOSED, discharge_id)) == 1
+    assert len(events(client, PATIENT_REMOVED, discharge_id)) == 1
+    timeline = client.get(f"/api/v1/timeline/discharges/{discharge_id}").json()
+    assert any("removed" in e["title"] for e in timeline["entries"])
+    # Removing twice is harmless and records nothing new.
+    assert client.post(f"/api/v1/discharges/{discharge_id}/remove").status_code == 200
+    assert len(events(client, PATIENT_REMOVED, discharge_id)) == 1
+
+
+def test_an_open_alert_or_a_draft_cannot_be_removed(
+    client: TestClient, ramesh: tuple[str, str]
+) -> None:
+    discharge_id, token = ramesh
+    days_ago(client, discharge_id, 30)
+    report(client, token, RED_EYE)
+    assert status_of(client, discharge_id) == "alert"
+    res = client.post(f"/api/v1/discharges/{discharge_id}/remove")
+    assert res.status_code == 409 and res.json()["error"]["code"] == "open_alert"
+
+    card = client.post("/api/v1/discharges/extract", json={"transcript": RAMESH}).json()["card"]
+    draft = client.post("/api/v1/discharges", json=card).json()
+    res = client.post(f"/api/v1/discharges/{draft['id']}/remove")
+    assert res.status_code == 409 and res.json()["error"]["code"] == "not_sent"
+
+
+def test_a_closed_episode_can_be_removed_at_once(
+    client: TestClient, ramesh: tuple[str, str]
+) -> None:
+    discharge_id, _ = ramesh
+    assert client.post(f"/api/v1/discharges/{discharge_id}/close").status_code == 200
+    assert client.post(f"/api/v1/discharges/{discharge_id}/remove").status_code == 200
+    assert len(events(client, EPISODE_CLOSED, discharge_id)) == 1  # not closed twice

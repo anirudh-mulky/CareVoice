@@ -487,6 +487,11 @@ class Discharge(Base):
     prepared_by_id: Mapped[uuid.UUID | None] = mapped_column(ForeignKey("users.id"))
     # The case record (phone photos of the case sheet) this card was built from, if any.
     case_record_id: Mapped[uuid.UUID | None] = mapped_column(ForeignKey("case_records.id"))
+    # The doctor removed the patient once their care days were over. Nothing is deleted:
+    # the row and its history stay for the hospital, but the patient side no longer shows it
+    # and the dashboard lists it no more.
+    removed_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
+    removed_by_id: Mapped[uuid.UUID | None] = mapped_column()
     created_at: Mapped[datetime] = _created_at()
 
 

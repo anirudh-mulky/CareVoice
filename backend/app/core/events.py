@@ -31,6 +31,8 @@ REPORT_SEEN: Final = "report.seen"
 ALERT_HANDLED: Final = "alert.handled"
 ALERT_ESCALATED: Final = "alert.escalated"  # nobody opened an alert in time
 EPISODE_CLOSED: Final = "episode.closed"
+# Care days over: the doctor removed the patient (kept in the database, hidden from them).
+PATIENT_REMOVED: Final = "patient.removed"
 AUDIO_PURGED: Final = "audio.purged"  # retention: recordings deleted after the episode closed
 REMINDERS_SCHEDULED: Final = "reminders.scheduled"
 PATIENT_LANGUAGE_CHANGED: Final = "patient.language_changed"

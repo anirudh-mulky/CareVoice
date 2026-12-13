@@ -130,6 +130,9 @@ class DischargeOut(Schema):
     created_at: datetime
     contacts: list[Contact] = Field(default_factory=list)  # who to call, the patient first
     placement: Placement = Field(default_factory=Placement)
+    # Care days over (or closed) with no open alert: the doctor may remove the patient.
+    can_remove: bool = False
+    removed_at: datetime | None = None
 
 
 class DischargeListItem(Schema):
@@ -157,6 +160,8 @@ class DischargeListItem(Schema):
     alert_escalated_text: str | None = None
     # Past the follow-up visit with nothing open: the dashboard suggests closing the episode.
     ready_to_close: bool = False
+    # Care days over (or closed) with no open alert: "Remove patient" is offered.
+    can_remove: bool = False
     uhid: str | None = None
     branch_code: str | None = None
     ward: str | None = None

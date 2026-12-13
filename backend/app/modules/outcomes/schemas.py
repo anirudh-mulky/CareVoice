@@ -74,7 +74,7 @@ class ReplyPreview(Schema):
 
 
 class ActionResult(Schema):
-    outcome: str  # "sent" | "already_sent" | "handled" | "closed"
+    outcome: str  # "sent" | "already_sent" | "handled" | "closed" | "removed"
     message: SentMessage | None = None
     discharge_status: DischargeStatus
     report_status: ReportStatus | None = None

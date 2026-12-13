@@ -11,7 +11,7 @@
 """
 
 import uuid
-from datetime import UTC, datetime
+from datetime import UTC, date, datetime
 from functools import lru_cache
 from pathlib import Path
 from typing import Any, cast
@@ -28,6 +28,7 @@ from app.core.events import (
     DOCTOR_REPLIED,
     EPISODE_CLOSED,
     MESSAGE_SENT,
+    PATIENT_REMOVED,
     REMEDY_APPROVED,
     REPORT_ALERT,
     DomainEvent,
@@ -583,3 +584,71 @@ def close_episode(
         ),
     )
     return ActionResult(outcome="closed", discharge_status=discharge.status)
+
+
+DEFAULT_CARE_DAYS = 14  # a template without a follow-up day
+
+
+def care_days_left(session: Session, discharge: Discharge) -> int:
+    """Days until the follow-up day has passed; 0 or less once the care days are over."""
+    template = session.get(Template, (discharge.template_id, discharge.template_version))
+    days = (template.follow_up_day if template else None) or DEFAULT_CARE_DAYS
+    day = max(1, (datetime.now(UTC).date() - discharge.discharged_on).days + 1)
+    return days - day + 1
+
+
+def can_remove(session: Session, discharge: Discharge) -> bool:
+    """Closed, or past the follow-up day with no open alert."""
+    if discharge.removed_at is not None or discharge.status is DischargeStatus.draft:
+        return False
+    if discharge.status is DischargeStatus.closed:
+        return True
+    return discharge.status is not DischargeStatus.alert and care_days_left(session, discharge) <= 0
+
+
+def remove_patient(
+    session: Session,
+    bus: EventBus,
+    hospital_id: uuid.UUID,
+    doctor_id: uuid.UUID,
+    discharge_id: uuid.UUID,
+) -> ActionResult:
+    """Take a patient off the list once their care days are over.
+
+    Nothing is deleted: the stay, its reports and history stay in the database for the
+    hospital. The episode is closed (links stop working, reminders stop) and the patient's
+    own pages no longer show this stay or its files.
+    """
+    discharge = _discharge(session, hospital_id, discharge_id)
+    if discharge.removed_at is not None:
+        return ActionResult(outcome="removed", discharge_status=discharge.status)
+    if discharge.status is DischargeStatus.draft:
+        raise AppError(409, "not_sent", "A draft was never sent; there is no patient to remove.")
+    if discharge.status is DischargeStatus.alert:
+        raise AppError(409, "open_alert", "Handle the open alert before removing the patient.")
+    if not can_remove(session, discharge):
+        left = care_days_left(session, discharge)
+        raise AppError(
+            409,
+            "care_not_finished",
+            f"This patient's care days are not over yet ({left} day{'s' if left != 1 else ''} "
+            "left). Close the care episode first if it should end early.",
+            {"days_left": left},
+        )
+    if discharge.status is not DischargeStatus.closed:
+        close_episode(session, bus, hospital_id, doctor_id, discharge_id)
+    discharge.removed_at = datetime.now(UTC)
+    discharge.removed_by_id = doctor_id
+    session.flush()
+    bus.publish(
+        session,
+        DomainEvent(
+            type=PATIENT_REMOVED,
+            hospital_id=discharge.hospital_id,
+            discharge_id=discharge.id,
+            actor_type=ActorType.doctor,
+            actor_id=doctor_id,
+            payload={"discharged_on": date.isoformat(discharge.discharged_on)},
+        ),
+    )
+    return ActionResult(outcome="removed", discharge_status=discharge.status)

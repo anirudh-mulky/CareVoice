@@ -27,3 +27,11 @@ export const closeEpisode = (dischargeId: string) =>
       params: { path: { discharge_id: dischargeId } },
     }),
   );
+
+/** Care days over: take the patient off the list and off their own pages. Nothing is deleted. */
+export const removePatient = (dischargeId: string) =>
+  unwrap(
+    api.POST("/api/v1/discharges/{discharge_id}/remove", {
+      params: { path: { discharge_id: dischargeId } },
+    }),
+  );

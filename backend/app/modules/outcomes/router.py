@@ -102,6 +102,18 @@ def alert_handled(
     )
 
 
+@router.post("/discharges/{discharge_id}/remove", response_model=ActionResult)
+def remove_patient(
+    discharge_id: uuid.UUID, request: Request, session: Session = Depends(get_session)
+) -> ActionResult:
+    """Care days over: take the patient off the list and off their own pages. Nothing is
+    deleted from the database."""
+    staff = require_doctor(current_doctor(session))
+    return service.remove_patient(
+        session, request.app.state.bus, staff.hospital_id, staff.id, discharge_id
+    )
+
+
 @router.post("/discharges/{discharge_id}/close", response_model=ActionResult)
 def close_episode(
     discharge_id: uuid.UUID, request: Request, session: Session = Depends(get_session)

@@ -1976,6 +1976,11 @@
             ],
             "title": "Branch Code"
           },
+          "can_remove": {
+            "default": false,
+            "title": "Can Remove",
+            "type": "boolean"
+          },
           "card_unheard": {
             "default": false,
             "title": "Card Unheard",
@@ -2096,6 +2101,7 @@
           "alert_escalated_to",
           "alert_escalated_text",
           "ready_to_close",
+          "can_remove",
           "uhid",
           "branch_code",
           "ward",
@@ -2118,6 +2124,11 @@
               }
             ],
             "title": "Approved At"
+          },
+          "can_remove": {
+            "default": false,
+            "title": "Can Remove",
+            "type": "boolean"
           },
           "card": {
             "$ref": "#/components/schemas/DischargeCard-Output"
@@ -2161,6 +2172,18 @@
             "title": "Recovery Day",
             "type": "integer"
           },
+          "removed_at": {
+            "anyOf": [
+              {
+                "format": "date-time",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Removed At"
+          },
           "status": {
             "$ref": "#/components/schemas/DischargeStatus"
           },
@@ -2189,7 +2212,9 @@
           "approved_at",
           "created_at",
           "contacts",
-          "placement"
+          "placement",
+          "can_remove",
+          "removed_at"
         ],
         "title": "DischargeOut",
         "type": "object"
@@ -8722,6 +8747,50 @@
           }
         },
         "summary": "Close Episode",
+        "tags": [
+          "outcomes"
+        ]
+      }
+    },
+    "/api/v1/discharges/{discharge_id}/remove": {
+      "post": {
+        "description": "Care days over: take the patient off the list and off their own pages. Nothing is\ndeleted from the database.",
+        "operationId": "remove_patient_api_v1_discharges__discharge_id__remove_post",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "discharge_id",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "title": "Discharge Id",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ActionResult"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Remove Patient",
         "tags": [
           "outcomes"
         ]

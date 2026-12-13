@@ -1,8 +1,10 @@
 import type { DischargeOut } from "@/shared/api/client";
 import { useQuery } from "@tanstack/react-query";
 import { ArrowLeft, Bell, ChevronDown, FileText, History } from "lucide-react";
-import { Link, useParams } from "react-router-dom";
+import { Link, useNavigate, useParams } from "react-router-dom";
+import { RemovePatient } from "@/features/doctor-dashboard/RemovePatient";
 import { StatusBadge } from "@/features/doctor-dashboard/StatusBadge";
+import { isDoctor, useMe } from "@/shared/auth";
 import { PatientLinks } from "@/features/discharge/PatientLinks";
 import { ReportTypeBadge } from "@/features/reports/ReportTypeBadge";
 import { DoctorProfile } from "@/features/records/DoctorProfile";
@@ -112,6 +114,8 @@ function TimelineList({ timeline }: { timeline: Timeline }) {
 /** The doctor's view of one care episode: status, reports, reminders and the full timeline. */
 export function PatientRecordPage() {
   const { dischargeId = "" } = useParams();
+  const me = useMe();
+  const navigate = useNavigate();
   const discharge = useQuery({
     queryKey: ["discharge", dischargeId],
     queryFn: () => getDischarge(dischargeId),
@@ -208,8 +212,24 @@ export function PatientRecordPage() {
               ) : null}
             </div>
           </div>
-          <StatusBadge status={d.status} />
+          <div className="flex flex-col items-end gap-2">
+            <StatusBadge status={d.status} />
+            {d.can_remove && isDoctor(me.data) && (
+              <RemovePatient
+                dischargeId={d.id}
+                name={d.patient.name}
+                onRemoved={() => void navigate("/doctor")}
+              />
+            )}
+          </div>
         </div>
+        {d.removed_at && (
+          <p className="rounded-xl bg-black/[0.04] px-4 py-3 text-[14px] text-foreground/80">
+            Removed after the care days on{" "}
+            {new Date(d.removed_at).toLocaleDateString("en-IN", { day: "numeric", month: "short" })}.
+            The patient no longer sees this stay; the hospital keeps the record.
+          </p>
+        )}
       </header>
 
       <div className="grid items-start gap-6 xl:grid-cols-[minmax(0,1fr)_24rem]">

@@ -646,6 +646,27 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/discharges/{discharge_id}/remove": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Remove Patient
+         * @description Care days over: take the patient off the list and off their own pages. Nothing is
+         *     deleted from the database.
+         */
+        post: operations["remove_patient_api_v1_discharges__discharge_id__remove_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/health": {
         parameters: {
             query?: never;
@@ -2367,6 +2388,11 @@ export interface components {
             /** Branch Code */
             branch_code: string | null;
             /**
+             * Can Remove
+             * @default false
+             */
+            can_remove: boolean;
+            /**
              * Card Unheard
              * @default false
              */
@@ -2414,6 +2440,11 @@ export interface components {
         DischargeOut: {
             /** Approved At */
             approved_at: string | null;
+            /**
+             * Can Remove
+             * @default false
+             */
+            can_remove: boolean;
             card: components["schemas"]["DischargeCard-Output"];
             /** Contacts */
             contacts: components["schemas"]["Contact"][];
@@ -2440,6 +2471,8 @@ export interface components {
             placement: components["schemas"]["Placement"];
             /** Recovery Day */
             recovery_day: number;
+            /** Removed At */
+            removed_at: string | null;
             status: components["schemas"]["DischargeStatus"];
             /** Template Version */
             template_version: number;
@@ -5182,6 +5215,37 @@ export interface operations {
         };
     };
     close_episode_api_v1_discharges__discharge_id__close_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                discharge_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ActionResult"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    remove_patient_api_v1_discharges__discharge_id__remove_post: {
         parameters: {
             query?: never;
             header?: never;

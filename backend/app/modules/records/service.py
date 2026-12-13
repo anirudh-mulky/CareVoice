@@ -204,7 +204,7 @@ def _patient_of(session: Session, discharge_id: uuid.UUID) -> tuple[Discharge, P
 def patient_records(session: Session, access: PatientAccess) -> PatientRecords:
     """Everything on file for the person this link belongs to, across all their stays."""
     current, patient = _patient_of(session, access.discharge_id)
-    stays = _stays(session, patient)
+    stays = _stays(session, patient, Discharge.removed_at.is_(None))  # removed: not theirs now
     stay_ids = [d.id for d in stays]
     by_stay = {d.id: d for d in stays}
     posts = _posts(session, patient.id, stay_ids)
@@ -294,7 +294,8 @@ def patient_file(
 ) -> tuple[bytes, str, str]:
     _, patient = _patient_of(session, access.discharge_id)
     post = session.get(PatientPost, post_id)
-    sent = {d.id for d in _stays(session, patient)}  # never a draft's pages
+    # Never a draft's pages, nor a stay the doctor removed after the care days.
+    sent = {d.id for d in _stays(session, patient, Discharge.removed_at.is_(None))}
     if post is None or post.patient_id != patient.id or post.discharge_id not in sent:
         raise not_found("File")
     return _file_of(store, post)

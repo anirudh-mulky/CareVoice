@@ -28,6 +28,7 @@ from app.core.events import (
     MESSAGE_PLAYED,
     MESSAGE_SENT,
     PATIENT_LANGUAGE_CHANGED,
+    PATIENT_REMOVED,
     RECORD_POSTED,
     RECORD_WITHDRAWN,
     REMEDY_APPROVED,
@@ -252,6 +253,15 @@ def _closed(e: Event, look: Lookup) -> Line:
     return "Care episode closed; patient and carer links stopped working", None, "neutral", None
 
 
+def _removed(e: Event, look: Lookup) -> Line:
+    return (
+        "Patient removed after their care days; the record is kept",
+        "The patient no longer sees this stay. The hospital keeps everything.",
+        "neutral",
+        None,
+    )
+
+
 def _scheduled(e: Event, look: Lookup) -> Line:
     n = int(e.payload.get("scheduled", 0))
     return f"{n} reminder{'s' if n != 1 else ''} scheduled from the template", None, "neutral", None
@@ -321,6 +331,7 @@ DESCRIBE: dict[str, Callable[[Event, Lookup], Line | None]] = {
     CASE_PHOTOS_DELETED: _photos_deleted,
     CASE_RECORD_APPROVED: lambda e, look: None,  # the approval line already says it
     EPISODE_CLOSED: _closed,
+    PATIENT_REMOVED: _removed,
     REMINDERS_SCHEDULED: _scheduled,
     REMINDER_DUE: _reminder,
     DEMO_DAY_ADVANCED: _day,
