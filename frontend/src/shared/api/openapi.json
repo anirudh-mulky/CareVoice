@@ -5058,6 +5058,51 @@
         "title": "StaffPushKeys",
         "type": "object"
       },
+      "SummaryPage": {
+        "properties": {
+          "content_type": {
+            "enum": [
+              "image/jpeg",
+              "image/png",
+              "image/webp",
+              "application/pdf"
+            ],
+            "title": "Content Type",
+            "type": "string"
+          },
+          "data": {
+            "contentMediaType": "application/octet-stream",
+            "format": "base64",
+            "title": "Data",
+            "type": "string"
+          }
+        },
+        "required": [
+          "content_type",
+          "data"
+        ],
+        "title": "SummaryPage",
+        "type": "object"
+      },
+      "SummaryPages": {
+        "description": "Every page of one discharge summary, in order: read together into one card.",
+        "properties": {
+          "pages": {
+            "items": {
+              "$ref": "#/components/schemas/SummaryPage"
+            },
+            "maxItems": 10,
+            "minItems": 1,
+            "title": "Pages",
+            "type": "array"
+          }
+        },
+        "required": [
+          "pages"
+        ],
+        "title": "SummaryPages",
+        "type": "object"
+      },
       "SymptomOut": {
         "properties": {
           "body_part": {
@@ -7712,6 +7757,48 @@
           }
         },
         "summary": "Extract From Summary",
+        "tags": [
+          "discharges"
+        ]
+      }
+    },
+    "/api/v1/discharges/summary/pages": {
+      "post": {
+        "description": "Every page of a multi-page summary at once (photos or PDFs, in order) -> one draft card.\nThe phone collects all the pages first; nothing is read until the last one is in.",
+        "operationId": "extract_from_summary_pages_api_v1_discharges_summary_pages_post",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/SummaryPages"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ExtractResponse"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Extract From Summary Pages",
         "tags": [
           "discharges"
         ]

@@ -36,6 +36,7 @@ import {
   extractDischarge,
   getDischarge,
   extractSummary,
+  extractSummaryPages,
   updateDraft,
 } from "./api";
 import { WaitingForPhone } from "@/features/capture/WaitingForPhone";
@@ -211,6 +212,8 @@ export function NewDischargePage() {
     onExtracted(() => extractDischarge(text));
   const onSummary = (body: Blob | string, contentType: string) =>
     onExtracted(() => extractSummary(body, contentType));
+  const onSummaryPages = (pages: Blob[]) =>
+    onExtracted(() => extractSummaryPages(pages));
 
   const onExtracted = async (read: () => Promise<ExtractResponse>) => {
     setBusy("extracting");
@@ -436,6 +439,7 @@ export function NewDischargePage() {
             <SummaryCapture
               busy={busy === "extracting"}
               onRead={(body, type) => void onSummary(body, type)}
+              onReadPages={(pages) => void onSummaryPages(pages)}
             />
           </div>
         </section>

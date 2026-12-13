@@ -5,6 +5,7 @@ needs a vision model: the active LLM reads it if it can (read_document), otherwi
 is asked to upload the PDF or paste the text. A failed read is never guessed at.
 """
 
+import asyncio
 import io
 import logging
 from dataclasses import dataclass
@@ -97,3 +98,41 @@ async def summary_text(providers: ProviderRegistry, data: bytes, content_type: s
             "paste the text.",
         )
     return DocumentText(text, "photo")
+
+
+MAX_PAGES = 10
+
+
+async def pages_text(providers: ProviderRegistry, pages: list[tuple[bytes, str]]) -> DocumentText:
+    """Several pages of one summary (photos, or PDFs) -> one text, in page order.
+
+    Each page is read on its own, then the texts are joined as one document, so a medicine
+    list that runs onto page 2 is still one list. Any photo makes it a photo read, so staff
+    are told to check every line. A page that cannot be read stops the read and says which.
+    """
+    if not pages:
+        raise AppError(422, "empty_document", "Take a photo of the summary first.")
+    if len(pages) > MAX_PAGES:
+        raise AppError(
+            413,
+            "too_many_pages",
+            f"A summary can have {MAX_PAGES} pages at most. Leave out blank ones.",
+        )
+    if any(media_type(content_type) == TEXT for _, content_type in pages):
+        raise AppError(415, "unsupported_document", "Pages must be photos or PDFs.")
+
+    async def read(n: int, data: bytes, content_type: str) -> DocumentText:
+        try:
+            return await summary_text(providers, data, content_type)
+        except AppError as exc:
+            if len(pages) == 1:
+                raise
+            raise AppError(exc.status, exc.code, f"Page {n}: {exc.message}", {"page": n}) from exc
+
+    # The pages are read at the same time (a 4-page summary takes about as long as one page);
+    # gather keeps their order, and the first page that fails is the one reported.
+    documents = await asyncio.gather(
+        *(read(n, data, kind) for n, (data, kind) in enumerate(pages, start=1))
+    )
+    read_via: ReadVia = "photo" if any(d.read_via == "photo" for d in documents) else "pdf_text"
+    return DocumentText("\n".join(d.text.strip() for d in documents), read_via)

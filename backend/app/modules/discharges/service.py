@@ -14,7 +14,7 @@ from typing import Any, cast
 from sqlalchemy import CursorResult, func, select, update
 from sqlalchemy.orm import Session
 
-from app.ai.document import summary_text
+from app.ai.document import DocumentText, pages_text, summary_text
 from app.ai.registry import Source, run_task
 from app.ai.tasks.common import TemplateRef
 from app.ai.tasks.extract_discharge.schema import ExtractDischargeInput
@@ -679,6 +679,23 @@ async def extract_summary(
 ) -> ExtractResponse:
     """A photo, PDF or the text of the signed summary -> a draft card. Nothing is saved."""
     document = await summary_text(providers, data, content_type)
+    return await _summary_draft(session, staff, providers, document)
+
+
+async def extract_summary_pages(
+    session: Session,
+    staff: Staff,
+    providers: ProviderRegistry,
+    pages: list[tuple[bytes, str]],
+) -> ExtractResponse:
+    """Every page of the summary -> one draft card, read only once all pages are in."""
+    document = await pages_text(providers, pages)
+    return await _summary_draft(session, staff, providers, document)
+
+
+async def _summary_draft(
+    session: Session, staff: Staff, providers: ProviderRegistry, document: DocumentText
+) -> ExtractResponse:
     options = template_options(session, staff.hospital_id)
     result = await run_task(
         providers,

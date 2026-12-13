@@ -96,6 +96,31 @@ export async function extractSummary(
   return data;
 }
 
+type PageType = "image/jpeg" | "image/png" | "image/webp" | "application/pdf";
+const PAGE_TYPES: PageType[] = ["image/jpeg", "image/png", "image/webp", "application/pdf"];
+
+async function toBase64(blob: Blob): Promise<string> {
+  const bytes = new Uint8Array(await blob.arrayBuffer());
+  let binary = "";
+  for (let i = 0; i < bytes.length; i += 0x8000) {
+    binary += String.fromCharCode(...bytes.subarray(i, i + 0x8000));
+  }
+  return btoa(binary);
+}
+
+/** Every page of the summary, in order -> one draft card. Sent only once all pages are taken. */
+export async function extractSummaryPages(pages: Blob[]): Promise<ExtractResponse> {
+  const body = {
+    pages: await Promise.all(
+      pages.map(async (page) => ({
+        content_type: PAGE_TYPES.find((t) => t === page.type) ?? "image/jpeg",
+        data: await toBase64(page),
+      })),
+    ),
+  };
+  return unwrap(api.POST("/api/v1/discharges/summary/pages", { body }));
+}
+
 /** A synthetic printed summary to try the flow with (or print and photograph). */
 export async function sampleSummary(): Promise<string> {
   const res = await globalThis.fetch(

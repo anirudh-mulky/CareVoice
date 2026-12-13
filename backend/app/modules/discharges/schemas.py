@@ -2,7 +2,7 @@ import uuid
 from datetime import date, datetime
 from typing import Literal
 
-from pydantic import BaseModel, ConfigDict, Field
+from pydantic import Base64Bytes, BaseModel, ConfigDict, Field
 
 from app.core.contacts import Contact
 from app.core.models import DischargeStatus, ReportType
@@ -82,6 +82,17 @@ class ApproveIn(Schema):
 
 class ExtractRequest(Schema):
     transcript: str = Field(min_length=1, max_length=5000)
+
+
+class SummaryPage(Schema):
+    content_type: Literal["image/jpeg", "image/png", "image/webp", "application/pdf"]
+    data: Base64Bytes  # the page's file, base64-encoded
+
+
+class SummaryPages(Schema):
+    """Every page of one discharge summary, in order: read together into one card."""
+
+    pages: list[SummaryPage] = Field(min_length=1, max_length=10)
 
 
 class PatientRef(Schema):

@@ -22,6 +22,7 @@ from app.modules.discharges.schemas import (
     DischargeOut,
     ExtractRequest,
     ExtractResponse,
+    SummaryPages,
     TemplateOption,
 )
 
@@ -78,6 +79,22 @@ async def extract_from_summary(
         data,
         request.headers.get("content-type", ""),
     )
+
+
+@router.post("/summary/pages", response_model=ExtractResponse)
+async def extract_from_summary_pages(
+    body: SummaryPages, request: Request, session: Session = Depends(get_session)
+) -> ExtractResponse:
+    """Every page of a multi-page summary at once (photos or PDFs, in order) -> one draft card.
+    The phone collects all the pages first; nothing is read until the last one is in."""
+    limit(request, "summary", 12, 60)
+    if int(request.headers.get("content-length") or 0) > 40_000_000:
+        raise AppError(
+            413, "document_too_large", "The pages are too large together (30 MB at most)."
+        )
+    staff = require(current_doctor(session), "prepare_discharge")
+    pages: list[tuple[bytes, str]] = [(p.data, p.content_type) for p in body.pages]
+    return await service.extract_summary_pages(session, staff, request.app.state.providers, pages)
 
 
 @router.get("/summary/sample", response_class=PlainTextResponse)

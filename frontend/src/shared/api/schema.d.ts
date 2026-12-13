@@ -485,6 +485,27 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/discharges/summary/pages": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Extract From Summary Pages
+         * @description Every page of a multi-page summary at once (photos or PDFs, in order) -> one draft card.
+         *     The phone collects all the pages first; nothing is read until the last one is in.
+         */
+        post: operations["extract_from_summary_pages_api_v1_discharges_summary_pages_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/discharges/summary/sample": {
         parameters: {
             query?: never;
@@ -3228,6 +3249,27 @@ export interface components {
             /** P256Dh */
             p256dh: string;
         };
+        /** SummaryPage */
+        SummaryPage: {
+            /**
+             * Content Type
+             * @enum {string}
+             */
+            content_type: "image/jpeg" | "image/png" | "image/webp" | "application/pdf";
+            /**
+             * Data
+             * Format: base64
+             */
+            data: string;
+        };
+        /**
+         * SummaryPages
+         * @description Every page of one discharge summary, in order: read together into one card.
+         */
+        SummaryPages: {
+            /** Pages */
+            pages: components["schemas"]["SummaryPage"][];
+        };
         /** SymptomOut */
         SymptomOut: {
             /** Body Part */
@@ -4509,6 +4551,39 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["ExtractResponse"];
+                };
+            };
+        };
+    };
+    extract_from_summary_pages_api_v1_discharges_summary_pages_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["SummaryPages"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ExtractResponse"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
                 };
             };
         };

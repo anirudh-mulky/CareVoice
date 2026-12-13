@@ -1,5 +1,6 @@
 """Snap the discharge summary: the signed summary, not a second dictation, fills the card."""
 
+import base64
 from pathlib import Path
 from typing import Any
 
@@ -237,3 +238,92 @@ def test_an_invented_dose_from_the_ai_is_flagged_for_the_doctor(client: TestClie
         if f.startswith("extra_instructions[")
     ]
     assert any("Metformin" in line for line in flagged)
+
+
+# --- Several pages, read once all are in ------------------------------------------------
+
+PAGE_1, _, PAGE_2 = SAMPLE.partition("Medicines")
+PAGE_2 = "Medicines" + PAGE_2
+
+
+def snap_pages(client: TestClient, pages: list[tuple[bytes, str]]) -> Any:
+    body = {
+        "pages": [
+            {"content_type": kind, "data": base64.b64encode(data).decode()} for data, kind in pages
+        ]
+    }
+    return client.post("/api/v1/discharges/summary/pages", json=body)
+
+
+class PageVision:
+    """Reads fake photos: each one's bytes name the page of the sample it shows."""
+
+    name = "fake-vision"
+
+    def __init__(self) -> None:
+        self.read: list[bytes] = []
+
+    async def read_document(self, data: bytes, mime_type: str) -> str:
+        self.read.append(data)
+        if data == b"page-unreadable":
+            raise ProviderError("blurred")
+        return PAGE_1 if data == b"page-1" else PAGE_2
+
+    async def json(self, task: str, prompt: str, schema: Any) -> Any:
+        raise ProviderError("this fake only reads photos")
+
+
+@pytest.fixture
+def vision(client: TestClient) -> Any:
+    providers = client.app.state.providers  # type: ignore[attr-defined]
+    original = providers._active[ProviderKind.llm]
+    fake = PageVision()
+    providers._active[ProviderKind.llm] = fake
+    yield fake
+    providers._active[ProviderKind.llm] = original
+
+
+def test_two_photos_of_one_summary_make_one_card_with_both_pages(
+    client: TestClient, vision: PageVision
+) -> None:
+    assert "Medicines" not in PAGE_1 and PAGE_2.startswith("Medicines")
+    res = snap_pages(client, [(b"page-1", "image/jpeg"), (b"page-2", "image/jpeg")])
+    assert res.status_code == 200, res.text
+    body = res.json()
+    assert sorted(vision.read) == [b"page-1", b"page-2"]  # each page read once
+    assert body["read_via"] == "photo"
+    assert body["notes"][0].startswith("Read from a photo")
+    # Page 1 gave the patient, page 2 the medicines: both are on the one card.
+    assert body["card"]["patient_name"] == "Ramesh Kumar"
+    one_page = read(client, SAMPLE)
+    assert len(body["card"]["extra_instructions"]) == len(one_page["card"]["extra_instructions"])
+    assert body["card"]["diagnosis"] == one_page["card"]["diagnosis"]
+
+
+def test_one_photo_alone_is_missing_what_the_next_page_holds(
+    client: TestClient, vision: PageVision
+) -> None:
+    whole = snap_pages(client, [(b"page-1", "image/jpeg"), (b"page-2", "image/jpeg")]).json()
+    first = snap_pages(client, [(b"page-1", "image/jpeg")]).json()
+    assert len(first["card"]["extra_instructions"]) < len(whole["card"]["extra_instructions"])
+
+
+def test_a_page_that_cannot_be_read_says_which_page(client: TestClient, vision: PageVision) -> None:
+    res = snap_pages(client, [(b"page-1", "image/jpeg"), (b"page-unreadable", "image/png")])
+    assert res.status_code == 502
+    error = res.json()["error"]
+    assert error["code"] == "document_not_read"
+    assert error["message"].startswith("Page 2:")
+
+
+def test_pages_must_be_photos_or_pdfs_and_at_most_ten(client: TestClient) -> None:
+    assert snap_pages(client, [(b"hello", "text/plain")]).status_code == 422
+    assert snap_pages(client, []).status_code == 422
+    eleven = [(b"page-1", "image/jpeg")] * 11
+    assert snap_pages(client, eleven).status_code == 422
+
+
+def test_pages_in_demo_mode_need_the_ai_key(client: TestClient) -> None:
+    res = snap_pages(client, [(b"\xff\xd8 fake", "image/jpeg"), (b"\xff\xd8 two", "image/jpeg")])
+    assert res.status_code == 422
+    assert res.json()["error"]["code"] == "photo_needs_ai"
