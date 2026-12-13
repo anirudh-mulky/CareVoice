@@ -12,7 +12,7 @@ import httpx2
 
 from app.core.config import Settings
 from app.providers.base import ProviderError, Transcript
-from app.rules.languages import MAYURA, base, has_voice, sarvam_code
+from app.rules.languages import MAYURA, base, has_voice, sarvam_code, voice_code
 
 logger = logging.getLogger("carevoice.providers.sarvam")
 BASE_URL = "https://api.sarvam.ai"
@@ -138,7 +138,7 @@ class SarvamTTS:
         return f"sarvam:{s.sarvam_tts_model}:{s.sarvam_tts_speaker}"
 
     def can_speak(self, lang: str) -> bool:
-        """bulbul:v3 has voices for 11 languages; the others use the phone's own voice."""
+        """bulbul:v3 has voices for 11 languages, which also read languages in their script."""
         return has_voice(lang)
 
     async def speak(self, text: str, lang: str) -> bytes:
@@ -150,7 +150,7 @@ class SarvamTTS:
                 "/text-to-speech",
                 json={
                     "text": piece,
-                    "language_code": bcp47(lang),
+                    "language_code": voice_code(lang),
                     "model": self.client.settings.sarvam_tts_model,
                     "speaker": self.client.settings.sarvam_tts_speaker,
                     "output_audio_codec": "mp3",

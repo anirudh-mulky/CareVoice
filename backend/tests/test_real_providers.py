@@ -146,6 +146,25 @@ async def test_sarvam_has_no_voice_for_most_new_languages(tmp_path: Path) -> Non
         await tts.speak("آج ہسپتال آئیں", "ur")
 
 
+async def test_a_language_without_its_own_voice_is_read_by_one_sharing_its_script(
+    tmp_path: Path,
+) -> None:
+    """Phones rarely have a Maithili or Assamese voice, so without this nothing played."""
+    calls: list[dict[str, Any]] = []
+
+    def handler(request: httpx2.Request) -> httpx2.Response:
+        calls.append(json.loads(request.content))
+        return httpx2.Response(200, json={"audios": [base64.b64encode(b"mp3").decode()]})
+
+    tts = SarvamTTS(sarvam(tmp_path, handler))
+    assert tts.can_speak("mai") and tts.can_speak("as") and tts.can_speak("kok")
+    assert await tts.speak("कृपया आइ अस्पताल आउ।", "mai") == b"mp3"
+    await tts.speak("অনুগ্ৰহ কৰি আজি আহক।", "as")
+    await tts.speak("आयज हॉस्पिटलांत येयात.", "kok")
+    await tts.speak("ನಮಸ್ಕಾರ", "kn")
+    assert [c["language_code"] for c in calls] == ["hi-IN", "bn-IN", "mr-IN", "kn-IN"]
+
+
 async def test_sarvam_stt_reads_odia_back_as_our_code(tmp_path: Path) -> None:
     def handler(request: httpx2.Request) -> httpx2.Response:
         return httpx2.Response(200, json={"transcript": "ଆଖି ନାଲି", "language_code": "od-IN"})

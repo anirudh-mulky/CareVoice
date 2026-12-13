@@ -91,5 +91,11 @@ def test_codes_and_voices() -> None:
     assert sarvam_code("or") == "od-IN" and sarvam_code("kok") == "kok-IN"
     assert is_supported("sat-IN") and is_supported("od") and not is_supported("xx")
     assert has_voice("te") and not has_voice("ur")
+    # Read aloud by a voice that shares the script; Urdu, Kashmiri, Sindhi, Santali by none.
+    assert has_voice("mai") and has_voice("as") and has_voice("ne")
+    readers = {c: lang.reader for c, lang in LANGUAGES.items() if lang.reader}
+    assert set(readers.values()) <= MAYURA
+    assert all(LANGUAGES[r].script == LANGUAGES[c].script for c, r in readers.items())
+    assert not any(has_voice(c) for c in ("ur", "ks", "sd", "sat"))
     assert {c for c, lang in LANGUAGES.items() if lang.voice} == MAYURA
     assert len(MAYURA) == 11

@@ -3,8 +3,10 @@
  * backend/app/rules/languages.py (a backend test keeps them equal). Adding one = a row here,
  * src/i18n/<code>.json, and the backend row, lexicon and phrases.
  *
- * voice: the server (Sarvam) can speak it. The others are read by the phone's own voice
- * where it has one, else shown as text. rtl: written right to left.
+ * voice: the server (Sarvam) has its own voice for it. Most others are read by the voice of
+ * a language with the same script (Maithili by Hindi, Assamese by Bengali: see `reader` in the
+ * backend); Urdu, Kashmiri, Sindhi and Santali use the phone's own voice where it has one,
+ * else are shown as text. rtl: written right to left.
  */
 export const LANGUAGES = {
   en: { label: "English", name: "English", speech: "en-IN", voice: true },
