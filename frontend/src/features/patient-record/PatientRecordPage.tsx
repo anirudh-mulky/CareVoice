@@ -214,6 +214,14 @@ export function PatientRecordPage() {
           </div>
           <div className="flex flex-col items-end gap-2">
             <StatusBadge status={d.status} />
+            {d.status === "draft" && (
+              <Link
+                to={`/doctor/discharge/new?draft=${d.id}`}
+                className="inline-flex h-10 items-center rounded-full bg-primary px-4 text-[14px] font-semibold text-primary-foreground hover:bg-primary/90"
+              >
+                Continue draft
+              </Link>
+            )}
             {d.can_remove && isDoctor(me.data) && (
               <RemovePatient
                 dischargeId={d.id}

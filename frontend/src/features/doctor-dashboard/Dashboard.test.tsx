@@ -193,3 +193,14 @@ test("a patient whose care days are over can be removed, after asking", async ()
   await vi.waitFor(() => expect(removed).toEqual(["/api/v1/discharges/d-6/remove"]));
   await vi.waitFor(() => expect(screen.queryByText("Lakshmi")).not.toBeInTheDocument());
 });
+
+test("a draft opens again where it was left", async () => {
+  server();
+  open("/doctor");
+  const go = await screen.findByRole("link", { name: "Continue the draft for Draft Person" });
+  expect(go).toHaveAttribute("href", "/doctor/discharge/new?draft=d-3");
+  expect(screen.getByRole("link", { name: "Draft Person" })).toHaveAttribute(
+    "href",
+    "/doctor/discharge/new?draft=d-3",
+  );
+});

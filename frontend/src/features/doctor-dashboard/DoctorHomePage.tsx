@@ -682,16 +682,16 @@ export function DoctorHomePage() {
                             d.status === "alert" && "text-red-700",
                           )}
                         >
-                          {d.status === "draft" ? (
-                            d.patient_name
-                          ) : (
-                            <Link
-                              to={`/doctor/patients/${d.id}`}
-                              className="underline-offset-4 hover:underline"
-                            >
-                              {d.patient_name}
-                            </Link>
-                          )}
+                          <Link
+                            to={
+                              d.status === "draft"
+                                ? `/doctor/discharge/new?draft=${d.id}`
+                                : `/doctor/patients/${d.id}`
+                            }
+                            className="underline-offset-4 hover:underline"
+                          >
+                            {d.patient_name}
+                          </Link>
                           {d.age != null && (
                             <span className="ml-2 text-[14px] font-normal text-foreground/60 tabular-nums">
                               {d.age}
@@ -796,8 +796,16 @@ export function DoctorHomePage() {
                           not heard
                         </span>
                       )}
-                      {(d.latest_report_id || d.status !== "draft") && (
-                        <div className="col-start-2 flex flex-wrap items-center gap-2 @xl:col-start-auto @xl:justify-end">
+                      <div className="col-start-2 flex flex-wrap items-center gap-2 @xl:col-start-auto @xl:justify-end">
+                          {d.status === "draft" && (
+                            <Link
+                              to={`/doctor/discharge/new?draft=${d.id}`}
+                              aria-label={`Continue the draft for ${d.patient_name}`}
+                              className="inline-flex h-10 items-center gap-1.5 rounded-full bg-primary px-4 text-[14px] font-semibold whitespace-nowrap text-primary-foreground hover:bg-primary/90 @xl:h-9 @xl:text-[13.5px]"
+                            >
+                              Continue draft
+                            </Link>
+                          )}
                           {d.latest_report_id && (
                             <Link
                               to={`/doctor/reports/${d.latest_report_id}`}
@@ -842,8 +850,7 @@ export function DoctorHomePage() {
                               />
                             </button>
                           )}
-                        </div>
-                      )}
+                      </div>
                     </div>
                     {openLinks === d.id && (
                       <div className="mt-3.5 @xl:ml-[3.75rem]">
