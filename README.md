@@ -234,9 +234,12 @@ and bed. Escalations follow the structure: an unopened alert goes to the other d
 department, then to that ward's nurse station phone.
 
 On the demo deploy (`DEMO_ENDPOINTS=true`) the sign-in page lists every seeded person under
-**Try as someone at the hospital**. To also sign in as them with a password, set
-`DEMO_STAFF_PASSWORD`; their emails are in `backend/app/seed/users.json`. All names, numbers and
-registrations in the seed data are made up.
+**Try as someone at the hospital**. To sign in as them with a password, set
+`DEMO_STAFF_PASSWORD` (10+ characters): on the next start every made-up staff member without a
+password gets it, also on a database filled earlier, and also with `DEMO_ENDPOINTS` off (real
+sign-in, no "Try as"). Anyone who changed their password keeps their own. Their emails and
+employee IDs are in `backend/app/seed/users.json`. All names, numbers and registrations in the
+seed data are made up, so never set it on a deploy with real patients.
 
 ## Deploying
 
@@ -276,7 +279,7 @@ in the host's variables (Railway), never in the repo.
 | `FRONTEND_ORIGIN` | `http://localhost:5173` | allowed browser origin (CORS): set to the deploy's own URL |
 | `DEMO_ENDPOINTS` | `false` | demo doctor sign-in, Reset demo, Simulate next day, demo patient links |
 | `ALLOW_STAFF_SIGNUP` | `false` | doctors can create their own account (local dev only; hospitals use invite links) |
-| `DEMO_STAFF_PASSWORD` | empty | demo deploy only: the password the seeded staff sign in with; empty leaves only "Try as" |
+| `DEMO_STAFF_PASSWORD` | empty | the password the 18 made-up staff sign in with (10+ characters), given on start to any of them without one; never on a deploy with real patients |
 | `SEED_ON_STARTUP` | `true` | add the fake demo patients to an empty database |
 | `ADMIN_EMAIL`, `ADMIN_PASSWORD` | empty | the first group admin, created on start if no account has that email; the way into a deploy |
 | `ADMIN_NAME`, `HOSPITAL_NAME`, `HOSPITAL_CITY` | `Hospital admin`, `Hospital`, empty | the admin's name, and the hospital's if the database has none |

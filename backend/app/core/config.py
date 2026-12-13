@@ -112,8 +112,11 @@ class Settings(BaseSettings):
     # Used only when the first admin creates the hospital (the database has none yet).
     hospital_name: str = "Hospital"
     hospital_city: str = ""
-    # Demo deploy only (with DEMO_ENDPOINTS=true): the password every seeded person signs in
-    # with, by work email or employee ID. Empty: seeded people can only use "Try as".
+    # The password every made-up staff member of the demo hospital signs in with (by work
+    # email or employee ID). Set on start for any of them without a password yet, so an
+    # already-filled database gets it too; someone who changed theirs keeps it. Needs 10+
+    # characters. Works without DEMO_ENDPOINTS (real sign-in, no "Try as"). Never set it on a
+    # deploy with real patients. Empty: the made-up staff cannot sign in.
     demo_staff_password: SecretStr = SecretStr("")
     # Proxies in front of the app that append to X-Forwarded-For (Railway: 1; none: 0). The
     # rate limiter takes the caller's address that many places from the header's right end.

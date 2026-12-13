@@ -23,6 +23,7 @@ from app.core.config import Settings
 from app.core.db import Base, Database
 from app.core.events import (
     DEMO_DAY_ADVANCED,
+    DEMO_PASSWORDS_SET,
     DEMO_RESET,
     DEMO_SEEDED,
     REMINDER_DUE,
@@ -523,10 +524,40 @@ def seed_if_empty(db: Database, bus: EventBus, staff_password: str | None = None
     return True
 
 
+DEMO_PASSWORD_MIN = 10
+
+
 def demo_password(settings: Settings) -> str | None:
-    """Seeded people get a password only on a demo deploy that sets DEMO_STAFF_PASSWORD."""
+    """DEMO_STAFF_PASSWORD, if set and long enough: the made-up staff's shared password."""
     password = settings.demo_staff_password.get_secret_value()
-    return password if settings.demo_endpoints and password else None
+    return password if len(password) >= DEMO_PASSWORD_MIN else None
+
+
+def give_demo_staff_passwords(
+    db: Database, bus: EventBus, password: str | None, seed_dir: Path = SEED_DIR
+) -> int:
+    """At start: every made-up staff member (from users.json) still without a password gets
+    the demo password. Returns how many. Real accounts and changed passwords are untouched."""
+    if not password:
+        return 0
+    ids = [seed_id(u["key"]) for u in _load("users", seed_dir)]
+    with db.session() as session:
+        users = session.scalars(
+            select(m.User).where(m.User.id.in_(ids), m.User.password_hash.is_(None))
+        ).all()
+        if not users:
+            return 0
+        hashed = _password_hash(password)
+        for user in users:
+            user.password_hash = hashed
+        hospital_id = users[0].hospital_id
+        bus.publish(
+            session,
+            DomainEvent(
+                type=DEMO_PASSWORDS_SET, payload={"staff": len(users)}, hospital_id=hospital_id
+            ),
+        )
+    return len(users)
 
 
 def reset(db: Database, bus: EventBus, staff_password: str | None = None) -> dict[str, int]:
