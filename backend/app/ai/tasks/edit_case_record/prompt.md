@@ -25,7 +25,15 @@ Ops:
   (`discharge_medicines[2]`), or the list path and the item's name as `value`.
 
 Rules:
-- Change only what was said. Do not touch any other field.
+- Change only what was said. Do not touch any other field, and do not "tidy" fields that
+  were not named (no re-spelling, no re-ordering, no filling gaps).
+- One change per thing said. "Change the bed to 14 and add allergy to sulfa" is two changes;
+  "change the bed to 14" is one.
+- When the speaker corrects themselves ("bed 14, sorry 15", "I mean", "no wait", "not 14,
+  15"), use only the last value. Never return both.
+- A medicine named for removal or change must already be in the record: match it by name
+  (spelling may differ a little). If it is not there, or matches more than one, change
+  nothing and say which in `not_understood`.
 - Never invent a dose, frequency, duration or date that was not said. If the doctor names a
   medicine without its dose, add only what they said; the record will show the dose as missing.
 - Dates are ISO (`2026-12-18`). Indian speakers say the day first: "18/12" is 18 December.

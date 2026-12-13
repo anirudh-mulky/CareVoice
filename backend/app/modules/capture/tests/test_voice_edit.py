@@ -95,6 +95,31 @@ class Proposer:
         )
 
 
+class SameBed(Proposer):
+    """A model that re-sets a field to the value it already has, next to a real change."""
+
+    async def json(self, task: str, prompt: str, schema: Any) -> Any:
+        return schema.model_validate(
+            {
+                "changes": [
+                    {"op": "set", "path": "bed", "value": self.bed},
+                    {"op": "add", "path": "allergies", "value": "latex"},
+                ]
+            }
+        )
+
+    def __init__(self, bed: Any) -> None:
+        self.bed = bed
+
+
+def test_a_change_to_the_same_value_is_not_shown(client: TestClient) -> None:
+    rec = record_from(client)
+    client.patch(f"/api/v1/case-records/{rec['id']}", json={"bed": "12"})
+    with vision(client, SameBed("12")):  # type: ignore[arg-type]
+        out = say(client, rec["id"], "add allergy to latex")
+    assert [c["path"] for c in out["changes"]] == ["allergies"]
+
+
 def test_made_up_paths_and_bad_values_are_dropped(client: TestClient) -> None:
     rec = record_from(client)
     with vision(client, Proposer()):  # type: ignore[arg-type]
@@ -116,8 +141,31 @@ def test_made_up_paths_and_bad_values_are_dropped(client: TestClient) -> None:
         ("No known allergies", "allergies", []),
         ("follow up on 18 December 2026", "follow_up.date", "2026-12-18"),
         ("follow-up on December 18th, 2026", "follow_up.date", "2026-12-18"),
+        # The speaker's correction wins.
+        ("follow up on 18/12/2026, sorry 19/12/2026", "follow_up.date", "2026-12-19"),
+        ("allergic to penicillin, I mean amoxicillin", "allergies", "amoxicillin"),
+        ("change the bed to 14, sorry 15", "bed", "15"),
+        ("bed number 12B", "bed", "12B"),
     ],
 )
 def test_demo_rules(said: str, path: str, value: Any) -> None:
     out = edit_case_record(EditCaseRecordInput(record=CaseRecord(), transcript=said))
     assert [(c.path, c.value) for c in out.changes] == [(path, value)]
+
+
+def test_a_medicine_name_that_fits_two_is_not_guessed() -> None:
+    record = CaseRecord.model_validate(
+        {
+            "discharge_medicines": [
+                {"name": "INSULIN GLARGINE"},
+                {"name": "INSULIN ASPART"},
+                {"name": "METFORMIN"},
+            ]
+        }
+    )
+    two = edit_case_record(EditCaseRecordInput(record=record, transcript="Remove medicine insulin"))
+    assert two.changes == [] and "matches 2 medicines" in (two.not_understood or "")
+    one = edit_case_record(
+        EditCaseRecordInput(record=record, transcript="Remove medicine insulin aspart")
+    )
+    assert [(c.op, c.value) for c in one.changes] == [("remove", "INSULIN ASPART")]

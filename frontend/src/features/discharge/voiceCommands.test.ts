@@ -69,3 +69,49 @@ test("what does not fit is left alone and reported, never guessed", () => {
   expect(say("age two hundred").missed).toEqual(["age"]);
   expect(say("the weather is nice").changes).toEqual([]);
 });
+
+test("an age said as 'years old' is heard", () => {
+  expect(say("make him seventy two years old").card).toEqual({ ...CARD, age: 72 });
+  expect(say("the patient is 72 years old").card.age).toBe(72);
+});
+
+test("the doctor's correction wins, and only that field changes", () => {
+  expect(say("change the age to 72 sorry 73").card).toEqual({ ...CARD, age: 73 });
+  expect(say("name Ravi, I mean Ramesh Rao").card.patient_name).toBe("Ramesh Rao");
+  expect(say("not left, right eye").card.side).toBe("right");
+  // An instruction is the doctor's own words: nothing in it is treated as a correction.
+  const kept = say("add instruction take it after food, sorry if it tastes bitter");
+  expect(kept.card.extra_instructions).toEqual(["take it after food, sorry if it tastes bitter"]);
+});
+
+test("taking things off a list removes exactly what was named", () => {
+  const card = {
+    ...CARD,
+    allergies: ["Sulfa drugs", "Penicillin"],
+    conditions: ["Diabetes", "Hypertension"],
+    extra_instructions: ["Check sugar daily", "Walk every evening"],
+  };
+  expect(say("remove sulfa from the allergies", card).card).toEqual({ ...card, allergies: ["Penicillin"] });
+  expect(say("delete diabetes from conditions", card).card.conditions).toEqual(["Hypertension"]);
+  expect(say("remove instruction 2", card).card.extra_instructions).toEqual(["Check sugar daily"]);
+  expect(say("remove all allergies", card).card.allergies).toEqual([]);
+  // The rest of the sentence still counts.
+  expect(say("remove penicillin from allergies and age 70", card).card).toEqual({
+    ...card,
+    allergies: ["Sulfa drugs"],
+    age: 70,
+  });
+});
+
+test("a removal that does not match is reported, never guessed", () => {
+  const card = { ...CARD, allergies: ["Sulfa drugs", "Penicillin"] };
+  const notThere = say("remove aspirin from allergies", card);
+  expect(notThere.card).toEqual(card);
+  expect(notThere.missed).toEqual(["allergies"]);
+  // Two allergies and none named: which one? Leave both.
+  const which = say("remove the allergy", card);
+  expect(which.card).toEqual(card);
+  expect(which.missed).toEqual(["allergies"]);
+  // One allergy: "remove the allergy" is clear.
+  expect(say("remove the allergy", { ...CARD, allergies: ["Sulfa drugs"] }).card.allergies).toEqual([]);
+});

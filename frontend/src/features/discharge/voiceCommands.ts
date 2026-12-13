@@ -79,6 +79,65 @@ export type SpokenEdit = { card: DischargeCard; changes: SpokenChange[]; missed:
 const LEAD = /^(?:\s|[:=,-]|\bis\b|\bare\b|\bas\b|\bto\b|\bbe\b|\bshould be\b|\bchange(?:d)? to\b|\bset to\b|\bof\b|\bthe\b)+/i;
 const TRAIL = /(?:\s|[,;.!?।]|\band\b|\bthen\b|\balso\b|\bplease\b)+$/i;
 const tidy = (s: string) => s.replace(LEAD, "").replace(TRAIL, "").trim();
+
+/** "72, sorry 73" -> "73"; "not left, right eye" -> "right eye": the doctor's last word wins. */
+const CORRECTION = /\b(?:sorry|i mean|no wait|no no|correction)\b[,.]?/gi;
+function corrected(value: string): string {
+  const pieces = value.split(CORRECTION).map(tidy).filter(Boolean);
+  const last = pieces.at(-1) ?? "";
+  const not = /^not\s+[^,]+,\s*(.+)$/i.exec(last);
+  return not ? tidy(not[1]!) : last;
+}
+
+/** "he is seventy two years old" -> "age seventy two", so the age is not lost. */
+const YEARS_OLD = /\b(\d{1,3}|[a-z]+(?:[ -][a-z]+)?) years? old\b/gi;
+
+type ListKey = "allergies" | "conditions" | "extra_instructions";
+const LIST_WORD: [RegExp, ListKey, string][] = [
+  [/^allerg(?:y|ies)$/i, "allergies", "Allergies"],
+  [/^conditions?$/i, "conditions", "Conditions"],
+  [/^instructions?$/i, "extra_instructions", "Instructions"],
+];
+const REMOVE_VERB = "(?:remove|delete|take off|take out|drop|strike off|clear)";
+const LIST_NOUN = "(allerg(?:y|ies)|conditions?|instructions?)";
+// "remove sulfa from the allergies", "delete diabetes from conditions"
+const REMOVE_FROM = new RegExp(
+  `\\b${REMOVE_VERB}\\s+(.+?)\\s+(?:from|in|off)\\s+(?:the\\s+)?(?:list of\\s+)?${LIST_NOUN}\\b`,
+  "i",
+);
+// "remove the allergy", "remove all allergies", "delete instruction 2", "remove the allergy sulfa"
+const REMOVE_NAMED = new RegExp(
+  `\\b${REMOVE_VERB}\\s+(?:the\\s+)?(all\\s+(?:the\\s+)?)?${LIST_NOUN}\\b(?:\\s+(?:number\\s+)?(.+))?`,
+  "i",
+);
+
+/** Take what the doctor named off one list. Never guesses: an unknown item is reported. */
+function removeFrom(
+  list: string[] | null | undefined,
+  said: string,
+  all: boolean,
+): { list: string[]; ok: boolean } {
+  const items_ = [...(list ?? [])];
+  if (all) return { list: [], ok: items_.length > 0 };
+  const what = corrected(said);
+  if (!what) return items_.length === 1 ? { list: [], ok: true } : { list: items_, ok: false };
+  const n = toNumber(what);
+  if (n !== null && /^\s*[\w-]+\s*$/.test(what)) {
+    const i = Number(n) - 1; // "instruction 2" is the second one
+    return i >= 0 && i < items_.length
+      ? { list: items_.filter((_, j) => j !== i), ok: true }
+      : { list: items_, ok: false };
+  }
+  let ok = true;
+  let out = items_;
+  for (const word of items(what)) {
+    const w = word.toLowerCase();
+    const hit = out.filter((x) => x.toLowerCase().includes(w) || w.includes(x.toLowerCase()));
+    if (hit.length !== 1) ok = false; // not there, or matches more than one: leave it alone
+    else out = out.filter((x) => x !== hit[0]);
+  }
+  return { list: out, ok };
+}
 const items = (s: string) =>
   s
     .split(/\s*(?:,|;|\band\b)\s*/i)
@@ -119,17 +178,39 @@ function segments(text: string): { key: Key; value: string }[] {
  * side, language or template said on its own) change; anything that does not fit is reported as
  * missed and left alone, never guessed.
  */
-export function applySpoken(text: string, card: DischargeCard, templates: TemplateOption[]): SpokenEdit {
+export function applySpoken(spoken: string, card: DischargeCard, templates: TemplateOption[]): SpokenEdit {
+  let text = spoken;
   const next: DischargeCard = { ...card };
   const changes: SpokenChange[] = [];
   const missed: string[] = [];
   const templateOptions = templates.map((t) => ({ value: t.id, labels: [t.name] }));
   const note = (key: keyof typeof FIELD, value: string) => changes.push({ ...FIELD[key], value });
 
-  let parts = segments(text);
+  // Taking something off a list is said with a verb, not a field name: handle it first.
+  const from = REMOVE_FROM.exec(text);
+  const named = from ? null : REMOVE_NAMED.exec(text);
+  const removal = from ?? named;
+  if (removal) {
+    const noun = removal[2]!;
+    const said = from ? from[1]! : (named![3] ?? "");
+    const all = Boolean(named?.[1]);
+    const [, key, label] = LIST_WORD.find(([re]) => re.test(noun))!;
+    const { list, ok } = removeFrom(next[key], said, all);
+    if (ok) {
+      next[key] = list;
+      changes.push({ id: key, label, value: list.length ? list.join("; ") : "None" });
+    } else missed.push(label.toLowerCase());
+    // The rest of the sentence may still name other fields ("... and age 70").
+    text = `${text.slice(0, removal.index)} ${text.slice(removal.index + removal[0].length)}`.trim();
+  }
+  text = text.replace(YEARS_OLD, "age $1");
+
+  let parts = segments(text).map((p) =>
+    p.key === "instruction" ? p : { ...p, value: corrected(p.value) },
+  );
   if (parts.length === 0) {
     // No field named: a side, language or template said on its own ("left eye", "Hindi").
-    const said = tidy(text);
+    const said = corrected(tidy(text));
     if (/\b(?:right|left|both) (?:eye|eyes|side|sides|knee|leg|arm|hand|hip|shoulder)\b/i.test(said))
       parts = [{ key: "side", value: said }];
     else if (matchOption(said, LANGUAGE_OPTIONS)) parts = [{ key: "language", value: said }];

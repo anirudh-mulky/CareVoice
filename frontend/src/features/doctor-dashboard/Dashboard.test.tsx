@@ -186,7 +186,7 @@ test("a patient whose care days are over can be removed, after asking", async ()
   open("/doctor");
   const buttons = await screen.findAllByRole("button", { name: "Remove patient" });
   expect(buttons).toHaveLength(1); // only Lakshmi; Ramesh's care is still running
-  await userEvent.click(buttons[0]);
+  await userEvent.click(buttons[0]!);
   expect(removed).toEqual([]); // asks first
   expect(screen.getByText(/The\s+hospital keeps everything/)).toBeInTheDocument();
   await userEvent.click(screen.getByRole("button", { name: "Yes, remove" }));

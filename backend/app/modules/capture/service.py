@@ -760,6 +760,8 @@ async def voice_edit(
         except ValueError:  # PathError too: a path the record does not have, or a bad value
             dropped.append(change.path)
             continue
+        if change.op == "set" and before is not None and before == change.value:
+            continue  # already so: nothing to show the doctor, nothing to apply
         target = change.path
         if change.op == "remove" and target.endswith("]"):
             target = target[: target.rindex("[")]  # show the list without the item
