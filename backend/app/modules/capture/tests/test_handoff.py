@@ -46,6 +46,8 @@ def test_the_sample_makes_the_same_draft_card_as_the_single_photo_flow(client: T
     assert "Ramesh Kumar" in new_card["summary_text"]
     assert new["discharge"]["unclear_fields"] == old_draft["unclear_fields"]
     assert new["read"]["read_via"] == "case_record"
+    # A known patient is named, as in the photo flow, so the doctor sees it is not a new one.
+    assert new["read"]["matched_patient"]["id"] == old_draft["patient"]["id"]
     assert new["read"]["notes"][0] == "Made from the case record (1 page)."
 
     # Asking again returns the same draft; the record is now closed to edits.

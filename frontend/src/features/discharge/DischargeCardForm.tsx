@@ -6,13 +6,6 @@ import type {
   DischargeOut,
   TemplateOption,
 } from "@/shared/api/client";
-import {
-  LANGUAGE_NAMES,
-  matchOption,
-  toDigits,
-  toNumber,
-} from "@/shared/dictation";
-import { WithMic } from "@/shared/FieldMic";
 import { LANG_CODES, LANGUAGES } from "@/shared/languages";
 import { cn } from "@/shared/lib/utils";
 import { Button } from "@/shared/ui/button";
@@ -29,30 +22,8 @@ type Props = {
   onChange: (card: DischargeCard) => void;
 };
 
-const SIDES = [
-  {
-    value: "right",
-    labels: ["right", "right eye", "right side", "daayan", "daahina"],
-  },
-  { value: "left", labels: ["left", "left eye", "left side", "baayan"] },
-  { value: "both", labels: ["both", "both eyes", "both sides"] },
-  { value: "", labels: ["not applicable", "none", "no side", "neither"] },
-];
-const LANGUAGE_OPTIONS = LANG_CODES.map((code) => ({
-  value: code,
-  labels: [LANGUAGES[code].label, ...LANGUAGE_NAMES[code]],
-}));
-
-/** "98450 12345" or "plus nine one ..." -> "+91 98450 12345"; null unless 10 digits are heard. */
-function spokenPhone(spoken: string): string | null {
-  const digits = toDigits(spoken)?.replace(/^(91|0)(?=\d{10}$)/, "");
-  return digits && digits.length === 10
-    ? `+91 ${digits.slice(0, 5)} ${digits.slice(5)}`
-    : null;
-}
-
 const input =
-  "h-12 w-full rounded-xl border border-transparent bg-[oklch(0.965_0.004_90)] px-3.5 text-base outline-none transition-colors focus-visible:border-primary/40 focus-visible:bg-white focus-visible:ring-[3px] focus-visible:ring-ring/20";
+  "field-input h-12 w-full rounded-xl border border-transparent bg-[oklch(0.965_0.004_90)] px-3.5 text-base outline-none transition-colors focus-visible:border-primary/40 focus-visible:bg-white focus-visible:ring-[3px] focus-visible:ring-ring/20";
 
 /** One field; yellow with a reason when the server says it is unclear. */
 function Field({
@@ -75,6 +46,7 @@ function Field({
   const flagged = unclear.includes(field);
   return (
     <div
+      data-field
       data-unclear={flagged || undefined}
       className={cn(
         "flex flex-col gap-1.5 rounded-2xl p-2",
@@ -128,10 +100,6 @@ export function DischargeCardForm({
         unclear={unclear}
         className="sm:col-span-4"
       >
-        <WithMic
-          label="Speak the patient's name"
-          onValue={(v) => set("patient_name", v)}
-        >
           <input
             id="patient_name"
             className={input}
@@ -139,7 +107,6 @@ export function DischargeCardForm({
             onChange={(e) => set("patient_name", e.target.value || null)}
             aria-invalid={unclear.includes("patient_name")}
           />
-        </WithMic>
       </Field>
       <Field
         id="age"
@@ -148,15 +115,6 @@ export function DischargeCardForm({
         unclear={unclear}
         className="sm:col-span-2"
       >
-        <WithMic
-          label="Speak the age"
-          parse={(spoken) => {
-            const n = toNumber(spoken);
-            return n !== null && Number(n) <= 120 ? n : null;
-          }}
-          hint='Say the age, like "68".'
-          onValue={(v) => set("age", Number(v))}
-        >
           <input
             id="age"
             type="number"
@@ -170,7 +128,6 @@ export function DischargeCardForm({
             }
             aria-invalid={unclear.includes("age")}
           />
-        </WithMic>
       </Field>
       <Field
         id="template"
@@ -179,24 +136,6 @@ export function DischargeCardForm({
         unclear={unclear}
         className="sm:col-span-3"
       >
-        <WithMic
-          label="Say the template"
-          parse={(spoken) =>
-            matchOption(
-              spoken,
-              templates.map((t) => ({ value: t.id, labels: [t.name] })),
-            )
-          }
-          hint={`Say one of: ${templates.map((t) => t.name).join(", ")}.`}
-          onValue={(id) => {
-            const t = templates.find((o) => o.id === id);
-            onChange({
-              ...card,
-              template_id: t?.id ?? null,
-              template_name: t?.name ?? null,
-            });
-          }}
-        >
           <select
             id="template"
             className={input}
@@ -218,7 +157,6 @@ export function DischargeCardForm({
               </option>
             ))}
           </select>
-        </WithMic>
       </Field>
       <Field
         id="side"
@@ -227,18 +165,6 @@ export function DischargeCardForm({
         unclear={unclear}
         className="sm:col-span-3"
       >
-        <WithMic
-          label="Say the side"
-          // "" (not applicable) is a real answer here, so it is passed through as "none".
-          parse={(spoken) => {
-            const side = matchOption(spoken, SIDES);
-            return side === null ? null : side || "none";
-          }}
-          hint="Say right, left, both, or not applicable."
-          onValue={(v) =>
-            set("side", (v === "none" ? null : v) as DischargeCard["side"])
-          }
-        >
           <select
             id="side"
             className={input}
@@ -252,7 +178,6 @@ export function DischargeCardForm({
             <option value="left">Left</option>
             <option value="both">Both</option>
           </select>
-        </WithMic>
       </Field>
       <Field
         id="language"
@@ -261,12 +186,6 @@ export function DischargeCardForm({
         unclear={unclear}
         className="sm:col-span-3"
       >
-        <WithMic
-          label="Say the patient's language"
-          parse={(spoken) => matchOption(spoken, LANGUAGE_OPTIONS)}
-          hint="Say Kannada, Hindi, Tamil or English."
-          onValue={(v) => set("language", v)}
-        >
           <select
             id="language"
             className={input}
@@ -281,7 +200,6 @@ export function DischargeCardForm({
               </option>
             ))}
           </select>
-        </WithMic>
       </Field>
       <Field
         id="carer_phone"
@@ -290,12 +208,6 @@ export function DischargeCardForm({
         unclear={unclear}
         className="sm:col-span-3"
       >
-        <WithMic
-          label="Speak the carer's phone number"
-          parse={spokenPhone}
-          hint="Say the 10 digits of the mobile number."
-          onValue={(v) => set("carer_phone", v)}
-        >
           <input
             id="carer_phone"
             type="tel"
@@ -306,7 +218,6 @@ export function DischargeCardForm({
             onChange={(e) => set("carer_phone", e.target.value || null)}
             aria-invalid={unclear.includes("carer_phone")}
           />
-        </WithMic>
       </Field>
 
       <Field
@@ -316,12 +227,6 @@ export function DischargeCardForm({
         unclear={unclear}
         className="sm:col-span-3"
       >
-        <WithMic
-          label="Speak the patient's phone number"
-          parse={spokenPhone}
-          hint="Say the 10 digits of the mobile number."
-          onValue={(v) => set("patient_phone", v)}
-        >
           <input
             id="patient_phone"
             type="tel"
@@ -332,7 +237,6 @@ export function DischargeCardForm({
             onChange={(e) => set("patient_phone", e.target.value || null)}
             aria-invalid={unclear.includes("patient_phone")}
           />
-        </WithMic>
       </Field>
 
       <Admission card={card} unclear={unclear} set={set} />
@@ -456,11 +360,6 @@ export function DischargeCardForm({
             hint={hints[`extra_instructions[${i}]`]?.message}
           >
             <div className="flex gap-2">
-              <WithMic
-                className="flex-1"
-                label={`Speak instruction ${i + 1}`}
-                onValue={(v) => setExtra(i, v)}
-              >
                 <input
                   id={`extra-${i}`}
                   className={input}
@@ -468,7 +367,6 @@ export function DischargeCardForm({
                   onChange={(e) => setExtra(i, e.target.value)}
                   aria-invalid={unclear.includes(`extra_instructions[${i}]`)}
                 />
-              </WithMic>
               <Button
                 type="button"
                 variant="ghost"

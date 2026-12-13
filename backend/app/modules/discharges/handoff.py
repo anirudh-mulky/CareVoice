@@ -148,7 +148,10 @@ def to_draft(session: Session, bus: EventBus, staff: Staff, record_id: uuid.UUID
                     flagged.append(field)
     pages = len({int(n) for n in re.findall(r"--- page (\d+) ---", text)}) or 1
     notes.insert(0, f"Made from the case record ({pages} {'page' if pages == 1 else 'pages'}).")
-    return CaseHandOff(discharge=out, read=_read(out, text, notes, flagged))
+    read = _read(out, text, notes, flagged)
+    # The same patient check as the photo flow: the doctor sees they are adding to a known record.
+    read.matched_patient = service._patient_ref(matched) if matched else None
+    return CaseHandOff(discharge=out, read=read)
 
 
 def _read(

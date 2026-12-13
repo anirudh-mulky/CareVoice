@@ -230,7 +230,7 @@ test("a refused hand-off says why and marks the fields", async () => {
   expect(screen.getByLabelText("Card language").className).toMatch(/amber/);
 });
 
-test("a typed or spoken change is proposed as before/after and saved only on Apply", async () => {
+test("a typed change is proposed as before/after and saved only on Apply", async () => {
   const calls = fakeApi({
     "GET /api/v1/case-records/layout": () => ({ body: LAYOUT }),
     "GET /api/v1/case-records/:id": () => ({
@@ -259,7 +259,7 @@ test("a typed or spoken change is proposed as before/after and saved only on App
   renderPage();
   await screen.findByRole("heading", { name: "Ramesh Kumar" });
   expect(
-    screen.getByRole("button", { name: "Say a change to the record" }),
+    screen.getByRole("button", { name: "Speak a change to the record" }),
   ).toBeInTheDocument();
   await userEvent.click(screen.getByRole("button", { name: "Type a change" }));
   const panelInput = screen.getByLabelText("Type a change");

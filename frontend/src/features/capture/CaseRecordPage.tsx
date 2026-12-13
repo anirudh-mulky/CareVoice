@@ -10,20 +10,24 @@ import {
   Trash2,
   X,
 } from "lucide-react";
-import { type ReactNode, useState } from "react";
+import { type ReactNode, useRef, useState } from "react";
 import { Link, useNavigate, useParams } from "react-router-dom";
 import { dischargeTemplates } from "@/features/discharge/api";
 import { ApiError } from "@/shared/api/client";
 import { LANGUAGES } from "@/shared/languages";
+import { FloatingMic } from "@/shared/FloatingMic";
+import { showField, useMicNote } from "@/shared/micNote";
 import { cn } from "@/shared/lib/utils";
 import { Button } from "@/shared/ui/button";
 import {
+  applyEdits,
   type CaseRecordOut,
   deletePhotos,
   getRecord,
   type Page,
   pageUrl,
   patchRecord,
+  proposeEdit,
   type RecordField,
   type RecordSection,
   recordLayout,
@@ -31,6 +35,7 @@ import {
   toDischarge,
   valueAt,
 } from "./api";
+import { show, where } from "./changeText";
 import { VoiceEdit } from "./VoiceEdit";
 
 type Column = NonNullable<RecordField["columns"]>[number];
@@ -102,6 +107,71 @@ export function CaseRecordPage() {
       );
     },
   });
+
+  // The floating mic: each sentence is read against the record and applied straight away, with
+  // an Undo. One sentence at a time, so a later one sees the earlier change.
+  const [micNote, setMicNote] = useMicNote(10000);
+  const spoken = useRef<Promise<void>>(Promise.resolve());
+  const onSpoken = (text: string) => {
+    spoken.current = spoken.current.then(() => applySpoken(text));
+  };
+  const applySpoken = async (text: string) => {
+    const before = queryClient.getQueryData<CaseRecordOut>(recordKey(recordId));
+    if (!before) return;
+    setMicNote({ tone: "busy", text: `Changing: “${text}”` });
+    try {
+      const proposed = await proposeEdit(recordId, text);
+      if (proposed.changes.length === 0) {
+        setMicNote({
+          tone: "warn",
+          text: `“${text}”: ${proposed.not_understood ?? "nothing in that matched the record."}`,
+        });
+        return;
+      }
+      const out = await applyEdits(recordId, proposed.changes);
+      queryClient.setQueryData(recordKey(recordId), out);
+      setError(null);
+      // Undo puts back each whole field that changed (a whole medicine list, say).
+      const fields = [
+        ...new Set(proposed.changes.map((c) => c.path.replace(/\[\d+\].*$/, ""))),
+      ];
+      setMicNote({
+        tone: "ok",
+        text: (
+          <ul className="flex flex-col gap-1">
+            {proposed.changes.map((c, i) => (
+              <li key={`${c.path}-${i}`}>
+                <span className="font-semibold">{where(c.path)}:</span>{" "}
+                {show(c.after)}
+              </li>
+            ))}
+            {(proposed.dropped ?? []).length > 0 && (
+              <li className="text-amber-900">
+                Left out: {(proposed.dropped ?? []).join(", ")}
+              </li>
+            )}
+          </ul>
+        ),
+        action: {
+          label: "Undo",
+          run: () => {
+            save.mutate(
+              Object.fromEntries(
+                fields.map((f) => [f, valueAt(before.record, f) ?? null]),
+              ),
+            );
+            setMicNote(null);
+          },
+        },
+      });
+      requestAnimationFrame(() => showField(`f-${fields[0]}`));
+    } catch (err) {
+      setMicNote({
+        tone: "warn",
+        text: err instanceof Error ? err.message : "That did not work. Type the change instead.",
+      });
+    }
+  };
 
   const removePhotos = useMutation({
     mutationFn: async () => {
@@ -294,6 +364,15 @@ export function CaseRecordPage() {
         </div>
       )}
 
+      {!closed && (
+        <FloatingMic
+          label="Speak a change to the record"
+          example="“age 70”, “add allergy to sulfa”"
+          onText={onSpoken}
+          note={micNote}
+        />
+      )}
+
       {page && (
         <PagePanel
           uploadId={rec.upload_id}
@@ -439,6 +518,7 @@ function FieldView({
   const id = `f-${field.path}`;
   return (
     <div
+      data-field
       className={cn("flex min-w-0 flex-col gap-1.5", wide && "md:col-span-2")}
     >
       <div className="flex flex-wrap items-center gap-2">
@@ -452,6 +532,7 @@ function FieldView({
       </div>
       {field.kind === "table" ? (
         <TableView
+          id={id}
           field={field}
           columns={columns}
           rows={(value as Record<string, unknown>[] | undefined) ?? []}
@@ -488,7 +569,7 @@ function FieldView({
 
 const inputClass = (flagged: boolean) =>
   cn(
-    "min-h-11 w-full rounded-xl border bg-white px-3 py-2 text-[15px] outline-none focus:ring-2 focus:ring-primary/30 disabled:bg-black/[0.02] disabled:text-foreground/70",
+    "field-input min-h-11 w-full rounded-xl border bg-white px-3 py-2 text-[15px] outline-none focus:ring-2 focus:ring-primary/30 disabled:bg-black/[0.02] disabled:text-foreground/70",
     flagged ? "border-amber-400 bg-amber-50" : "border-black/[0.1]",
   );
 
@@ -668,6 +749,7 @@ function Allergies({
 }
 
 function TableView({
+  id,
   field,
   columns,
   rows,
@@ -677,6 +759,7 @@ function TableView({
   onSave,
   onPage,
 }: {
+  id: string;
   field: Spec;
   columns: Column[];
   rows: Record<string, unknown>[];
@@ -687,7 +770,7 @@ function TableView({
   onPage: (n: number) => void;
 }) {
   return (
-    <div className="flex flex-col gap-2">
+    <div id={id} className="flex flex-col gap-2">
       {rows.length === 0 && (
         <p className="text-[13.5px] text-foreground/55">None on the pages.</p>
       )}
@@ -731,6 +814,7 @@ function TableView({
                 return (
                   <label
                     key={col.path}
+                    data-field
                     className={cn(
                       "flex min-w-0 flex-col gap-1",
                       col.kind === "longtext" && "col-span-full",

@@ -13,6 +13,7 @@ import {
   ShieldCheck,
   Smartphone,
   Sparkles,
+  UserCheck,
   Volume2,
 } from "lucide-react";
 import { type ReactNode, useEffect, useRef, useState } from "react";
@@ -27,6 +28,8 @@ import { useDebouncedCallback } from "@/shared/hooks/useDebouncedCallback";
 import { LANGUAGES, isLang } from "@/shared/languages";
 import { cn } from "@/shared/lib/utils";
 import { Button } from "@/shared/ui/button";
+import { FloatingMic } from "@/shared/FloatingMic";
+import { showField, useMicNote } from "@/shared/micNote";
 import { VoiceInput } from "@/shared/VoiceInput";
 import {
   approveDischarge,
@@ -45,6 +48,7 @@ import { DischargeCardForm, type Hints } from "./DischargeCardForm";
 import { DischargeSteps } from "./DischargeSteps";
 import { PatientLinks } from "./PatientLinks";
 import { SUMMARY_STEPS, SummaryCapture } from "./SummaryCapture";
+import { applySpoken } from "./voiceCommands";
 
 const EXAMPLE =
   "Ramesh, 68, cataract right eye, standard template, diabetic so check sugar daily, language Kannada.";
@@ -240,9 +244,58 @@ export function NewDischargePage() {
     }
   };
 
+  // The latest card, for the floating mic's sentences (which may come between renders).
+  const cardRef = useRef<DischargeCard | null>(null);
+  useEffect(() => {
+    cardRef.current = card;
+  }, [card]);
   const onEdit = (next: DischargeCard) => {
+    cardRef.current = next;
     setCard(next);
     debouncedSave.call(next);
+  };
+
+  // The floating mic: each sentence changes the fields it names ("age 70, language Hindi").
+  const [micNote, setMicNote] = useMicNote();
+  const onSpoken = (text: string) => {
+    const current = cardRef.current;
+    if (!current) return;
+    const { card: next, changes, missed } = applySpoken(
+      text,
+      current,
+      templates.data ?? [],
+    );
+    if (changes.length === 0) {
+      setMicNote({
+        tone: "warn",
+        text: (
+          <>
+            “{text}”: {missed.length ? `the ${missed.join(", ")} did not fit.` : "I could not tell which field."}{" "}
+            Name the field, like “age 70” or “carer phone 98450 12345”.
+          </>
+        ),
+      });
+      return;
+    }
+    onEdit(next);
+    setMicNote({
+      tone: "ok",
+      text: (
+        <ul className="flex flex-col gap-0.5">
+          {changes.map((c) => (
+            <li key={c.id}>
+              <span className="font-semibold">{c.label}:</span> {c.value}
+            </li>
+          ))}
+          {missed.length > 0 && (
+            <li className="text-amber-900">Did not fit: {missed.join(", ")}</li>
+          )}
+        </ul>
+      ),
+      action: { label: "Undo", run: () => { onEdit(current); setMicNote(null); } },
+    });
+    // After React has drawn a new instruction row, show the first field that changed.
+    requestAnimationFrame(() => showField(changes[0]!.id));
   };
 
   const approve = async () => {
@@ -530,6 +583,9 @@ export function NewDischargePage() {
       {phase === "review" && card && (
         <div className="grid flex-1 items-start gap-6 xl:grid-cols-[minmax(0,1fr)_26rem]">
           <section className="flex flex-col gap-5 rounded-[26px] bg-white p-4 shadow-[0_1px_2px_rgb(0_0_0/0.04)] sm:p-6">
+            {extracted?.matched_patient && (
+              <ExistingPatient patient={extracted.matched_patient} />
+            )}
             <div className="flex flex-wrap items-start justify-between gap-3">
               <div className="min-w-0">
                 <h2 className="text-[20px] font-semibold tracking-tight">
@@ -549,11 +605,6 @@ export function NewDischargePage() {
                 )}
               </div>
               <div className="flex flex-wrap items-center gap-2">
-                {extracted?.matched_patient && (
-                  <span className="rounded-full bg-sky-50 px-3 py-1 text-[12.5px] font-semibold text-sky-800 ring-1 ring-sky-200">
-                    Existing patient
-                  </span>
-                )}
                 {extracted?.needs_review && (
                   <span className="rounded-full bg-red-50 px-3 py-1 text-[12.5px] font-semibold text-red-800 ring-1 ring-red-200">
                     Needs review
@@ -667,6 +718,11 @@ export function NewDischargePage() {
               beforeLoad={() => debouncedSave.flush()}
             />
           </aside>
+          <FloatingMic
+            label="Speak a change to the card"
+            onText={onSpoken}
+            note={micNote}
+          />
         </div>
       )}
 
@@ -678,6 +734,34 @@ export function NewDischargePage() {
           {error}
         </p>
       )}
+    </div>
+  );
+}
+
+/** A patient already on file: said loud and clear, so a second record is never made by mistake. */
+function ExistingPatient({
+  patient,
+}: {
+  patient: NonNullable<ExtractResponse["matched_patient"]>;
+}) {
+  const lang = patient.preferred_language;
+  return (
+    <div className="flex items-center gap-3.5 rounded-2xl bg-sky-50 p-4 ring-2 ring-sky-300 sm:p-5"
+    >
+      <span className="flex size-12 shrink-0 items-center justify-center rounded-full bg-sky-600 text-white sm:size-14">
+        <UserCheck className="size-6 sm:size-7" aria-hidden />
+      </span>
+      <div className="min-w-0">
+        <p className="text-[18px] leading-tight font-semibold text-sky-950 sm:text-[20px]">
+          Patient already exists
+        </p>
+        <p className="mt-1 text-[14.5px] text-sky-900">
+          {patient.name}
+          {patient.age ? `, ${patient.age}` : ""}
+          {isLang(lang) ? ` · ${LANGUAGES[lang].label}` : ""}. This discharge
+          is added to their record; no new patient is made.
+        </p>
+      </div>
     </div>
   );
 }

@@ -82,7 +82,7 @@ function SidebarLogo() {
   return (
     <Link
       to="/"
-      className="flex items-center gap-2.5"
+      className="flex shrink-0 items-center gap-2.5"
       aria-label="CareVoice home"
     >
       <img
@@ -163,12 +163,13 @@ function DoctorShell({ me }: { me: Me }) {
 
         <div className="relative flex items-center justify-between gap-3 px-1.5">
           <SidebarLogo />
-          <div className="flex items-center gap-2 lg:hidden [&_[role=status]]:bg-white/10 [&_[role=status]]:text-white/80">
+          {/* On a narrow phone the badge gives way (ending in "…"), never the profile button. */}
+          <div className="flex min-w-0 items-center gap-2 lg:hidden [&_[role=status]]:min-w-0 [&_[role=status]]:shrink [&_[role=status]]:justify-start [&_[role=status]]:overflow-hidden [&_[role=status]]:bg-white/10 [&_[role=status]]:text-ellipsis [&_[role=status]]:whitespace-nowrap [&_[role=status]]:text-white/80">
             <ModeBadge />
             <Link
               to="/doctor/me"
               aria-label="My profile"
-              className="grid size-9 place-items-center rounded-full bg-[oklch(0.86_0.1_80)] font-display text-[15px] text-[oklch(0.24_0.04_168)]"
+              className="grid size-9 shrink-0 place-items-center rounded-full bg-[oklch(0.86_0.1_80)] font-display text-[15px] text-[oklch(0.24_0.04_168)]"
             >
               {initial}
             </Link>

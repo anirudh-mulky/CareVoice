@@ -336,3 +336,53 @@
     transition: none;
   }
 }
+
+/* ---- Editing on a phone: the field being edited grows ------------------------------------- */
+
+/* 16px or more in every field, so iPhones do not zoom the page when a field is tapped. */
+@media (max-width: 639px) {
+  .field-input {
+    font-size: 16px;
+  }
+  /* The field box being edited takes the whole row and gets bigger, easy to read and fix. */
+  [data-field]:focus-within {
+    grid-column: 1 / -1;
+  }
+  .field-input:focus {
+    min-height: 3.75rem;
+    padding: 0.875rem 1rem;
+    font-size: 1.1875rem;
+    border-color: var(--color-primary);
+    background: white;
+    box-shadow: 0 0 0 4px color-mix(in oklch, var(--color-primary) 22%, transparent);
+    transition:
+      min-height 0.15s ease,
+      font-size 0.15s ease,
+      padding 0.15s ease;
+  }
+  textarea.field-input:focus {
+    min-height: 40svh;
+  }
+}
+
+/* A field the floating mic just changed flashes, so the doctor sees what their words did. */
+@keyframes voice-flash {
+  0%,
+  60% {
+    box-shadow: 0 0 0 4px oklch(0.75 0.13 155 / 0.7);
+    background-color: oklch(0.96 0.04 155);
+  }
+  100% {
+    box-shadow: 0 0 0 4px transparent;
+  }
+}
+[data-voice-flash] {
+  border-radius: 1rem;
+  animation: voice-flash 1.8s ease-out;
+}
+@media (prefers-reduced-motion: reduce) {
+  [data-voice-flash] {
+    animation-duration: 0.01s;
+    outline: 3px solid oklch(0.75 0.13 155);
+  }
+}

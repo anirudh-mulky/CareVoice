@@ -1,6 +1,5 @@
 import { Check, Loader2, Undo2, X } from "lucide-react";
 import { type FormEvent, useState } from "react";
-import { FieldMic } from "@/shared/FieldMic";
 import { Button } from "@/shared/ui/button";
 import {
   applyEdits,
@@ -8,35 +7,10 @@ import {
   type ProposedChange,
   proposeEdit,
 } from "./api";
+import { show, where } from "./changeText";
 
-const show = (value: unknown): string => {
-  if (value === null || value === undefined || value === "") return "empty";
-  if (Array.isArray(value))
-    return value.length
-      ? value
-          .map((v) =>
-            typeof v === "object" && v
-              ? ((v as { name?: string }).name ?? "item")
-              : String(v),
-          )
-          .join(", ")
-      : "none";
-  if (typeof value === "object")
-    return (
-      Object.values(value as object)
-        .filter(Boolean)
-        .join(", ") || "empty"
-    );
-  return String(value);
-};
-
-const where = (path: string) =>
-  path
-    .replace(/\[(\d+)\]/g, (_, i: string) => ` ${Number(i) + 1}`)
-    .replace(/[._]/g, " ")
-    .replace(/^\w/, (c) => c.toUpperCase());
-
-/** Say a change ("add allergy to sulfa"): see it as before/after, then Apply or Undo. */
+/** Type a change ("add allergy to sulfa"): see it as before/after, then Apply or Undo.
+ *  Spoken changes go through the screen's floating mic instead. */
 export function VoiceEdit({
   recordId,
   onSaved,
@@ -95,13 +69,6 @@ export function VoiceEdit({
 
   return (
     <div className="relative flex items-center gap-2">
-      <FieldMic
-        size="lg"
-        text="Say a change"
-        label="Say a change to the record"
-        parse={(spoken) => spoken.trim() || null}
-        onValue={(text) => void propose(text)}
-      />
       <Button
         variant="outline"
         className="h-11 rounded-full bg-white"
