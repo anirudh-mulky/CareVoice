@@ -30,6 +30,7 @@ import { cn } from "@/shared/lib/utils";
 import { Button } from "@/shared/ui/button";
 import { FloatingMic } from "@/shared/FloatingMic";
 import { showField, useMicNote } from "@/shared/micNote";
+import { PhoneZoom } from "@/shared/PhoneZoom";
 import { VoiceInput } from "@/shared/VoiceInput";
 import {
   approveDischarge,
@@ -623,13 +624,15 @@ export function NewDischargePage() {
                 </Button>
               </div>
             </div>
-            <DischargeCardForm
-              card={card}
-              unclear={unclear}
-              hints={hints}
-              templates={templates.data ?? []}
-              onChange={onEdit}
-            />
+            <PhoneZoom>
+              <DischargeCardForm
+                card={card}
+                unclear={unclear}
+                hints={hints}
+                templates={templates.data ?? []}
+                onChange={onEdit}
+              />
+            </PhoneZoom>
           </section>
 
           <aside className="flex flex-col gap-4 xl:sticky xl:top-6">

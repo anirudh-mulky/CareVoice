@@ -17,6 +17,7 @@ import { ApiError } from "@/shared/api/client";
 import { LANGUAGES } from "@/shared/languages";
 import { FloatingMic } from "@/shared/FloatingMic";
 import { showField, useMicNote } from "@/shared/micNote";
+import { PhoneZoom } from "@/shared/PhoneZoom";
 import { cn } from "@/shared/lib/utils";
 import { Button } from "@/shared/ui/button";
 import {
@@ -321,24 +322,26 @@ export function CaseRecordPage() {
         </p>
       )}
 
-      <div className="flex flex-col gap-3">
-        {layout.data.map((section, i) => (
-          <SectionView
-            key={`${section.audience}-${section.title}`}
-            section={section}
-            firstStaff={
-              section.audience === "staff" &&
-              layout.data[i - 1]?.audience === "patient"
-            }
-            rec={rec}
-            options={options}
-            flagged={flagged}
-            readOnly={closed}
-            onSave={(changes) => save.mutate(changes)}
-            onPage={(n) => setPage(rec.pages.find((p) => p.n === n) ?? null)}
-          />
-        ))}
-      </div>
+      <PhoneZoom>
+        <div className="flex flex-col gap-3">
+          {layout.data.map((section, i) => (
+            <SectionView
+              key={`${section.audience}-${section.title}`}
+              section={section}
+              firstStaff={
+                section.audience === "staff" &&
+                layout.data[i - 1]?.audience === "patient"
+              }
+              rec={rec}
+              options={options}
+              flagged={flagged}
+              readOnly={closed}
+              onSave={(changes) => save.mutate(changes)}
+              onPage={(n) => setPage(rec.pages.find((p) => p.n === n) ?? null)}
+            />
+          ))}
+        </div>
+      </PhoneZoom>
 
       {!closed && (
         <div className="fixed inset-x-0 bottom-0 z-20 border-t border-black/[0.06] bg-white/95 p-3 backdrop-blur lg:left-auto lg:w-[calc(100%-17rem)]">
