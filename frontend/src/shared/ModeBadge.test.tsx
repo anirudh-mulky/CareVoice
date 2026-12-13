@@ -4,11 +4,11 @@ import { afterEach } from "vitest";
 import { fakeApi } from "@/test/fakeApi";
 import { ModeBadge } from "./ModeBadge";
 
-function show() {
+function show(compact = false) {
   const client = new QueryClient({ defaultOptions: { queries: { retry: false } } });
   render(
     <QueryClientProvider client={client}>
-      <ModeBadge />
+      <ModeBadge compact={compact} />
     </QueryClientProvider>,
   );
 }
@@ -77,4 +77,28 @@ test("real mode with every provider still on the browser is shown as demo mode",
   show();
   expect(await screen.findByText(/Demo mode · no keys needed/)).toBeInTheDocument();
   expect(screen.queryByText(/Live providers/)).not.toBeInTheDocument();
+});
+
+test("on the phone's top bar the badge uses short words, still saying Key not set", async () => {
+  fakeApi({
+    "GET /api/v1/health": () => ({ body: { status: "ok", mode: "real", version: "0.1.0" } }),
+    "GET /api/v1/system/status": status({
+      key_not_set: true,
+      providers: [
+        { kind: "stt", requested: "sarvam", active: "demo", mode: "demo", status: "key_not_set", detail: "" },
+      ],
+    }),
+  });
+  show(true);
+  expect(await screen.findByText("Key not set")).toBeInTheDocument();
+});
+
+test("compact demo mode says Demo mode only", async () => {
+  fakeApi({
+    "GET /api/v1/health": () => ({ body: { status: "ok", mode: "demo", version: "0.1.0" } }),
+    "GET /api/v1/system/status": status({}),
+  });
+  show(true);
+  expect(await screen.findByText("Demo mode")).toBeInTheDocument();
+  expect(screen.queryByText(/no keys needed/)).not.toBeInTheDocument();
 });

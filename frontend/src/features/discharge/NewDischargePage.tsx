@@ -11,7 +11,6 @@ import {
   RotateCcw,
   Send,
   ShieldCheck,
-  Smartphone,
   Sparkles,
   UserCheck,
   Volume2,
@@ -46,7 +45,6 @@ import {
   saveSummaryPages,
   updateDraft,
 } from "./api";
-import { WaitingForPhone } from "@/features/capture/WaitingForPhone";
 import { CardPreview } from "./CardPreview";
 import { DischargeCardForm, type Hints } from "./DischargeCardForm";
 import { afterRemovingExtra } from "./unclear";
@@ -80,7 +78,7 @@ const NEXT = [
 ];
 
 type Phase = "dictate" | "review" | "sent";
-type Mode = "summary" | "phone" | "dictate";
+type Mode = "summary" | "dictate";
 const READ_VIA: Record<string, string> = {
   case_record: "Made from the case record",
   photo: "Read from a photo of the summary",
@@ -457,7 +455,6 @@ export function NewDischargePage() {
           {(
             [
               ["summary", Camera, "Snap the summary"],
-              ["phone", Smartphone, "Snap with my phone"],
               ["dictate", Mic, "Dictate"],
             ] as const
           ).map(([value, Icon, label]) => (
@@ -479,8 +476,6 @@ export function NewDischargePage() {
           ))}
         </div>
       )}
-
-      {phase === "dictate" && mode === "phone" && <WaitingForPhone />}
 
       {phase === "dictate" && mode === "summary" && (
         <section className="grid flex-1 overflow-hidden rounded-[26px] bg-white shadow-[0_1px_2px_rgb(0_0_0/0.04)] lg:grid-cols-[minmax(0,1fr)_minmax(0,1.1fr)]">

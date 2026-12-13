@@ -30,6 +30,7 @@ import { ResetDemoButton } from "@/features/demo/ResetDemoButton";
 import { SimulateDayButton } from "@/features/demo/SimulateDayButton";
 import { WalkthroughLink } from "@/features/how-it-works/WalkthroughLink";
 import { cn } from "@/shared/lib/utils";
+import { useMediaQuery } from "@/shared/hooks/useIsPhone";
 import { ModeBadge } from "@/shared/ModeBadge";
 import { Toaster } from "@/shared/Toaster";
 import { VoiceServicesProvider } from "@/shared/VoiceServicesProvider";
@@ -123,6 +124,8 @@ function DoctorShell({ me }: { me: Me }) {
   const canDischarge = can(me, "prepare_discharge");
   // A real hospital deploy has no demo controls: no Reset demo, no Simulate next day.
   const demo = useAuthOptions().data?.demo_login ?? false;
+  // Below `lg` the sidebar is a top bar (Tailwind's lg is 1024px).
+  const topBar = useMediaQuery("(max-width: 1023px)");
   const navigate = useNavigate();
   const queryClient = useQueryClient();
   const { pathname } = useLocation();
@@ -165,7 +168,7 @@ function DoctorShell({ me }: { me: Me }) {
           <SidebarLogo />
           {/* On a narrow phone the badge gives way (ending in "…"), never the profile button. */}
           <div className="flex min-w-0 items-center gap-2 lg:hidden [&_[role=status]]:min-w-0 [&_[role=status]]:shrink [&_[role=status]]:justify-start [&_[role=status]]:overflow-hidden [&_[role=status]]:bg-white/10 [&_[role=status]]:text-ellipsis [&_[role=status]]:whitespace-nowrap [&_[role=status]]:text-white/80">
-            <ModeBadge />
+            <ModeBadge compact />
             <Link
               to="/doctor/me"
               aria-label="My profile"
@@ -354,6 +357,25 @@ function DoctorShell({ me }: { me: Me }) {
             <Outlet />
           </VoiceServicesProvider>
         </main>
+        {/* On a phone the sidebar is a top bar: its demo controls, walkthrough and alert
+            switch move here, under the page. */}
+        {topBar && (
+          <section
+            aria-label={
+              demo ? "Demo controls on this phone" : "Help on this phone"
+            }
+            className="mx-4 mb-2 flex flex-col gap-2 rounded-2xl bg-white/80 p-3 shadow-[0_1px_2px_rgb(0_0_0/0.04)] backdrop-blur sm:mx-8 lg:hidden"
+          >
+            {demo && (
+              <div className="grid grid-cols-2 gap-2 [&_button]:h-11 [&_button]:w-full">
+                <SimulateDayButton />
+                <ResetDemoButton className="[&>*]:w-full [&_span]:not-sr-only" />
+              </div>
+            )}
+            <WalkthroughLink className="h-11 w-full justify-center [&>span]:not-sr-only" />
+            <AlertToggle />
+          </section>
+        )}
         <footer className="px-6 py-5 text-center text-xs text-muted-foreground">
           This app does not replace your doctor. In an emergency, go to the
           nearest hospital.

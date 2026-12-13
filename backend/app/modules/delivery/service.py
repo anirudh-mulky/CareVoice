@@ -315,14 +315,16 @@ async def translate_extras(
     providers: ProviderRegistry, extras: list[str], lang: str
 ) -> dict[str, str]:
     """Live translation of the doctor's extras; only real translations are returned."""
-    out: dict[str, str] = {}
-    if lang == "en":
-        return out
-    for text in extras:
-        translated = await providers.translator.translate(text, "en", lang)
-        if translated and translated != text:
-            out[text] = translated
-    return out
+    if lang == "en" or not extras:
+        return {}
+    gate = asyncio.Semaphore(TRANSLATE_AT_ONCE)
+
+    async def one(text: str) -> str:
+        async with gate:
+            return await providers.translator.translate(text, "en", lang)
+
+    done = await asyncio.gather(*(one(t) for t in extras))
+    return {text: tr for text, tr in zip(extras, done, strict=True) if tr and tr != text}
 
 
 async def preview(

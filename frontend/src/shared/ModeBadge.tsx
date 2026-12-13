@@ -6,9 +6,13 @@ import { Badge } from "@/shared/ui/badge";
 /**
  * Staff header badge: demo mode (no keys), live providers, or "Key not set" when a real provider
  * was asked for without its key and the app fell back to demo for it. With `warningsOnly`, plain
- * demo mode shows nothing: only "Key not set" or "Server unreachable" appear.
+ * demo mode shows nothing: only "Key not set" or "Server unreachable" appear. With `compact`
+ * (the phone's top bar) the words are short enough to fit next to the profile button.
  */
-export function ModeBadge({ warningsOnly = false }: { warningsOnly?: boolean } = {}) {
+export function ModeBadge({
+  warningsOnly = false,
+  compact = false,
+}: { warningsOnly?: boolean; compact?: boolean } = {}) {
   const health = useQuery({ queryKey: ["health"], queryFn: getHealth });
   const status = useQuery({ queryKey: ["system-status"], queryFn: getSystemStatus, staleTime: 60_000 });
 
@@ -32,7 +36,7 @@ export function ModeBadge({ warningsOnly = false }: { warningsOnly?: boolean } =
         className="border-amber-300 bg-amber-50 text-amber-900"
         title={which ? `No key for: ${which}` : undefined}
       >
-        <KeyRound aria-hidden /> Key not set, using demo mode
+        <KeyRound aria-hidden /> {compact ? "Key not set" : "Key not set, using demo mode"}
       </Badge>
     );
   }
@@ -43,7 +47,7 @@ export function ModeBadge({ warningsOnly = false }: { warningsOnly?: boolean } =
   return (
     <Badge variant={live ? "default" : "secondary"} role="status">
       <span className="size-1.5 rounded-full bg-current" aria-hidden />
-      {live ? "Live providers" : "Demo mode · no keys needed"}
+      {live ? (compact ? "Live" : "Live providers") : compact ? "Demo mode" : "Demo mode · no keys needed"}
     </Badge>
   );
 }

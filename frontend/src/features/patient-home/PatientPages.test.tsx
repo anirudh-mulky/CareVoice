@@ -226,3 +226,33 @@ test("a real hospital number carries no demo label", async () => {
   await screen.findByRole("heading", { name: CARD.red_flags_title });
   expect(screen.queryByText(/ಡೆಮೊ ಸಂಖ್ಯೆ/)).not.toBeInTheDocument();
 });
+
+test("every part of the care card can be heard", async () => {
+  server();
+  open("/p/good");
+  await screen.findByRole("heading", { name: CARD.red_flags_title });
+  for (const title of [CARD.red_flags_title, ...Object.values(CARD.labels)]) {
+    const section = screen.getByRole("heading", { name: title }).closest("section")!;
+    expect(within(section).getAllByRole("button", { name: "ಕೇಳಿ" }).length, title).toBeGreaterThan(0);
+  }
+  const followUp = screen.getByText(CARD.follow_up).closest("div")!;
+  expect(within(followUp).getByRole("button", { name: "ಕೇಳಿ" })).toBeInTheDocument();
+  // The "check you understood" card too.
+  const teachback = screen.getByRole("heading", { name: "ಎಚ್ಚರಿಕೆಯ ಲಕ್ಷಣಗಳು ನಿಮಗೆ ಗೊತ್ತೇ?" }).closest("section")!;
+  expect(within(teachback).getByRole("button", { name: "ಕೇಳಿ" })).toBeInTheDocument();
+});
+
+test("the medicines are read in Kannada; an extra line not translated yet in an English voice", async () => {
+  const spoken = installSynthesis([voice("kn-IN"), voice("en-IN")]);
+  server();
+  open("/p/good");
+  const medicines = (await screen.findByRole("heading", { name: CARD.labels.medicines })).closest("section")!;
+  await userEvent.click(within(medicines).getByRole("button", { name: "ಕೇಳಿ" }));
+  await waitFor(() => expect(spoken.some((s) => s.text.includes("Moxifloxacin"))).toBe(true));
+  expect(spoken.filter((s) => s.text.includes("Moxifloxacin")).every((s) => s.lang === "kn-IN")).toBe(true);
+
+  const extras = screen.getByRole("heading", { name: CARD.labels.extras }).closest("section")!;
+  await userEvent.click(within(extras).getByRole("button", { name: "ಕೇಳಿ" }));
+  await waitFor(() => expect(spoken.some((s) => s.text.includes("Diabetic"))).toBe(true));
+  expect(spoken.filter((s) => s.text.includes("Diabetic")).every((s) => s.lang.startsWith("en"))).toBe(true);
+});

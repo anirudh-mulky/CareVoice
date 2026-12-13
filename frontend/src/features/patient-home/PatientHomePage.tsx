@@ -19,6 +19,7 @@ import type { ComponentType, ReactNode } from "react";
 import { Link } from "react-router-dom";
 import { AudioPlayer } from "@/shared/AudioPlayer";
 import { useI18n } from "@/shared/i18n";
+import type { Lang } from "@/shared/languages";
 import { Button } from "@/shared/ui/button";
 import { getMessages, markPlayed } from "./api";
 import { PushToggle } from "./PushToggle";
@@ -27,8 +28,44 @@ import { uiLang, usePatient } from "./usePatient";
 
 type Icon = ComponentType<{ className?: string }>;
 
-/** One group of the care card: a small label above a white card of rows, like a phone settings list. */
-function Part({ title, icon: Icon, tone, children }: { title: string; icon: Icon; tone: string; children: ReactNode }) {
+/** Lines read one after another: each ends in a full stop so the voice pauses between them. */
+function sayAll(lines: string[]): string {
+  return lines
+    .map((l) => l.trim().replace(/[.।。]+$/u, ""))
+    .filter(Boolean)
+    .join(". ");
+}
+
+type Speech = { text: string; lang: Lang };
+
+/** The doctor's extra lines: translated ones in the patient's voice, any line not translated
+ * yet in an English voice (never English words read by an Indian-language voice). */
+function extrasSpeech(title: string, extras: { text: string; translated: boolean }[], lang: Lang): Speech[] {
+  const native = extras.filter((e) => e.translated || lang === "en").map((e) => e.text);
+  const english = extras.filter((e) => !e.translated && lang !== "en").map((e) => e.text);
+  const out: Speech[] = [];
+  if (native.length) out.push({ text: sayAll([title, ...native]), lang });
+  if (english.length) out.push({ text: sayAll(english), lang: "en" });
+  return out;
+}
+
+/** One group of the care card: a small label above a white card of rows, like a phone settings list.
+ * Every group can be heard: its Listen button sits under the rows. */
+function Part({
+  title,
+  icon: Icon,
+  tone,
+  speech,
+  labelLang,
+  children,
+}: {
+  title: string;
+  icon: Icon;
+  tone: string;
+  speech: Speech[];
+  labelLang: Lang;
+  children: ReactNode;
+}) {
   return (
     <section className="flex flex-col gap-2.5">
       <h2 className="flex items-center gap-2.5 px-1 text-[17px] font-semibold text-foreground/80">
@@ -37,7 +74,16 @@ function Part({ title, icon: Icon, tone, children }: { title: string; icon: Icon
         </span>
         {title}
       </h2>
-      <div className="overflow-hidden rounded-[22px] bg-white shadow-[0_1px_2px_rgb(0_0_0/0.04)]">{children}</div>
+      <div className="overflow-hidden rounded-[22px] bg-white shadow-[0_1px_2px_rgb(0_0_0/0.04)]">
+        {children}
+        {speech
+          .filter((s) => s.text)
+          .map((s) => (
+            <div key={s.lang} className="border-t border-black/[0.06] px-4 py-3.5">
+              <AudioPlayer text={s.text} lang={s.lang} labelLang={labelLang} look="outline" />
+            </div>
+          ))}
+      </div>
     </section>
   );
 }
@@ -117,6 +163,14 @@ export function PatientHomePage() {
             </span>
             {t("patient.alert_title")}
           </h2>
+          {!safety && (
+            <AudioPlayer
+              text={t("patient.alert_title")}
+              lang={lang}
+              look="outline"
+              className="[&_button]:border-white/40 [&_button]:bg-white/10 [&_button]:text-white [&_button:hover]:bg-white/20"
+            />
+          )}
           {safety && (
             <>
               <p className="text-white/90">{safety.text}</p>
@@ -220,6 +274,7 @@ export function PatientHomePage() {
             <span className="pt-1">{t("teachback.title")}</span>
           </h2>
           <p className="text-muted-foreground">{t("teachback.home_hint")}</p>
+          <AudioPlayer text={sayAll([t("teachback.title"), t("teachback.home_hint")])} lang={lang} look="outline" />
           <Button asChild size="lg" className="min-h-12 w-full rounded-full text-lg sm:w-fit">
             <Link to={`/p/${token}/teachback`}>{t("teachback.start")}</Link>
           </Button>
@@ -245,7 +300,18 @@ export function PatientHomePage() {
       )}
 
       {card.medicines.length > 0 && (
-        <Part title={card.labels.medicines} icon={Pill} tone="bg-sky-100 text-sky-700">
+        <Part
+          title={card.labels.medicines}
+          icon={Pill}
+          tone="bg-sky-100 text-sky-700"
+          labelLang={lang}
+          speech={[
+            {
+              text: sayAll([card.labels.medicines, ...card.medicines.map((m) => `${m.name}: ${m.instructions}`)]),
+              lang: cardLang,
+            },
+          ]}
+        >
           <ul className="divide-y divide-black/[0.06]">
             {card.medicines.map((m) => (
               <li key={m.name} className="flex items-start gap-3.5 px-4 py-3.5">
@@ -264,17 +330,35 @@ export function PatientHomePage() {
         </Part>
       )}
       {card.dos.length > 0 && (
-        <Part title={card.labels.do} icon={ThumbsUp} tone="bg-emerald-100 text-emerald-700">
+        <Part
+          title={card.labels.do}
+          icon={ThumbsUp}
+          tone="bg-emerald-100 text-emerald-700"
+          labelLang={lang}
+          speech={[{ text: sayAll([card.labels.do, ...card.dos]), lang: cardLang }]}
+        >
           <List items={card.dos} icon={Check} tone="bg-emerald-100 text-emerald-700" />
         </Part>
       )}
       {card.donts.length > 0 && (
-        <Part title={card.labels.dont} icon={XCircle} tone="bg-red-100 text-red-700">
+        <Part
+          title={card.labels.dont}
+          icon={XCircle}
+          tone="bg-red-100 text-red-700"
+          labelLang={lang}
+          speech={[{ text: sayAll([card.labels.dont, ...card.donts]), lang: cardLang }]}
+        >
           <List items={card.donts} icon={X} tone="bg-red-100 text-red-700" />
         </Part>
       )}
       {card.extras.length > 0 && (
-        <Part title={card.labels.extras} icon={ClipboardList} tone="bg-amber-100 text-amber-700">
+        <Part
+          title={card.labels.extras}
+          icon={ClipboardList}
+          tone="bg-amber-100 text-amber-700"
+          labelLang={lang}
+          speech={extrasSpeech(card.labels.extras, card.extras, lang)}
+        >
           <ul className="divide-y divide-black/[0.06]">
             {card.extras.map((e) => (
               <li key={e.text} className="px-4 py-3.5 leading-snug">
@@ -292,10 +376,11 @@ export function PatientHomePage() {
           <span className="flex size-11 shrink-0 flex-col items-center justify-center rounded-xl bg-[oklch(0.86_0.1_80)]/40 text-[oklch(0.35_0.06_70)]">
             <CalendarCheck className="size-5" aria-hidden />
           </span>
-          <p>
+          <p className="min-w-0 flex-1">
             <span className="block text-sm text-muted-foreground">{t("patient.follow_up")}</span>
             <span className="font-semibold">{card.follow_up}</span>
           </p>
+          <AudioPlayer text={card.follow_up} lang={cardLang} labelLang={lang} look="outline" className="shrink-0" />
         </div>
       )}
     </>

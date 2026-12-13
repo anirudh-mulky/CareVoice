@@ -409,6 +409,11 @@ test("the nurse snaps the sample summary and the card shows what it read", async
     "aria-selected",
     "true",
   );
+  // Photos are taken on this device; there is no "Snap with my phone" hand-off.
+  expect(screen.getAllByRole("tab").map((t) => t.textContent?.trim())).toEqual([
+    "Snap the summary",
+    "Dictate",
+  ]);
   await userEvent.click(
     screen.getByRole("button", { name: /Use the sample summary/ }),
   );
